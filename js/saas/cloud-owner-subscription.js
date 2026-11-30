@@ -22,10 +22,11 @@ export async function open(){
  const watcher=setInterval(()=>{if(!current(c)&&dialog.open)dialog.close();},300);
  dialog.addEventListener("close",()=>{clearInterval(watcher);body.replaceChildren();dialog.remove();},{once:true});
  const companyRef=doc(firestore,"businesses",c.id),termsRef=doc(firestore,"platform","subscription_terms"),receiptRef=collection(firestore,"businesses",c.id,"subscription_receipts");
+ let loadVersion=0,submitting=false;
  async function load(){
-  if(!alive())return;body.replaceChildren(status);status.textContent="Consultando suscripción en Firebase…";
+  if(!alive()||submitting)return;const version=++loadVersion;body.replaceChildren(status);status.textContent="Consultando suscripción en Firebase…";
   const [company,terms,receipts]=await Promise.allSettled([getDocFromServer(companyRef),getDocFromServer(termsRef),getDocsFromServer(receiptRef)]);
-  if(!alive())return;
+  if(!alive()||version!==loadVersion)return;
   if(company.status!=="fulfilled"||!company.value.exists()){status.textContent="No se pudo verificar la empresa. Contacta a SAMBRIX.";return;}
   const b=company.value.data();if(b.id&&b.id!==c.id){status.textContent="No se pudo verificar la identidad de la empresa.";return;}
   const t=terms.status==="fulfilled"&&terms.value.exists()?terms.value.data():null,plans=Array.isArray(t?.plans)?t.plans:[],p=plans.find(x=>x.id===b.planId),days=daysToDue(b.nextPayment,todayLocal());
@@ -43,13 +44,15 @@ export async function open(){
   for(const plan of plans.filter(x=>x.id!==b.planId)){const o=el("option",planName(plan)+" · "+price(plan));o.value=plan.id;select.append(o);}
   const note=el("textarea");note.maxLength=500;note.placeholder="Motivo o comentario (opcional)";note.setAttribute("aria-label","Comentario");
   const request=btn("Enviar solicitud",async()=>{
-   if(!alive()||request.disabled)return;const target=plans.find(x=>x.id===select.value&&x.id!==b.planId);if(!target)return;
+   if(!alive()||version!==loadVersion||submitting||request.disabled)return;const target=plans.find(x=>x.id===select.value&&x.id!==b.planId);if(!target)return;
    if(!confirm("¿Enviar solicitud de cambio a "+planName(target)+"?"))return;
-   request.disabled=true;
-   try{const fresh=await getDocFromServer(companyRef);if(!alive()||!fresh.exists()||fresh.data().planId!==b.planId)throw Error("El plan cambió. Actualiza.");
+   submitting=true;request.disabled=true;refresh.disabled=true;
+   try{const [fresh,freshTerms]=await Promise.all([getDocFromServer(companyRef),getDocFromServer(termsRef)]);if(!alive()||!fresh.exists()||fresh.data().planId!==b.planId)throw Error("El plan cambió. Actualiza.");
+    const livePlans=freshTerms.exists()?freshTerms.data().plans:null;const liveTarget=Array.isArray(livePlans)?livePlans.find(x=>x.id===target.id):null;
+    if(!liveTarget||String(liveTarget.price)!==String(target.price)||planName(liveTarget)!==planName(target))throw Error("Las condiciones del plan cambiaron. Actualiza antes de enviar.");
     await addDoc(collection(firestore,"support_cases"),{businessId:c.id,subject:"Solicitud de cambio de plan",description:"Plan actual: "+(p?planName(p):b.planId)+". Plan solicitado: "+planName(target)+". "+note.value.trim(),priority:"Normal",status:"Abierto",createdBy:c.uid,createdAt:serverTimestamp()});
     if(alive()){form.replaceChildren(el("p","Solicitud registrada en Firebase. Puedes consultar la respuesta en Soporte y avisos."));}
-   }catch(e){if(alive()){window.App?.toast?.(e.message||"No se pudo registrar la solicitud.");request.disabled=false;}}
+   }catch(e){if(alive()){window.App?.toast?.(e.message||"No se pudo registrar la solicitud.");request.disabled=false;}}finally{submitting=false;if(alive())refresh.disabled=false;}
   },"primary");request.disabled=!select.options.length;form.append(select,note,request);body.append(form,el("h3","Historial de mensualidades"));
   const list=el("div","","stack");body.append(list);
   if(receipts.status!=="fulfilled"){list.append(el("p","El historial todavía no está habilitado para propietarios o no se pudo verificar. Contacta a SAMBRIX.","muted"));return;}
