@@ -60,7 +60,7 @@ function render(){
   const urgent=button("Vencen en 0–5 días · "+rows.filter(b=>dueWithinFive(b,today)).length,()=>{filter.value="next-five";search.value="";render();},"primary");urgent.setAttribute("aria-pressed",String(filter.value==="next-five"));cards.append(urgent);
   for(const b of shown){const card=el("article","","cloud-ticket"),h=el("div","","cloud-ticket-head");h.append(el("strong",b.name||b.id),el("span",commercialState(b,today,policy),"cloud-status"));const p=currentPlan(b.planId);card.append(h,el("p",(p?planName(p):"Sin plan")+" · "+(p?money(cents(p.price))+"/mes":"Precio pendiente")+" · Vence: "+(b.nextPayment||"Sin fecha")));
     const days=daysToDue(b.nextPayment,today),contact=contacts.get(b.id);if(days!==null)card.append(el("small",days<0?Math.abs(days)+" días desde vencimiento":days===0?"Vence hoy":"Vence en "+days+" días"));if(contact?.dueDate===b.nextPayment)card.append(el("small","Seguimiento: "+contact.method+" · "+(contact.contactedAt?.toDate?.().toLocaleString("es")||"Registrado")));
-    const a=el("div","","cloud-actions");a.append(button("Registrar cobro",()=>paymentForm(b.id),"primary"),button("Cambiar plan",()=>planForm(b.id)),button("Historial / comprobantes",()=>history(b.id)));if(days!==null&&days<=policy.firstAlertDays)a.append(button("Recordatorio / seguimiento",()=>reminderForm(b.id)));if(policyVerified&&(eligibleForCollectionHold(b,today,policy)||b.commercialHold===true&&b.accessSuspended===true))a.append(button(b.commercialHold===true?"Revisar reactivación":"Suspender por impago",()=>holdForm(b.id)));card.append(a);table.append(card);}
+    const a=el("div","","cloud-actions");a.append(button("Registrar cobro",()=>paymentForm(b.id),"primary"),button("Cambiar plan",()=>planForm(b.id)),button("Historial / comprobantes",()=>history(b.id)),button("Historial administrativo",()=>companyTimeline(b.id)));if(days!==null&&days<=policy.firstAlertDays)a.append(button("Recordatorio / seguimiento",()=>reminderForm(b.id)));if(policyVerified&&(eligibleForCollectionHold(b,today,policy)||b.commercialHold===true&&b.accessSuspended===true))a.append(button(b.commercialHold===true?"Revisar reactivación":"Suspender por impago",()=>holdForm(b.id)));card.append(a);table.append(card);}
   if(!shown.length)table.append(el("p","Sin empresas para este filtro."));
   plansList.replaceChildren();
   for(const p of plans){const row=el("div","","cloud-company-row"),copy=el("div");copy.append(el("strong",planName(p)),el("small",money(cents(p.price))+"/mes · "+(p.active===false?"Inactivo":"Disponible")));row.append(copy,button("Editar mensualidad",()=>priceForm(p.id)));plansList.append(row);}
@@ -139,6 +139,26 @@ function priceForm(id){
       tx.set(event,auditRecord("PRICE_CHANGE","",actor,id+" · "+money(value)+" · "+why));});
     if(uid()===actor){dialog.close();toast("Mensualidad actualizada.");await refresh();}
   }),"primary");body.append(save);
+}
+async function companyTimeline(id){
+ if(!admin())return;const actor=uid(),b=rows.find(x=>x.id===id);if(!b)return;
+ showDialog("Historial administrativo · "+b.name);
+ const target=el("div","Consultando historial en Firebase…","stack");body.append(button("Ver comprobantes",()=>history(id)),target);
+ const sources=[["Pagos","commercial_payments"],["Cambios comerciales","commercial_events"],["Acceso y soporte","support_access_events"],["Solicitudes de soporte","support_cases"]];
+ const results=await Promise.allSettled(sources.map(([,name])=>getDocsFromServer(query(collection(firestore,name),where("businessId","==",id)))));
+ if(!admin()||uid()!==actor||!dialog.open||!target.isConnected)return;
+ const events=[],failed=[];
+ const labels={PLAN_CHANGE:"Cambio de plan",ACCESS_SUSPEND:"Suspensión de acceso",ACCESS_RESTORE:"Reactivación de acceso",CONSULT:"Consulta de soporte",CASE_UPDATE:"Actualización de caso",RESET_REQUEST:"Solicitud de restablecimiento",BACKUP_CREATE:"Respaldo creado",BACKUP_REVIEW:"Revisión de respaldo",BACKUP_EXPORT:"Exportación de respaldo"};
+ results.forEach((r,i)=>{if(r.status!=="fulfilled"){failed.push(sources[i][0]);return;}for(const doc of r.value.docs){const v=doc.data();if(v.businessId!==id)continue;if(i===1&&v.action==="PAYMENT")continue;
+ const stamp=v.createdAt?.toMillis?.()||0;
+ const title=i===0?"Mensualidad registrada":i===3?"Solicitud: "+String(v.subject||"Sin asunto"):(labels[v.action]||String(v.action||"Evento"));
+ const detail=i===0?money(v.amountCents)+" · Pago: "+v.paidAt+" · Nuevo vencimiento: "+v.nextDue:i===3?String(v.status||"")+" · "+String(v.description||""):String(v.reason||"");
+ events.push({stamp,title,detail});
+ }});
+ target.replaceChildren(el("p","Historial de eventos registrados. Las suspensiones no equivalen a cancelaciones voluntarias.","muted"));
+ if(failed.length)target.append(el("p","No se pudieron verificar: "+failed.join(", "),"cloud-message error"));
+ if(!events.length)target.append(el("p",failed.length?"No hay eventos disponibles en las fuentes consultadas.":"No existen eventos registrados para esta empresa."));
+ for(const e of events.sort((a,b)=>b.stamp-a.stamp)){const card=el("article","","cloud-ticket");card.append(el("strong",e.title),el("small",e.stamp?new Date(e.stamp).toLocaleString("es",{timeZone:"America/Caracas"}):"Fecha no verificada"),el("p",e.detail));target.append(card);}
 }
 async function history(id){
   if(!admin())return;const actor=uid(),b=rows.find(x=>x.id===id);if(!b)return;showDialog("Historial · "+b.name);
