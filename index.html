@@ -26,7 +26,7 @@
       <div class="portal-logo">S</div>
       <div><strong>SAMBRIX</strong><span>Business Platform</span></div>
     </div>
-    <div class="portal-header-actions">
+    <div class="portal-header-actions"><select id="portalLanguageSelect" class="top-select" aria-label="Language"><option value="es">Español</option><option value="en">English</option><option value="pt-BR">Português</option></select>
       <button class="btn secondary" id="portalDemoBtn">Ver demo</button>
       <button class="btn primary" id="portalLoginBtn">Entrar</button>
     </div>
@@ -105,7 +105,7 @@
     <p>Acceso seguro a la plataforma</p>
     <label id="loginUserLabel">Correo<input id="loginUser" type="email" value="" autocomplete="username"></label>
     <label id="loginPinLabel">Contraseña<input id="loginPin" type="password" value="" autocomplete="current-password"></label>
-    <button class="btn primary" id="loginBtn">Entrar</button>
+    <select id="loginLanguageSelect" class="top-select" aria-label="Language"><option value="es">Español</option><option value="en">English</option><option value="pt-BR">Português</option></select><button class="btn primary" id="loginBtn">Entrar</button>
     <small id="loginHint">Acceso seguro con Firebase.</small>
   </div>
 </section>
@@ -3583,6 +3583,7 @@
 
 <script src="js/bundle-core.js?v=utf8-1"></script>
 <script src="js/bundle-saas.js?v=utf8-1"></script>
+<script src="js/saas/ui-language.js?v=1"></script>
 <script defer src="js/saas/superadmin-workspace.js?v=2.0.5"></script>
 <script defer src="js/saas/business-workspace.js?v=2.0.8"></script>
 <script type="module" src="js/firebase/firebase-main.js?v=1.0.11"></script>
