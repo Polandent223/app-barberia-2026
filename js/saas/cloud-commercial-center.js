@@ -3,7 +3,7 @@ import {auth,firestore,onAuthStateChanged} from "../firebase/firebase-core.js";
 import {doc,collection,getDocFromServer,getDocsFromServer,query,where,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import {cents,validDay,todayLocal,renewalDate,paymentAmount,commercialState,billingPolicy,daysToDue,eligibleForCollectionHold,monthlyLedger} from "./commercial-core.js?v=2.0.6";
 import {customerReceipt,customerTerms,planName,PAYMENT_METHODS} from "./subscription-core.js?v=1";
-import {receiptCard,receiptActions} from "./subscription-receipt.js?v=1";
+import {receiptCard,receiptActions} from "./subscription-receipt.js?v=2";
 const termsRef=()=>doc(firestore,"platform","subscription_terms");
 let customerSettings=null;
 const admin=()=>!!auth.currentUser&&window.SaaS?.session?.role==="superadmin";
@@ -22,7 +22,7 @@ const input=(type,value="",max=120)=>{const x=el("input");x.type=type;x.value=va
 const select=(values,value="")=>{const x=el("select");for(const [v,label] of values)x.append(new Option(label,v));x.value=value||values[0]?.[0]||"";return x;};
 const field=(label,x)=>{const n=el("label","","cloud-field");n.append(el("span",label),x);return n;};
 const money=c=>new Intl.NumberFormat("es",{style:"currency",currency:"USD"}).format(c/100);
-const toast=s=>window.App?.toast?.(s);
+const toast=s=>window.App?.toast?.(window.SambrixLanguage?.t(s)||s);
 let root,planRoot,dialog,body,rows=[],plans=[],selected="",version=0,loading=false,actionBusy=false,filter,search,status,table,plansList,ledger;
 const commercialPages=new Set(["billingOperationsCenter","saasSubscriptions","billingCenter","renewalAlertsCenter","invoicesCenter","accountStatementsCenter","discountsCenter"]);
 const normalize=s=>String(s||"").normalize("NFKC").trim().toUpperCase().replace(/\s+/g," ");
@@ -60,7 +60,7 @@ function render(){
   renderFinancialSummary(today);const cards=$("commercialCounts");cards.replaceChildren();
   for(const [label,count] of [["Al día",rows.filter(b=>commercialState(b,today,policy)==="Al día").length],["Por vencer",rows.filter(b=>commercialState(b,today,policy)==="Por vencer").length],["En gracia",rows.filter(b=>commercialState(b,today,policy)==="En gracia").length],["Vencidas",rows.filter(b=>commercialState(b,today,policy)==="Vencida").length],["Bloqueadas",rows.filter(b=>accountState(b,today)==="Bloqueada").length],["Canceladas",rows.filter(cancelled).length]]){const box=el("div","","cloud-value");box.append(el("span",label),el("strong",String(count)));cards.append(box);}
   const urgent=button("Vencen en 0–5 días · "+rows.filter(b=>dueWithinFive(b,today)).length,()=>{filter.value="next-five";search.value="";render();},"primary");urgent.setAttribute("aria-pressed",String(filter.value==="next-five"));cards.append(urgent);
-  for(const b of shown){const card=el("article","","cloud-ticket"),h=el("div","","cloud-ticket-head");h.append(el("strong",b.name||b.id),el("span",accountState(b,today),"cloud-status"));const p=currentPlan(b.planId);card.append(h,el("p",(p?planName(p):"Sin plan")+" · "+(p?money(cents(p.price))+"/mes":"Precio pendiente")+" · Vence: "+(b.nextPayment||"Sin fecha")));
+  for(const b of shown){const card=el("article","","cloud-ticket"),h=el("div","","cloud-ticket-head");const companyName=el("strong",b.name||b.id);companyName.dataset.noTranslate="";h.append(companyName,el("span",accountState(b,today),"cloud-status"));const p=currentPlan(b.planId);card.append(h,el("p",(p?planName(p):"Sin plan")+" · "+(p?money(cents(p.price))+"/mes":"Precio pendiente")+" · Vence: "+(b.nextPayment||"Sin fecha")));
     const days=daysToDue(b.nextPayment,today),contact=contacts.get(b.id);if(days!==null)card.append(el("small",days<0?Math.abs(days)+" días desde vencimiento":days===0?"Vence hoy":"Vence en "+days+" días"));if(contact?.dueDate===b.nextPayment)card.append(el("small","Seguimiento: "+contact.method+" · "+(contact.contactedAt?.toDate?.().toLocaleString("es")||"Registrado")));
     const a=el("div","","cloud-actions");a.append(button("Historial / comprobantes",()=>history(b.id)),button("Historial administrativo",()=>companyTimeline(b.id)));if(cancelled(b)){a.append(button("Registrar renovación para recuperar",()=>paymentForm(b.id)),button("Recuperar empresa",()=>cancellationForm(b.id,true)));card.append(a);table.append(card);continue;}a.prepend(button("Registrar cobro",()=>paymentForm(b.id),"primary"),button("Cambiar plan",()=>planForm(b.id)),button("Cambiar vencimiento",()=>dueDateForm(b.id)));if(!b.accessSuspended&&!b.commercialHold&&["activo","prueba","vencido"].includes(String(b.status).toLowerCase()))a.append(button("Cancelar suscripción",()=>cancellationForm(b.id,false)));if(days!==null&&days<=policy.firstAlertDays)a.append(button("Recordatorio / seguimiento",()=>reminderForm(b.id)));if(policyVerified&&(eligibleForCollectionHold(b,today,policy)||b.commercialHold===true&&b.accessSuspended===true))a.append(button(b.commercialHold===true?"Revisar reactivación":"Suspender por impago",()=>holdForm(b.id)));card.append(a);table.append(card);}
   if(!shown.length)table.append(el("p","Sin empresas para este filtro."));
@@ -91,7 +91,7 @@ async function paymentForm(id){
     assertSession(actor);const today=todayLocal(),period=Number(months.value),paymentDate=paid.value,methodValue=method.value,reference=normalize(ref.value),notes=note.value.trim();
     if(!validDay(paymentDate)||paymentDate>today||reference.length<3||reference.length>120||!METHODS.includes(methodValue)||notes.length>500)throw Error("Revisa fecha, método y referencia.");
     const expected=paymentAmount(p.price,period);
-    if(!confirm("¿Confirmar recepción de "+money(expected)+" para "+b.name+"?"))return;
+    if(!confirm(window.SambrixLanguage?.t("¿Confirmar recepción de "+money(expected)+" para "+b.name+"?")||("¿Confirmar recepción de "+money(expected)+" para "+b.name+"?")))return;
     const paymentId=await hash(methodValue+"\n"+reference),receipt=doc(firestore,"commercial_payments",paymentId),event=doc(collection(firestore,"commercial_events"));
     let result;
     await runTransaction(firestore,async tx=>{
@@ -119,7 +119,7 @@ function dueDateForm(id){
  const save=button("Guardar vencimiento",()=>run(save,async()=>{
   assertSession(actor);const next=date.value,why=reason.value.trim();
   if(!validDay(next)||next===b.nextPayment||why.length<3||why.length>400)throw Error("Selecciona una fecha diferente y escribe el motivo.");
-  if(!confirm("¿Cambiar vencimiento de "+b.name+" a "+next+" sin registrar un pago?"))return;
+  if(!confirm(window.SambrixLanguage?.t("¿Cambiar vencimiento de "+b.name+" a "+next+" sin registrar un pago?")||("¿Cambiar vencimiento de "+b.name+" a "+next+" sin registrar un pago?")))return;
   const audit=doc(collection(firestore,"support_access_events"));
   await runTransaction(firestore,async tx=>{
    assertSession(actor);const [cs,bs]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id))]),data=validCatalog(cs),current=mergedBusiness(data,bs,id);
@@ -138,7 +138,7 @@ function planForm(id){
   const reason=input("text","",500);body.append(field("Nuevo plan",p),field("Motivo",reason),el("p","No genera cobros, no modifica la fecha de vencimiento ni retira bloqueos administrativos."));
   const save=button("Guardar plan",()=>run(save,async()=>{
     assertSession(actor);const why=reason.value.trim(),target=p.value;if(why.length<3||target===b.planId)throw Error("Selecciona otro plan y escribe un motivo.");
-    if(!confirm("¿Cambiar el plan de "+b.name+"?"))return;
+    if(!confirm(window.SambrixLanguage?.t("¿Cambiar el plan de "+b.name+"?")||("¿Cambiar el plan de "+b.name+"?")))return;
     const event=doc(collection(firestore,"commercial_events"));
     await runTransaction(firestore,async tx=>{
       assertSession(actor);const [cs,bs]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id))]),data=validCatalog(cs),current=mergedBusiness(data,bs,id);
@@ -155,7 +155,7 @@ function priceForm(id){
   const p=currentPlan(id);if(!admin()||!p)return;const actor=uid();showDialog("Mensualidad · "+planName(p));
   const price=input("text",String(p.price)),reason=input("text","",400);body.append(field("Precio mensual USD",price),field("Motivo",reason),el("p","El nuevo precio se aplica a cobros futuros. No modifica pagos registrados ni los módulos incluidos."));
   const save=button("Guardar precio",()=>run(save,async()=>{
-    assertSession(actor);const value=cents(price.value),why=reason.value.trim();if(why.length<3)throw Error("Escribe un motivo.");if(!confirm("¿Cambiar mensualidad a "+money(value)+"?"))return;
+    assertSession(actor);const value=cents(price.value),why=reason.value.trim();if(why.length<3)throw Error("Escribe un motivo.");if(!confirm(window.SambrixLanguage?.t("¿Cambiar mensualidad a "+money(value)+"?")||("¿Cambiar mensualidad a "+money(value)+"?")))return;
     const event=doc(collection(firestore,"commercial_events"));
     await runTransaction(firestore,async tx=>{assertSession(actor);const [cs,ps,ts]=await Promise.all([tx.get(catalog()),tx.get(policyRef()),tx.get(termsRef())]),data=validCatalog(cs),current=data.plans.find(x=>x.id===id);
       if(!current||cents(current.price)!==cents(p.price))throw Error("El plan cambió. Actualiza primero.");
@@ -207,7 +207,7 @@ function paymentSettings(){
  body.append(el("p","Los propietarios podrán consultar los métodos habilitados. No se procesan cobros ni se solicitan claves bancarias."));
  for(const method of METHODS){const x=input("checkbox");x.checked=existing.includes(method);chosen.set(method,x);body.append(field(method,x));}
  body.append(field("Instrucciones para renovar",instructions),el("p","Publica únicamente información de cobro destinada a clientes. No escribas contraseñas, PIN ni claves privadas."));
- const save=button("Guardar y publicar condiciones",()=>run(save,async()=>{assertSession(actor);const methods=METHODS.filter(m=>chosen.get(m).checked);if(!methods.length)throw Error("Habilita al menos un método.");if(!confirm("¿Publicar estas condiciones a los propietarios?"))return;
+ const save=button("Guardar y publicar condiciones",()=>run(save,async()=>{assertSession(actor);const methods=METHODS.filter(m=>chosen.get(m).checked);if(!methods.length)throw Error("Habilita al menos un método.");if(!confirm(window.SambrixLanguage?.t("¿Publicar estas condiciones a los propietarios?")||("¿Publicar estas condiciones a los propietarios?")))return;
  await runTransaction(firestore,async tx=>{assertSession(actor);const [cs,ps]=await Promise.all([tx.get(catalog()),tx.get(policyRef())]);const data=validCatalog(cs);tx.set(termsRef(),customerTerms(data.plans,billingPolicy(ps.data()),{methods,instructions:instructions.value}));});if(uid()===actor){dialog.close();toast("Condiciones publicadas.");await refresh();}}),"primary");body.append(save);
 }
 function policyForm(){
@@ -224,7 +224,7 @@ function reminderForm(id){
  const message="Hola, "+b.name+". Te recordamos que el vencimiento de tu suscripción SAMBRIX es el "+b.nextPayment+". Por favor, comunícate con nosotros para verificar tu renovación. Gracias.";
  const copy=el("textarea");copy.value=message;copy.readOnly=true;const method=select([["WhatsApp","WhatsApp"],["Llamada","Llamada"],["Correo","Correo"],["Otro","Otro"]]),note=input("text","",500);
  body.append(copy,button("Copiar mensaje",async()=>{try{await navigator.clipboard.writeText(message);toast("Mensaje copiado.");}catch{copy.select();}}),el("p","Envía el aviso por tu canal habitual. SAMBRIX no lo envía automáticamente."),field("Canal utilizado",method),field("Observación del contacto",note));
- const save=button("Registrar contacto realizado",()=>run(save,async()=>{assertSession(actor);if(!confirm("¿Confirmas que ya contactaste a la empresa?"))return;const ev=doc(firestore,"platform","commercial_contact_event_"+crypto.randomUUID());await runTransaction(firestore,async tx=>{assertSession(actor);const [cs,bs]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id))]);const current=mergedBusiness(validCatalog(cs),bs,id);if(current.nextPayment!==b.nextPayment)throw Error("El vencimiento cambió. Actualiza.");const record={businessId:id,dueDate:b.nextPayment,method:method.value,note:note.value.trim(),actorUid:actor,contactedAt:serverTimestamp()};tx.set(contactRef(id),record);tx.set(ev,record);});dialog.close();toast("Contacto registrado en Firebase.");await refresh();}),"primary");body.append(save);
+ const save=button("Registrar contacto realizado",()=>run(save,async()=>{assertSession(actor);if(!confirm(window.SambrixLanguage?.t("¿Confirmas que ya contactaste a la empresa?")||("¿Confirmas que ya contactaste a la empresa?")))return;const ev=doc(firestore,"platform","commercial_contact_event_"+crypto.randomUUID());await runTransaction(firestore,async tx=>{assertSession(actor);const [cs,bs]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id))]);const current=mergedBusiness(validCatalog(cs),bs,id);if(current.nextPayment!==b.nextPayment)throw Error("El vencimiento cambió. Actualiza.");const record={businessId:id,dueDate:b.nextPayment,method:method.value,note:note.value.trim(),actorUid:actor,contactedAt:serverTimestamp()};tx.set(contactRef(id),record);tx.set(ev,record);});dialog.close();toast("Contacto registrado en Firebase.");await refresh();}),"primary");body.append(save);
 }
 function cancellationForm(id,restore){
  const b=rows.find(x=>x.id===id);if(!admin()||!b||cancelled(b)!==restore)return;
@@ -233,7 +233,7 @@ function cancellationForm(id,restore){
  body.append(el("p",restore?"Recupera el acceso conservando todos los registros. Solo se permite con vencimiento vigente; si está vencido, utiliza Registrar renovación para recuperar.":"Registra una cancelación voluntaria confirmada por la empresa. Se bloqueará el acceso y las nuevas reservas, sin eliminar los datos ni generar cobros."),field("Motivo obligatorio",reason));
  const save=button(restore?"Confirmar recuperación":"Confirmar cancelación",()=>run(save,async()=>{
   assertSession(actor);const why=reason.value.trim();if(why.length<3||why.length>400)throw Error("Escribe un motivo válido.");
-  if(!confirm((restore?"¿Recuperar ":"¿Cancelar voluntariamente ")+b.name+"?"))return;
+  if(!confirm(window.SambrixLanguage?.t((restore?"¿Recuperar ":"¿Cancelar voluntariamente ")+b.name+"?")||((restore?"¿Recuperar ":"¿Cancelar voluntariamente ")+b.name+"?")))return;
   const pub=doc(firestore,"public_businesses",id),audit=doc(collection(firestore,"support_access_events"));
   await runTransaction(firestore,async tx=>{
    assertSession(actor);const [cs,bs,ps]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id)),tx.get(pub)]),data=validCatalog(cs),current=mergedBusiness(data,bs,id);
@@ -251,7 +251,7 @@ function cancellationForm(id,restore){
 function holdForm(id){
  const b=rows.find(x=>x.id===id);if(!admin()||!b||!policyVerified||cancelled(b))return;const actor=uid(),restore=b.commercialHold===true&&b.accessSuspended===true;showDialog((restore?"Reactivar suscripción · ":"Suspender por impago · ")+b.name);
  const reason=input("text","",500);body.append(el("p",restore?"Solo se retira el bloqueo comercial cuando el vencimiento está al día. No se modifica el historial.":"Se verificará el vencimiento y la política vigente antes de bloquear el acceso. No se elimina información."),field("Motivo",reason));
- const save=button(restore?"Confirmar reactivación":"Confirmar suspensión",()=>run(save,async()=>{assertSession(actor);const why=reason.value.trim();if(why.length<3)throw Error("Escribe un motivo.");if(!confirm("¿Confirmar el cambio de acceso de "+b.name+"?"))return;const audit=doc(collection(firestore,"support_access_events")),pub=doc(firestore,"public_businesses",id);
+ const save=button(restore?"Confirmar reactivación":"Confirmar suspensión",()=>run(save,async()=>{assertSession(actor);const why=reason.value.trim();if(why.length<3)throw Error("Escribe un motivo.");if(!confirm(window.SambrixLanguage?.t("¿Confirmar el cambio de acceso de "+b.name+"?")||("¿Confirmar el cambio de acceso de "+b.name+"?")))return;const audit=doc(collection(firestore,"support_access_events")),pub=doc(firestore,"public_businesses",id);
  await runTransaction(firestore,async tx=>{assertSession(actor);const [cs,bs,ps,publicSnap]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id)),tx.get(policyRef()),tx.get(pub)]);const data=validCatalog(cs),current=mergedBusiness(data,bs,id),p=billingPolicy(ps.data()),today=todayLocal();if(current.nextPayment!==b.nextPayment||JSON.stringify(p)!==JSON.stringify(policy))throw Error("El vencimiento o política cambió. Actualiza.");
  if(restore){if(current.commercialHold!==true||current.accessSuspended!==true||daysToDue(current.nextPayment,today)===null||daysToDue(current.nextPayment,today)<0||!["activo","prueba"].includes(String(current.status).toLowerCase()))throw Error("No se puede reactivar: verifica el pago y el estado administrativo.");}else if(!eligibleForCollectionHold(current,today,p))throw Error("La empresa no es elegible para suspensión por impago.");
  const patch={accessSuspended:!restore,commercialHold:!restore,commercialManaged:true,planId:current.planId,nextPayment:current.nextPayment,status:current.status};
@@ -298,7 +298,7 @@ function boot(){
   filter=select([["","Todos"],["next-five","Vencen en los próximos 5 días"],...["Al día","Por vencer","En gracia","Vencida","Bloqueada","Cancelada","Prueba","Fecha pendiente"].map(x=>[x,x])]);filter.addEventListener("change",render);
   const financial=el("div","","cloud-values");financial.id="commercialFinancialSummary";const income=el("p","Ingresos registrados: pendiente de consulta.","cloud-message");income.id="commercialRealIncome";root.append(el("h3","Resumen financiero"),income,financial,el("p","Estimaciones sobre empresas verificadas: excluyen pruebas, bloqueadas y canceladas. Pendiente representa una mensualidad por empresa con vencimiento hasta hoy, no deuda acumulada. Los ingresos registrados corresponden al libro central.","muted"));table=el("div");root.append(status,counts,search,filter,table);page.prepend(root);
   planRoot=el("div","","cloud-support");planRoot.id="commercialPlanRoot";planRoot.append(el("h2","Planes y mensualidades"),el("p","Conserva los planes y permisos existentes. El cambio de precio queda auditado."),button("Actualizar",refresh));plansList=el("div");planRoot.append(plansList);planPage.prepend(planRoot);
-  dialog=el("dialog","","cloud-support-dialog");body=el("div","","cloud-dialog-body");dialog.append(body);document.body.append(dialog);dialog.addEventListener("close",()=>body.replaceChildren());
+  dialog=el("dialog","","cloud-support-dialog");dialog.id="commercialDialog";body=el("div","","cloud-dialog-body");dialog.append(body);document.body.append(dialog);dialog.addEventListener("close",()=>body.replaceChildren());
   window.SambrixCommercial={open};
   const S=window.SaaS;
   // Retain historical local records, but do not allow legacy commercial writers to create new ones.

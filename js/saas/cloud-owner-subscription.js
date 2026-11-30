@@ -3,14 +3,14 @@ import {auth,firestore} from "../firebase/firebase-core.js";
 import {doc,collection,getDocFromServer,getDocsFromServer,addDoc,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import {billingPolicy,commercialState,daysToDue,todayLocal,cents} from "./commercial-core.js?v=2.0.6";
 import {planName,money} from "./subscription-core.js?v=1";
-import {receiptCard,receiptActions} from "./subscription-receipt.js?v=1";
+import {receiptCard,receiptActions} from "./subscription-receipt.js?v=2";
 const S=()=>window.SaaS;
 const el=(tag,text="",cls="")=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
 const btn=(t,fn,cls="secondary")=>{const b=el("button",t,"btn "+cls);b.type="button";b.onclick=fn;return b;};
 function ctx(){const s=S()?.session,id=String(s?.businessId||""),uid=auth.currentUser?.uid;return s?.role==="owner"&&id&&uid?{id,uid,key:id+":"+uid}:null;}
 const current=c=>ctx()?.key===c.key;
 const dateLabel=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)?d.split("-").reverse().join("/"):"Sin fecha verificada";
-function value(parent,title,text){const n=el("div","","cloud-value");n.append(el("span",title),el("strong",text));parent.append(n);}
+function value(parent,title,text){const n=el("div","","cloud-value");const v=el("strong",text);if(title==="Empresa")v.dataset.noTranslate="";n.append(el("span",title),v);parent.append(n);}
 function dueText(d){return d===null?"Fecha pendiente":d===0?"Vence hoy":d<0?"Venció hace "+Math.abs(d)+" días":"Vence en "+d+" días";}
 function price(p){try{return money(cents(p.price))+" / mes";}catch{return "Consultar mensualidad";}}
 export async function open(){
@@ -45,7 +45,7 @@ export async function open(){
   const payStatus=el("p","","cloud-message");payStatus.setAttribute("role","status");
   const payRequest=btn("Notificar que quiero pagar",async()=>{
    if(!alive()||version!==loadVersion||submitting||payRequest.disabled)return;
-   if(!confirm("¿Notificar a SAMBRIX que deseas pagar tu mensualidad?"))return;
+   if(!confirm(window.SambrixLanguage?.t("¿Notificar a SAMBRIX que deseas pagar tu mensualidad?")||("¿Notificar a SAMBRIX que deseas pagar tu mensualidad?")))return;
    submitting=true;payRequest.disabled=true;refresh.disabled=true;
    try{
     const fresh=await getDocFromServer(companyRef);
@@ -63,7 +63,7 @@ export async function open(){
   const request=btn("Enviar solicitud",async()=>{
    if(!alive()||version!==loadVersion||submitting||request.disabled)return;const target=plans.find(x=>x.id===select.value&&x.id!==b.planId);if(!target)return;
    if(note.value.trim().length<3){planStatus.textContent="Escribe el motivo del cambio (mínimo 3 caracteres).";note.focus();return;}
-   if(!confirm("¿Enviar solicitud de cambio a "+planName(target)+"?"))return;
+   if(!confirm(window.SambrixLanguage?.t("¿Enviar solicitud de cambio a "+planName(target)+"?")||("¿Enviar solicitud de cambio a "+planName(target)+"?")))return;
    submitting=true;request.disabled=true;refresh.disabled=true;
    try{const [fresh,freshTerms]=await Promise.all([getDocFromServer(companyRef),getDocFromServer(termsRef)]);if(!alive()||!fresh.exists()||fresh.data().planId!==b.planId)throw Error("El plan cambió. Actualiza.");
     const livePlans=freshTerms.exists()?freshTerms.data().plans:null;const liveTarget=Array.isArray(livePlans)?livePlans.find(x=>x.id===target.id):null;
@@ -84,7 +84,7 @@ let key="",stop=null,termsStop=null,company=null,terms=null;
 function updateNotice(){
  const c=ctx(),verified=company&&c?.key===key?company:null,d=verified?daysToDue(verified.nextPayment,todayLocal()):null;
  const b=document.querySelector("[data-owner-subscription]");
- if(b){b.hidden=!c;b.textContent="Mi suscripción"+(d!==null&&d<=5?" · "+dueText(d):"");}
+ if(b){b.hidden=!c;const label="Mi suscripción"+(d!==null&&d<=5?" · "+dueText(d):"");const localized=window.SambrixLanguage?.t(label)||label;if(b.textContent!==localized)b.textContent=localized;}
  const main=document.querySelector("#adminApp > main");
  let banner=document.getElementById("subscriptionRenewalBanner");
  const visible=Boolean(c&&verified&&d!==null&&d<=5);
