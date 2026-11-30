@@ -44,23 +44,25 @@ async function hash(text){const d=await crypto.subtle.digest("SHA-256",new TextE
 async function run(btn,fn){if(actionBusy||!admin())return;actionBusy=true;if(btn)btn.disabled=true;try{await fn();}catch(e){console.warn("[SAMBRIX commercial]",e);toast(e?.code==="permission-denied"?"Firebase no autorizó el cambio. Revisa las reglas.":String(e.message||"No se pudo completar."));}finally{actionBusy=false;if(btn)btn.disabled=false;}}
 function showDialog(title){body.replaceChildren(el("h2",title),button("Cerrar",()=>dialog.close()));if(!dialog.open)dialog.showModal();}
 function currentPlan(id){return plans.find(p=>p.id===id);}
-function dueWithinFive(b,today){const d=daysToDue(b.nextPayment,today);return d!==null&&d>=0&&d<=5&&commercialState(b,today,policy)!=="Bloqueada";}
+const cancelled=b=>String(b?.status||"").toLowerCase()==="cancelada";
+const accountState=(b,today)=>cancelled(b)?"Cancelada":commercialState(b,today,policy);
+function dueWithinFive(b,today){if(cancelled(b))return false;const d=daysToDue(b.nextPayment,today);return d!==null&&d>=0&&d<=5&&commercialState(b,today,policy)!=="Bloqueada";}
 function renderFinancialSummary(today){
  const target=$("commercialFinancialSummary");if(!target)return;target.replaceChildren();
- let projected=0,pending=0,active=0,trial=0,blocked=0,unknown=0;
- for(const b of rows){const state=commercialState(b,today,policy),status=String(b.status||"").toLowerCase();if(state==="Bloqueada"){blocked++;continue;}if(status==="prueba"){trial++;continue;}if(!["activo","vencido"].includes(status)){unknown++;continue;}active++;const p=currentPlan(b.planId),d=daysToDue(b.nextPayment,today);try{if(!p)throw Error("Plan pendiente");const amount=cents(p.price);projected+=amount;if(d!==null&&d<=0)pending+=amount;if(d===null)unknown++;}catch{unknown++;}}
- for(const [label,value] of [["Mensualidad recurrente estimada",money(projected)],["Pendiente estimado al día de hoy",money(pending)],["Empresas activas / vencidas",String(active)],["En prueba",String(trial)],["Bloqueadas",String(blocked)],["Registros por revisar",String(unknown)]]){const box=el("div","","cloud-value");box.append(el("span",label),el("strong",value));target.append(box);}
+ let projected=0,pending=0,active=0,trial=0,blocked=0,unknown=0,cancellations=0;
+ for(const b of rows){if(cancelled(b)){cancellations++;continue;}const state=commercialState(b,today,policy),status=String(b.status||"").toLowerCase();if(state==="Bloqueada"){blocked++;continue;}if(status==="prueba"){trial++;continue;}if(!["activo","vencido"].includes(status)){unknown++;continue;}active++;const p=currentPlan(b.planId),d=daysToDue(b.nextPayment,today);try{if(!p)throw Error("Plan pendiente");const amount=cents(p.price);projected+=amount;if(d!==null&&d<=0)pending+=amount;if(d===null)unknown++;}catch{unknown++;}}
+ for(const [label,value] of [["Mensualidad recurrente estimada",money(projected)],["Pendiente estimado al día de hoy",money(pending)],["Empresas activas / vencidas",String(active)],["En prueba",String(trial)],["Bloqueadas",String(blocked)],["Canceladas",String(cancellations)],["Registros por revisar",String(unknown)]]){const box=el("div","","cloud-value");box.append(el("span",label),el("strong",value));target.append(box);}
 }
 function render(){
   if(!admin()||!table)return;table.replaceChildren();
   const q=normalize(search.value),today=todayLocal();
-  const shown=rows.filter(b=>(!q||normalize([b.name,b.owner,b.ownerEmail,b.id].join(" ")).includes(q))&&(!filter.value||(filter.value==="next-five"?dueWithinFive(b,today):commercialState(b,today,policy)===filter.value))).sort((a,b)=>(daysToDue(a.nextPayment,today)??Infinity)-(daysToDue(b.nextPayment,today)??Infinity));
+  const shown=rows.filter(b=>(!q||normalize([b.name,b.owner,b.ownerEmail,b.id].join(" ")).includes(q))&&(!filter.value||(filter.value==="next-five"?dueWithinFive(b,today):accountState(b,today)===filter.value))).sort((a,b)=>(daysToDue(a.nextPayment,today)??Infinity)-(daysToDue(b.nextPayment,today)??Infinity));
   renderFinancialSummary(today);const cards=$("commercialCounts");cards.replaceChildren();
-  for(const [label,count] of [["Al día",rows.filter(b=>commercialState(b,today,policy)==="Al día").length],["Por vencer",rows.filter(b=>commercialState(b,today,policy)==="Por vencer").length],["En gracia",rows.filter(b=>commercialState(b,today,policy)==="En gracia").length],["Vencidas",rows.filter(b=>commercialState(b,today,policy)==="Vencida").length],["Bloqueadas",rows.filter(b=>commercialState(b,today,policy)==="Bloqueada").length]]){const box=el("div","","cloud-value");box.append(el("span",label),el("strong",String(count)));cards.append(box);}
+  for(const [label,count] of [["Al día",rows.filter(b=>commercialState(b,today,policy)==="Al día").length],["Por vencer",rows.filter(b=>commercialState(b,today,policy)==="Por vencer").length],["En gracia",rows.filter(b=>commercialState(b,today,policy)==="En gracia").length],["Vencidas",rows.filter(b=>commercialState(b,today,policy)==="Vencida").length],["Bloqueadas",rows.filter(b=>accountState(b,today)==="Bloqueada").length],["Canceladas",rows.filter(cancelled).length]]){const box=el("div","","cloud-value");box.append(el("span",label),el("strong",String(count)));cards.append(box);}
   const urgent=button("Vencen en 0–5 días · "+rows.filter(b=>dueWithinFive(b,today)).length,()=>{filter.value="next-five";search.value="";render();},"primary");urgent.setAttribute("aria-pressed",String(filter.value==="next-five"));cards.append(urgent);
-  for(const b of shown){const card=el("article","","cloud-ticket"),h=el("div","","cloud-ticket-head");h.append(el("strong",b.name||b.id),el("span",commercialState(b,today,policy),"cloud-status"));const p=currentPlan(b.planId);card.append(h,el("p",(p?planName(p):"Sin plan")+" · "+(p?money(cents(p.price))+"/mes":"Precio pendiente")+" · Vence: "+(b.nextPayment||"Sin fecha")));
+  for(const b of shown){const card=el("article","","cloud-ticket"),h=el("div","","cloud-ticket-head");h.append(el("strong",b.name||b.id),el("span",accountState(b,today),"cloud-status"));const p=currentPlan(b.planId);card.append(h,el("p",(p?planName(p):"Sin plan")+" · "+(p?money(cents(p.price))+"/mes":"Precio pendiente")+" · Vence: "+(b.nextPayment||"Sin fecha")));
     const days=daysToDue(b.nextPayment,today),contact=contacts.get(b.id);if(days!==null)card.append(el("small",days<0?Math.abs(days)+" días desde vencimiento":days===0?"Vence hoy":"Vence en "+days+" días"));if(contact?.dueDate===b.nextPayment)card.append(el("small","Seguimiento: "+contact.method+" · "+(contact.contactedAt?.toDate?.().toLocaleString("es")||"Registrado")));
-    const a=el("div","","cloud-actions");a.append(button("Registrar cobro",()=>paymentForm(b.id),"primary"),button("Cambiar plan",()=>planForm(b.id)),button("Historial / comprobantes",()=>history(b.id)),button("Historial administrativo",()=>companyTimeline(b.id)));if(days!==null&&days<=policy.firstAlertDays)a.append(button("Recordatorio / seguimiento",()=>reminderForm(b.id)));if(policyVerified&&(eligibleForCollectionHold(b,today,policy)||b.commercialHold===true&&b.accessSuspended===true))a.append(button(b.commercialHold===true?"Revisar reactivación":"Suspender por impago",()=>holdForm(b.id)));card.append(a);table.append(card);}
+    const a=el("div","","cloud-actions");a.append(button("Historial / comprobantes",()=>history(b.id)),button("Historial administrativo",()=>companyTimeline(b.id)));if(cancelled(b)){a.append(button("Recuperar empresa",()=>cancellationForm(b.id,true)));card.append(a);table.append(card);continue;}a.prepend(button("Registrar cobro",()=>paymentForm(b.id),"primary"),button("Cambiar plan",()=>planForm(b.id)));if(!b.accessSuspended&&!b.commercialHold&&["activo","prueba","vencido"].includes(String(b.status).toLowerCase()))a.append(button("Cancelar suscripción",()=>cancellationForm(b.id,false)));if(days!==null&&days<=policy.firstAlertDays)a.append(button("Recordatorio / seguimiento",()=>reminderForm(b.id)));if(policyVerified&&(eligibleForCollectionHold(b,today,policy)||b.commercialHold===true&&b.accessSuspended===true))a.append(button(b.commercialHold===true?"Revisar reactivación":"Suspender por impago",()=>holdForm(b.id)));card.append(a);table.append(card);}
   if(!shown.length)table.append(el("p","Sin empresas para este filtro."));
   plansList.replaceChildren();
   for(const p of plans){const row=el("div","","cloud-company-row"),copy=el("div");copy.append(el("strong",planName(p)),el("small",money(cents(p.price))+"/mes · "+(p.active===false?"Inactivo":"Disponible")));row.append(copy,button("Editar mensualidad",()=>priceForm(p.id)));plansList.append(row);}
@@ -79,7 +81,7 @@ async function refresh(){
   }catch(e){if(scoped(actor,g))announce(String(e.message||"No se pudo consultar Firebase."),true);}finally{loading=false;}
 }
 async function paymentForm(id){
-  if(!admin())return;const b=rows.find(x=>x.id===id),p=currentPlan(b?.planId);if(!b||!p){toast("Primero verifica empresa y plan.");return;}if(cents(p.price)<=0){toast("Este plan no tiene una mensualidad cobrable.");return;}
+  if(!admin())return;const b=rows.find(x=>x.id===id),p=currentPlan(b?.planId);if(!b||!p||cancelled(b)){toast("Primero verifica empresa y plan.");return;}if(cents(p.price)<=0){toast("Este plan no tiene una mensualidad cobrable.");return;}
   const actor=uid();showDialog("Registrar mensualidad · "+b.name);
   const months=select(Array.from({length:12},(_,i)=>[String(i+1),String(i+1)+" mes(es)"]),"1"),paid=input("date",todayLocal()),method=select(enabledMethods().map(x=>[x,x])),ref=input("text","",120),note=input("text","",500),amount=el("strong"),due=el("p");
   ref.placeholder="Referencia única o número de recibo";
@@ -96,7 +98,7 @@ async function paymentForm(id){
       assertSession(actor);const [cs,bs,prior,ts]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id)),tx.get(receipt),tx.get(termsRef())]);const data=validCatalog(cs),current=mergedBusiness(data,bs,id);
       if(prior.exists()){const v=prior.data();if(v.businessId===id&&v.amountCents===expected&&v.months===period&&v.method===methodValue&&v.reference===reference&&v.paidAt===paymentDate){result={existing:true,next:v.nextDue};return;}throw Error("Esta referencia ya fue registrada. Revisa el historial.");}
       if(!customerTerms([],policy,ts.data()||{}).methods.includes(methodValue))throw Error("El método de pago ya no está habilitado.");
-      if(current.planId!==p.id||current.nextPayment!==b.nextPayment)throw Error("El plan o vencimiento cambió. Actualiza y vuelve a revisar.");
+      if(cancelled(current)||current.planId!==p.id||current.nextPayment!==b.nextPayment)throw Error("El plan o vencimiento cambió. Actualiza y vuelve a revisar.");
       const active=data.plans.find(x=>x.id===current.planId);if(!active||paymentAmount(active.price,period)!==expected)throw Error("La mensualidad cambió. Actualiza antes de cobrar.");
       const next=renewalDate(current.nextPayment,today,period),patch={planId:current.planId,nextPayment:next,commercialManaged:true};
       if((!current.accessSuspended||current.commercialHold===true)&&/^(prueba|vencido)$/i.test(current.status||""))patch.status="Activo";
@@ -109,7 +111,7 @@ async function paymentForm(id){
   }),"primary");body.append(save);
 }
 function planForm(id){
-  const b=rows.find(x=>x.id===id);if(!admin()||!b)return;const actor=uid();showDialog("Cambiar plan · "+b.name);
+  const b=rows.find(x=>x.id===id);if(!admin()||!b||cancelled(b))return;const actor=uid();showDialog("Cambiar plan · "+b.name);
   const p=select(plans.filter(x=>x.active!==false).map(x=>[x.id,planName(x)+" · "+money(cents(x.price))+"/mes"]),b.planId);
   const reason=input("text","",500);body.append(field("Nuevo plan",p),field("Motivo",reason),el("p","No genera cobros, no modifica la fecha de vencimiento ni retira bloqueos administrativos."));
   const save=button("Guardar plan",()=>run(save,async()=>{
@@ -118,7 +120,7 @@ function planForm(id){
     const event=doc(collection(firestore,"commercial_events"));
     await runTransaction(firestore,async tx=>{
       assertSession(actor);const [cs,bs]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id))]),data=validCatalog(cs),current=mergedBusiness(data,bs,id);
-      if(current.planId!==b.planId||current.nextPayment!==b.nextPayment)throw Error("La cuenta cambió. Actualiza primero.");
+      if(cancelled(current)||current.planId!==b.planId||current.nextPayment!==b.nextPayment)throw Error("La cuenta cambió. Actualiza primero.");
       if(!data.plans.some(x=>x.id===target&&x.active!==false))throw Error("Plan no disponible.");
       const patch={planId:target,nextPayment:current.nextPayment||"",commercialManaged:true};
       tx.update(companyRef(id),{...patch,commercialUpdatedAt:serverTimestamp()});tx.update(catalog(),{businesses:patchCatalog(data,id,patch),updatedAt:serverTimestamp()});
@@ -202,8 +204,30 @@ function reminderForm(id){
  body.append(copy,button("Copiar mensaje",async()=>{try{await navigator.clipboard.writeText(message);toast("Mensaje copiado.");}catch{copy.select();}}),el("p","Envía el aviso por tu canal habitual. SAMBRIX no lo envía automáticamente."),field("Canal utilizado",method),field("Observación del contacto",note));
  const save=button("Registrar contacto realizado",()=>run(save,async()=>{assertSession(actor);if(!confirm("¿Confirmas que ya contactaste a la empresa?"))return;const ev=doc(firestore,"platform","commercial_contact_event_"+crypto.randomUUID());await runTransaction(firestore,async tx=>{assertSession(actor);const [cs,bs]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id))]);const current=mergedBusiness(validCatalog(cs),bs,id);if(current.nextPayment!==b.nextPayment)throw Error("El vencimiento cambió. Actualiza.");const record={businessId:id,dueDate:b.nextPayment,method:method.value,note:note.value.trim(),actorUid:actor,contactedAt:serverTimestamp()};tx.set(contactRef(id),record);tx.set(ev,record);});dialog.close();toast("Contacto registrado en Firebase.");await refresh();}),"primary");body.append(save);
 }
+function cancellationForm(id,restore){
+ const b=rows.find(x=>x.id===id);if(!admin()||!b||cancelled(b)!==restore)return;
+ const actor=uid();showDialog((restore?"Recuperar empresa · ":"Cancelar suscripción · ")+b.name);
+ const reason=input("text","",400);
+ body.append(el("p",restore?"Recupera el acceso conservando todos los registros. Solo se permite con vencimiento vigente; si está vencido, requiere conciliación antes de recuperar.":"Registra una cancelación voluntaria confirmada por la empresa. Se bloqueará el acceso y las nuevas reservas, sin eliminar los datos ni generar cobros."),field("Motivo obligatorio",reason));
+ const save=button(restore?"Confirmar recuperación":"Confirmar cancelación",()=>run(save,async()=>{
+  assertSession(actor);const why=reason.value.trim();if(why.length<3||why.length>400)throw Error("Escribe un motivo válido.");
+  if(!confirm((restore?"¿Recuperar ":"¿Cancelar voluntariamente ")+b.name+"?"))return;
+  const pub=doc(firestore,"public_businesses",id),audit=doc(collection(firestore,"support_access_events"));
+  await runTransaction(firestore,async tx=>{
+   assertSession(actor);const [cs,bs,ps]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id)),tx.get(pub)]),data=validCatalog(cs),current=mergedBusiness(data,bs,id);
+   if(current.status!==b.status||current.nextPayment!==b.nextPayment||cancelled(current)!==restore)throw Error("La empresa cambió. Actualiza.");
+   if(restore){if(current.accessSuspended!==true||current.commercialHold!==true||!validDay(current.nextPayment)||current.nextPayment<todayLocal())throw Error("Requiere conciliación del vencimiento antes de recuperar.");}
+   else if(current.accessSuspended===true||current.commercialHold===true||!["activo","prueba","vencido"].includes(String(current.status).toLowerCase()))throw Error("Resuelve primero cualquier bloqueo previo.");
+   const patch={status:restore?"Activo":"Cancelada",accessSuspended:!restore,commercialHold:!restore,commercialManaged:true,planId:current.planId,nextPayment:current.nextPayment||""};
+   tx.update(companyRef(id),{...patch,accessChangedAt:serverTimestamp(),accessChangedBy:actor});
+   tx.update(catalog(),{businesses:patchCatalog(data,id,patch),updatedAt:serverTimestamp()});
+   if(ps.exists())tx.update(pub,{status:restore?"Activo":"Suspendido",serverUpdatedAt:serverTimestamp()});
+   tx.set(audit,{businessId:id,action:restore?"ACCESS_RESTORE":"ACCESS_SUSPEND",reason:(restore?"Recuperación de empresa cancelada: ":"Cancelación voluntaria: ")+why,caseId:"",actorUid:actor,createdAt:serverTimestamp()});
+  });dialog.close();toast(restore?"Empresa recuperada.":"Cancelación registrada. Datos conservados.");await refresh();
+ }),"primary");body.append(save);
+}
 function holdForm(id){
- const b=rows.find(x=>x.id===id);if(!admin()||!b||!policyVerified)return;const actor=uid(),restore=b.commercialHold===true&&b.accessSuspended===true;showDialog((restore?"Reactivar suscripción · ":"Suspender por impago · ")+b.name);
+ const b=rows.find(x=>x.id===id);if(!admin()||!b||!policyVerified||cancelled(b))return;const actor=uid(),restore=b.commercialHold===true&&b.accessSuspended===true;showDialog((restore?"Reactivar suscripción · ":"Suspender por impago · ")+b.name);
  const reason=input("text","",500);body.append(el("p",restore?"Solo se retira el bloqueo comercial cuando el vencimiento está al día. No se modifica el historial.":"Se verificará el vencimiento y la política vigente antes de bloquear el acceso. No se elimina información."),field("Motivo",reason));
  const save=button(restore?"Confirmar reactivación":"Confirmar suspensión",()=>run(save,async()=>{assertSession(actor);const why=reason.value.trim();if(why.length<3)throw Error("Escribe un motivo.");if(!confirm("¿Confirmar el cambio de acceso de "+b.name+"?"))return;const audit=doc(collection(firestore,"support_access_events")),pub=doc(firestore,"public_businesses",id);
  await runTransaction(firestore,async tx=>{assertSession(actor);const [cs,bs,ps,publicSnap]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id)),tx.get(policyRef()),tx.get(pub)]);const data=validCatalog(cs),current=mergedBusiness(data,bs,id),p=billingPolicy(ps.data()),today=todayLocal();if(current.nextPayment!==b.nextPayment||JSON.stringify(p)!==JSON.stringify(policy))throw Error("El vencimiento o política cambió. Actualiza.");
@@ -249,8 +273,8 @@ function boot(){
   const controls=el("div","","cloud-actions");controls.append(button("Actualizar",refresh),button("Planes y mensualidades",()=>window.App?.go?.("saasPlans")),button("Política de cobro",policyForm),button("Ingresos registrados",ledgerForm),button("Evolución comercial",growthForm),button("Métodos de pago",paymentSettings));root.append(controls,el("p","El propietario recibe un aviso dentro del panel desde cinco días antes del vencimiento. Los contactos externos se registran manualmente. Este centro no activa suspensiones automáticas.","muted"));
   status=el("p","Pendiente de consultar Firebase.","cloud-message");status.setAttribute("role","status");const counts=el("div","","cloud-values");counts.id="commercialCounts";
   search=input("search");search.placeholder="Buscar empresa";search.addEventListener("input",render);
-  filter=select([["","Todos"],["next-five","Vencen en los próximos 5 días"],...["Al día","Por vencer","En gracia","Vencida","Bloqueada","Prueba","Fecha pendiente"].map(x=>[x,x])]);filter.addEventListener("change",render);
-  const financial=el("div","","cloud-values");financial.id="commercialFinancialSummary";const income=el("p","Ingresos registrados: pendiente de consulta.","cloud-message");income.id="commercialRealIncome";root.append(el("h3","Resumen financiero"),income,financial,el("p","Estimaciones sobre empresas verificadas: excluyen pruebas y bloqueadas. Pendiente representa una mensualidad por empresa con vencimiento hasta hoy, no deuda acumulada. Los ingresos registrados corresponden al libro central.","muted"));table=el("div");root.append(status,counts,search,filter,table);page.prepend(root);
+  filter=select([["","Todos"],["next-five","Vencen en los próximos 5 días"],...["Al día","Por vencer","En gracia","Vencida","Bloqueada","Cancelada","Prueba","Fecha pendiente"].map(x=>[x,x])]);filter.addEventListener("change",render);
+  const financial=el("div","","cloud-values");financial.id="commercialFinancialSummary";const income=el("p","Ingresos registrados: pendiente de consulta.","cloud-message");income.id="commercialRealIncome";root.append(el("h3","Resumen financiero"),income,financial,el("p","Estimaciones sobre empresas verificadas: excluyen pruebas, bloqueadas y canceladas. Pendiente representa una mensualidad por empresa con vencimiento hasta hoy, no deuda acumulada. Los ingresos registrados corresponden al libro central.","muted"));table=el("div");root.append(status,counts,search,filter,table);page.prepend(root);
   planRoot=el("div","","cloud-support");planRoot.id="commercialPlanRoot";planRoot.append(el("h2","Planes y mensualidades"),el("p","Conserva los planes y permisos existentes. El cambio de precio queda auditado."),button("Actualizar",refresh));plansList=el("div");planRoot.append(plansList);planPage.prepend(planRoot);
   dialog=el("dialog","","cloud-support-dialog");body=el("div","","cloud-dialog-body");dialog.append(body);document.body.append(dialog);dialog.addEventListener("close",()=>body.replaceChildren());
   window.SambrixCommercial={open};
