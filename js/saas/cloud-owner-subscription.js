@@ -64,8 +64,33 @@ export async function open(){
 }
 let key="",stop=null,termsStop=null,company=null,terms=null;
 function updateNotice(){
- const b=document.querySelector("[data-owner-subscription]");if(!b)return;const c=ctx(),d=company&&c?.key===key?daysToDue(company.nextPayment,todayLocal()):null,limit=terms?billingPolicy(terms.policy).priorityDays:7;
- b.hidden=!c;b.textContent="Mi suscripción"+(d!==null&&d<=limit?" · "+dueText(d):"");
+ const c=ctx(),verified=company&&c?.key===key?company:null,d=verified?daysToDue(verified.nextPayment,todayLocal()):null;
+ const b=document.querySelector("[data-owner-subscription]");
+ if(b){b.hidden=!c;b.textContent="Mi suscripción"+(d!==null&&d<=5?" · "+dueText(d):"");}
+ const main=document.querySelector("#adminApp > main");
+ let banner=document.getElementById("subscriptionRenewalBanner");
+ const visible=Boolean(c&&verified&&d!==null&&d<=5);
+ if(!visible){if(banner){banner.remove();}return;}
+ if(!main)return;
+ if(!banner){
+  banner=el("section","","subscription-renewal-banner");banner.id="subscriptionRenewalBanner";
+  banner.style.cssText="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;margin:0 0 16px;border:1px solid;border-radius:12px;box-sizing:border-box";
+  const copy=el("div");copy.style.cssText="flex:1 1 230px;min-width:0";
+  const title=el("strong");title.dataset.renewalTitle="";title.style.cssText="display:block;font-size:1rem";
+  const detail=el("p");detail.dataset.renewalDetail="";detail.style.cssText="margin:5px 0 0;font-size:.88rem;line-height:1.45";
+  copy.setAttribute("role","status");copy.setAttribute("aria-live","polite");copy.append(title,detail);
+  const action=btn("Ver suscripción y métodos de pago",()=>{if(ctx())open();});
+  action.style.cssText="max-width:100%;white-space:normal";
+  banner.append(copy,action);main.prepend(banner);
+ }
+ const title=d<0?"Mensualidad vencida":d===0?"Tu suscripción vence hoy":d===1?"Tu suscripción vence mañana":"Tu suscripción vence en "+d+" días";
+ const detail="Fecha de pago: "+dateLabel(verified.nextPayment)+". "+(d<0?"Regulariza tu mensualidad para mantener el servicio al día.":"Recuerda renovar tu mensualidad a tiempo.");
+ const titleNode=banner.querySelector("[data-renewal-title]"),detailNode=banner.querySelector("[data-renewal-detail]");
+ if(titleNode.textContent!==title)titleNode.textContent=title;
+ if(detailNode.textContent!==detail)detailNode.textContent=detail;
+ banner.style.background=d<0?"#fff1f2":"#fff7df";
+ banner.style.borderColor=d<0?"#fda4af":"#e7bd61";
+ banner.style.color=d<0?"#881337":"#69420c";
 }
 function watch(){
  const c=ctx();if((c?.key||"")===key){updateNotice();return;}
