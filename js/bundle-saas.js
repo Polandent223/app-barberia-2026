@@ -2205,7 +2205,7 @@ SaaS.renderLicenses=function(){
  document.getElementById("licenseUserCount").textContent=licenses.reduce((s,x)=>s+x[1].usage.users,0);
  box.innerHTML=licenses.map(([b,l])=>`<div class="row license-row ${l.blocked?"blocked":""}"><div><strong>${b.name}</strong><small>${l.plan?.name||"Sin plan"} · ${l.state}</small><div class="license-usage"><span class="license-chip ${l.usage.branches>=l.limits.branches?"limit":""}">Sucursales ${l.usage.branches}/${l.limits.branches>=999?"∞":l.limits.branches}</span><span class="license-chip ${l.usage.staff>=l.limits.staff?"limit":""}">Personal ${l.usage.staff}/${l.limits.staff>=999?"∞":l.limits.staff}</span><span class="license-chip ${l.usage.users>=l.limits.users?"limit":""}">Usuarios ${l.usage.users}/${l.limits.users>=999?"∞":l.limits.users}</span></div></div><span class="billing-status ${l.blocked?"overdue":""}">${l.blocked?"Bloqueada":"Habilitada"}</span></div>`).join("");
  const plans=document.getElementById("licensePlansList");
- plans.innerHTML=(SaaS.db.plans||[]).map(p=>{const l=SaaS.PLAN_LIMITS[SaaS.planTier(p)];return `<article class="addon-card"><strong>${p.name}</strong><div class="addon-price">${SaaS.money?.(Number(p.price||0))||"$"+p.price}<small>/ mes</small></div><small>${l.branches>=999?"Sucursales ilimitadas":l.branches+" sucursal(es)"} · ${l.staff>=999?"Personal ilimitado":l.staff+" empleados"} · Marca blanca: ${l.whiteLabel?"Sí":"No"}</small></article>`}).join("");
+ plans.innerHTML=(SaaS.db.plans||[]).map(p=>{const l=SaaS.PLAN_LIMITS[SaaS.planTier(p)];return `<article class="addon-card"><strong>${p.name}</strong><div class="addon-price">${SaaS.money?.(Number(p.price||0))||"$"+p.price}<small data-ui-label>/ mes</small></div><small>${l.branches>=999?"Sucursales ilimitadas":l.branches+" sucursal(es)"} · ${l.staff>=999?"Personal ilimitado":l.staff+" empleados"} · Marca blanca: ${l.whiteLabel?"Sí":"No"}</small></article>`}).join("");
 };
 const oldRoute_150=SaaS.routeSession;
 if(oldRoute_150)SaaS.routeSession=function(){oldRoute_150();setTimeout(()=>SaaS.guardBusinessLicense(),100)};
@@ -2871,9 +2871,9 @@ SaaS.renderCertification=function(){
  box.innerHTML=ev.map(x=>`<div class="row cert-row ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"✓":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div><span class="status ${x.ok?"ok":""}">${x.ok?"Aprobado":"Pendiente"}</span></div>`).join("");
  document.getElementById("certHistoryList").innerHTML=[...SaaS.certifications].reverse().map(c=>`<div class="row cert-history"><div><strong class="cert-code">${c.code}</strong><small>v${c.version} · ${new Date(c.createdAt).toLocaleString()} · ${c.createdBy}</small></div><span class="status ok" data-ui-label>Producción</span></div>`).join("")||'<div class="muted" data-ui-label>Todavía no hay certificaciones.</div>';
  const result=document.getElementById("certFinalResult"),ready=ev.every(x=>x.ok);
- if(approved){result.className="launch-result ready";result.innerHTML='<span class="tag" data-ui-label>AUTORIZADO</span><h2 data-ui-label>SAMBRIX certificado para producción</h2><p>Existe una certificación emitida después de completar las pruebas requeridas.</p>'}
+ if(approved){result.className="launch-result ready";result.innerHTML='<span class="tag" data-ui-label>AUTORIZADO</span><h2 data-ui-label>SAMBRIX certificado para producción</h2><p data-ui-label>Existe una certificación emitida después de completar las pruebas requeridas.</p>'}
  else if(ready){result.className="launch-result";result.innerHTML='<span class="tag" data-ui-label>LISTO PARA CERTIFICAR</span><h2 data-ui-label>Todos los controles están aprobados</h2><p data-ui-label>Genera la certificación para registrar formalmente esta versión.</p>'}
- else{result.className="launch-result";result.innerHTML='<span class="tag" data-ui-label>NO CERTIFICADO</span><h2 data-ui-label>Las pruebas reales siguen pendientes</h2><p>La aplicación no se marcará como producción hasta completar todos los controles.</p>'}
+ else{result.className="launch-result";result.innerHTML='<span class="tag" data-ui-label>NO CERTIFICADO</span><h2 data-ui-label>Las pruebas reales siguen pendientes</h2><p data-ui-label>La aplicación no se marcará como producción hasta completar todos los controles.</p>'}
 };
 
 const oldRenderAll_159=SaaS.renderAll;
@@ -2921,8 +2921,8 @@ SaaS.renderProductionCenter=function(){
  document.getElementById("prodDemoState").textContent=demo?"REVISAR":"OK";
  box.innerHTML=checks.map(x=>`<div class="row production-check ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"✓":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div><span class="status ${x.ok?"ok":""}">${x.ok?"OK":"Pendiente"}</span></div>`).join("");
  const result=document.getElementById("productionResult"),ready=checks.every(x=>x.ok)&&SaaS.productionConfig.environment==="production";
- if(ready){result.className="launch-result ready";result.innerHTML='<span class="tag" data-ui-label>PREPARADO</span><h2 data-ui-label>Configuración lista para publicación</h2><p>Los controles previos están completos. La publicación real debe hacerse en el hosting configurado.</p>'}
- else{result.className="launch-result";result.innerHTML='<span class="tag" data-ui-label>NO PUBLICAR TODAVÍA</span><h2 data-ui-label>Preparación incompleta</h2><p>SAMBRIX seguirá en modo de prueba hasta completar certificación, Firebase real y URL de producción.</p>'}
+ if(ready){result.className="launch-result ready";result.innerHTML='<span class="tag" data-ui-label>PREPARADO</span><h2 data-ui-label>Configuración lista para publicación</h2><p data-ui-label>Los controles previos están completos. La publicación real debe hacerse en el hosting configurado.</p>'}
+ else{result.className="launch-result";result.innerHTML='<span class="tag" data-ui-label>NO PUBLICAR TODAVÍA</span><h2 data-ui-label>Preparación incompleta</h2><p data-ui-label>SAMBRIX seguirá en modo de prueba hasta completar certificación, Firebase real y URL de producción.</p>'}
 };
 SaaS.runProductionReview=function(){SaaS.renderProductionCenter();SaaS.audit?.("SYSTEM","Revisión de producción ejecutada",{checks:SaaS.productionChecks().map(x=>({name:x.name,ok:x.ok}))},"")};
 const oldRenderAll_160=SaaS.renderAll;
@@ -2979,9 +2979,9 @@ SaaS.renderMigrationCenter=function(){
  box.innerHTML=scope.map(x=>`<div class="row migration-row"><div><strong>${x[0]}</strong><small>${x[1]}</small></div><span class="status ok" data-ui-label>Incluido</span></div>`).join("");
  document.getElementById("migrationHistoryList").innerHTML=[...SaaS.migrationSnapshots].reverse().map(s=>`<div class="row migration-history"><div><strong class="snapshot-code">${s.code}</strong><small>${new Date(s.createdAt).toLocaleString()} · ${s.businessCount} negocio(s) · hash ${s.hash}</small></div><span class="status ${SaaS.verifySnapshot(s)?"ok":""}">${SaaS.verifySnapshot(s)?"Íntegro":"Error"}</span></div>`).join("")||'<div class="muted" data-ui-label>Todavía no hay snapshots.</div>';
  const r=document.getElementById("migrationResult");
- if(!latest){r.className="launch-result";r.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2 data-ui-label>Crea un snapshot antes de publicar</h2><p>Este respaldo protege la configuración central del SaaS. No sustituye un backup real del servidor Firebase.</p>'}
+ if(!latest){r.className="launch-result";r.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2 data-ui-label>Crea un snapshot antes de publicar</h2><p data-ui-label>Este respaldo protege la configuración central del SaaS. No sustituye un backup real del servidor Firebase.</p>'}
  else if(!valid){r.className="launch-result blocked";r.innerHTML='<span class="tag" data-ui-label>ERROR</span><h2 data-ui-label>El último snapshot no supera integridad</h2><p data-ui-label>Crea uno nuevo antes de continuar.</p>'}
- else{r.className="launch-result ready";r.innerHTML='<span class="tag" data-ui-label>PROTEGIDO</span><h2 data-ui-label>Snapshot local verificado</h2><p>Existe un punto de recuperación de configuración. Antes de producción también debe existir respaldo real de Firebase.</p>'}
+ else{r.className="launch-result ready";r.innerHTML='<span class="tag" data-ui-label>PROTEGIDO</span><h2 data-ui-label>Snapshot local verificado</h2><p data-ui-label>Existe un punto de recuperación de configuración. Antes de producción también debe existir respaldo real de Firebase.</p>'}
 };
 const oldRenderAll_161=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_161();SaaS.renderMigrationCenter()};
@@ -3020,8 +3020,8 @@ SaaS.renderHealthCenter=function(){
  pbox.innerHTML=h.platform.map(x=>`<div class="row health-row ${x.ok?"":"fail"}"><div class="diag-mark">${x.ok?"✓":"×"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
  document.getElementById("healthTenantList").innerHTML=h.tenants.map(x=>`<div class="row health-row ${x.status}"><div class="diag-mark">${x.status==="fail"?"×":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("")||'<div class="row health-row"><div class="diag-mark">✓</div><div><strong data-ui-label>Sin alertas de negocios</strong><small data-ui-label>No se detectaron problemas básicos.</small></div></div>';
  const r=document.getElementById("healthResult");
- if(alerts){r.className="launch-result";r.innerHTML=`<span class="tag" data-ui-label>ATENCIÓN</span><h2>${alerts} alerta(s) operativa(s)</h2><p>Revísalas antes de una entrega o publicación.</p>`}
- else{r.className="launch-result ready";r.innerHTML='<span class="tag" data-ui-label>SALUDABLE</span><h2 data-ui-label>Sin alertas básicas detectadas</h2><p>Los servicios estructurales y negocios pasan esta revisión local.</p>'}
+ if(alerts){r.className="launch-result";r.innerHTML=`<span class="tag" data-ui-label>ATENCIÓN</span><h2>${alerts} alerta(s) operativa(s)</h2><p data-ui-label>Revísalas antes de una entrega o publicación.</p>`}
+ else{r.className="launch-result ready";r.innerHTML='<span class="tag" data-ui-label>SALUDABLE</span><h2 data-ui-label>Sin alertas básicas detectadas</h2><p data-ui-label>Los servicios estructurales y negocios pasan esta revisión local.</p>'}
 };
 SaaS.refreshHealth=function(){SaaS.renderHealthCenter();SaaS.audit?.("SYSTEM","Salud del sistema revisada",{},"")};
 const oldRenderAll_162=SaaS.renderAll;
@@ -3093,8 +3093,8 @@ SaaS.renderContinuity=function(){
  document.getElementById("continuityScore").textContent=pct+"%";
  box.innerHTML=s.checks.map(x=>`<div class="row continuity-row ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"✓":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
  const r=document.getElementById("continuityResult");
- if(!s.snapshotOk||!s.firebase){r.className="launch-result";r.innerHTML='<span class="tag" data-ui-label>REVISAR</span><h2 data-ui-label>Plan de recuperación incompleto</h2><p>Antes de producción necesitamos respaldo válido y conexión Firebase comprobada.</p>'}
- else if(s.critical){r.className="launch-result blocked";r.innerHTML=`<span class="tag" data-ui-label>INCIDENTE ACTIVO</span><h2>${s.critical} incidente(s) crítico(s)</h2><p>Resuélvelos antes de una publicación o migración.</p>`}
+ if(!s.snapshotOk||!s.firebase){r.className="launch-result";r.innerHTML='<span class="tag" data-ui-label>REVISAR</span><h2 data-ui-label>Plan de recuperación incompleto</h2><p data-ui-label>Antes de producción necesitamos respaldo válido y conexión Firebase comprobada.</p>'}
+ else if(s.critical){r.className="launch-result blocked";r.innerHTML=`<span class="tag" data-ui-label>INCIDENTE ACTIVO</span><h2>${s.critical} incidente(s) crítico(s)</h2><p data-ui-label>Resuélvelos antes de una publicación o migración.</p>`}
  else{r.className="launch-result ready";r.innerHTML='<span class="tag" data-ui-label>PREPARADO</span><h2 data-ui-label>Controles básicos de continuidad disponibles</h2><p>El plan local está preparado; el backup real de Firebase debe verificarse por separado.</p>'}
 };
 SaaS.refreshContinuity=function(){SaaS.renderContinuity();SaaS.audit?.("SYSTEM","Plan de continuidad revisado",{},"")};
@@ -3273,13 +3273,13 @@ SaaS.renderMaintenance=function(){
  const r=document.getElementById("maintenanceResult");
  if(SaaS.maintenance.global){
    r.className="launch-result blocked";
-   r.innerHTML='<span class="tag" data-ui-label>MANTENIMIENTO GLOBAL</span><h2 data-ui-label>Negocios y clientes bloqueados temporalmente</h2><p>SuperAdmin conserva acceso para resolver el incidente o completar la actualización.</p>';
+   r.innerHTML='<span class="tag" data-ui-label>MANTENIMIENTO GLOBAL</span><h2 data-ui-label>Negocios y clientes bloqueados temporalmente</h2><p data-ui-label>SuperAdmin conserva acceso para resolver el incidente o completar la actualización.</p>';
  }else if(bs.some(b=>SaaS.maintenance.businesses?.[b.id])){
    r.className="launch-result";
-   r.innerHTML='<span class="tag" data-ui-label>MANTENIMIENTO PARCIAL</span><h2 data-ui-label>Algunos negocios están temporalmente bloqueados</h2><p>Los demás tenants continúan operando normalmente.</p>';
+   r.innerHTML='<span class="tag" data-ui-label>MANTENIMIENTO PARCIAL</span><h2 data-ui-label>Algunos negocios están temporalmente bloqueados</h2><p data-ui-label>Los demás tenants continúan operando normalmente.</p>';
  }else{
    r.className="launch-result ready";
-   r.innerHTML='<span class="tag">ONLINE</span><h2 data-ui-label>Plataforma disponible</h2><p>Todos los negocios están habilitados según sus licencias y configuración.</p>';
+   r.innerHTML='<span class="tag">ONLINE</span><h2 data-ui-label>Plataforma disponible</h2><p data-ui-label>Todos los negocios están habilitados según sus licencias y configuración.</p>';
  }
 };
 
@@ -3522,10 +3522,10 @@ SaaS.renderUpdateCenter=function(){
   const result=document.getElementById("updateResult");
   if(!stable){
     result.className="launch-result";
-    result.innerHTML='<span class="tag" data-ui-label>SIN VERSIÓN ESTABLE</span><h2 data-ui-label>Registra una versión estable</h2><p>Los negocios no deben depender solo del canal beta.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>SIN VERSIÓN ESTABLE</span><h2 data-ui-label>Registra una versión estable</h2><p data-ui-label>Los negocios no deben depender solo del canal beta.</p>';
   }else if(beta){
     result.className="launch-result";
-    result.innerHTML='<span class="tag" data-ui-label>BETA ACTIVA</span><h2 data-ui-label>Hay una versión en prueba</h2><p>Usa unos pocos tenants antes de promoverla a estable.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>BETA ACTIVA</span><h2 data-ui-label>Hay una versión en prueba</h2><p data-ui-label>Usa unos pocos tenants antes de promoverla a estable.</p>';
   }else{
     result.className="launch-result ready";
     result.innerHTML='<span class="tag" data-ui-label>ESTABLE</span><h2 data-ui-label>Todos los negocios apuntan a una versión estable</h2><p data-ui-label>No hay beta activa en este momento.</p>';
@@ -3597,7 +3597,7 @@ SaaS.ensureAuthBlocker=function(message){
     document.body.appendChild(blocker);
   }
   blocker.innerHTML=`<div class="card">
-    <span class="tag">SAMBRIX SECURITY</span>
+    <span class="tag" data-ui-label>SAMBRIX SECURITY</span>
     <h1 data-ui-label>Acceso protegido</h1>
     <p>${message||"Debes iniciar sesión para entrar al administrador."}</p>
     <button class="btn primary" id="authBlockerLoginBtn" data-ui-label>Ir al inicio de sesión</button>
@@ -3697,13 +3697,13 @@ SaaS.renderAuthSecurity=function(){
 
   if(fail){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag" data-ui-label>BLOQUEO</span><h2>${fail} problema(s) crítico(s)</h2><p>No se debe publicar hasta resolver autenticación.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>BLOQUEO</span><h2>${fail} problema(s) crítico(s)</h2><p data-ui-label>No se debe publicar hasta resolver autenticación.</p>`;
   }else if(warn){
     result.className="launch-result";
     result.innerHTML=`<span class="tag" data-ui-label>REVISAR</span><h2 data-ui-label>Seguridad estructural activa</h2><p>Quedan ${warn} advertencia(s), algunas pueden ser simplemente porque no hay una sesión abierta ahora mismo.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag" data-ui-label>PROTEGIDO</span><h2 data-ui-label>Autenticación y sesión configuradas</h2><p>Los paneles protegidos requieren sesión y rol válido.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>PROTEGIDO</span><h2 data-ui-label>Autenticación y sesión configuradas</h2><p data-ui-label>Los paneles protegidos requieren sesión y rol válido.</p>';
   }
 };
 
@@ -3870,10 +3870,10 @@ SaaS.renderDeploymentCenter=function(){
     r.innerHTML=`<span class="tag" data-ui-label>NO DESPLEGAR</span><h2>${fail} bloqueo(s) técnico(s)</h2><p data-ui-label>Corrige antes de publicar.</p>`;
   }else if(warn){
     r.className="launch-result";
-    r.innerHTML=`<span class="tag" data-ui-label>PREPARACIÓN</span><h2>Faltan ${warn} control(es)</h2><p>La estructura de Hosting está lista, pero SAMBRIX todavía no debe publicarse como producción.</p>`;
+    r.innerHTML=`<span class="tag" data-ui-label>PREPARACIÓN</span><h2>Faltan ${warn} control(es)</h2><p data-ui-label>La estructura de Hosting está lista, pero SAMBRIX todavía no debe publicarse como producción.</p>`;
   }else{
     r.className="launch-result ready";
-    r.innerHTML='<span class="tag" data-ui-label>LISTO PARA DEPLOY</span><h2 data-ui-label>Controles previos aprobados</h2><p>La publicación real todavía debe ejecutarse con Firebase CLI y validarse después del deploy.</p>';
+    r.innerHTML='<span class="tag" data-ui-label>LISTO PARA DEPLOY</span><h2 data-ui-label>Controles previos aprobados</h2><p data-ui-label>La publicación real todavía debe ejecutarse con Firebase CLI y validarse después del deploy.</p>';
   }
 };
 
@@ -4128,10 +4128,10 @@ SaaS.renderSmokeTest=function(){
     result.innerHTML=`<span class="tag" data-ui-label>PENDIENTE</span><h2 data-ui-label>Automático sin bloqueos críticos</h2><p>Faltan ${manual.length-manualDone} comprobación(es) reales después del deploy.</p>`;
   }else if(warn){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag" data-ui-label>REVISAR</span><h2>Smoke test manual completo</h2><p>Quedan ${warn} advertencia(s) automáticas para revisar.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>REVISAR</span><h2 data-ui-label>Smoke test manual completo</h2><p>Quedan ${warn} advertencia(s) automáticas para revisar.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag" data-ui-label>APROBADO</span><h2>Smoke test post-deploy superado</h2><p>El candidato puede pasar a la prueba integral real.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>APROBADO</span><h2 data-ui-label>Smoke test post-deploy superado</h2><p data-ui-label>El candidato puede pasar a la prueba integral real.</p>';
   }
 };
 
@@ -4252,7 +4252,7 @@ SaaS.renderRuntimeDiagnostics=function(){
       <div class="runtime-meta">${x.source||""}${x.line?` : ${x.line}:${x.column}`:""}</div>
       ${x.stack?`<div class="runtime-stack">${x.stack}</div>`:""}
     </div>
-  </div>`).join("")||'<div class="muted">No hay errores registrados en esta sesión.</div>';
+  </div>`).join("")||'<div class="muted" data-ui-label>No hay errores registrados en esta sesión.</div>';
 
   const env=[
     ["URL",location.href],
@@ -4269,10 +4269,10 @@ SaaS.renderRuntimeDiagnostics=function(){
   const result=document.getElementById("runtimeResult");
   if(total){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">ERRORES DETECTADOS</span><h2>${total} error(es) en esta sesión</h2><p>Revísalos antes de aprobar el candidato.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>ERRORES DETECTADOS</span><h2>${total} error(es) en esta sesión</h2><p data-ui-label>Revísalos antes de aprobar el candidato.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin errores de runtime registrados</h2><p>Este panel seguirá escuchando mientras pruebas SAMBRIX.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>LIMPIO</span><h2 data-ui-label>Sin errores de runtime registrados</h2><p data-ui-label>Este panel seguirá escuchando mientras pruebas SAMBRIX.</p>';
   }
 };
 
@@ -4409,9 +4409,9 @@ SaaS.renderBugReports=function(){
         <option ${r.status==="En progreso"?"selected":""}>En progreso</option>
         <option ${r.status==="Resuelto"?"selected":""}>Resuelto</option>
       </select>
-      <button class="btn secondary tiny" onclick="SaaS.exportBugReport('${r.id}')">Exportar</button>
+      <button class="btn secondary tiny" onclick="SaaS.exportBugReport('${r.id}')" data-ui-label>Exportar</button>
     </div>
-  </div>`).join("")||'<div class="muted">No hay reportes con estos filtros.</div>';
+  </div>`).join("")||'<div class="muted" data-ui-label>No hay reportes con estos filtros.</div>';
 
   const open=SaaS.bugReports.filter(r=>r.status!=="Resuelto");
   const critical=open.filter(r=>r.severity==="Crítica").length;
@@ -4420,16 +4420,16 @@ SaaS.renderBugReports=function(){
 
   if(critical){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">BLOQUEADO</span><h2>${critical} error(es) crítico(s)</h2><p>El candidato no debe aprobarse hasta resolverlos.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>BLOQUEADO</span><h2>${critical} error(es) crítico(s)</h2><p data-ui-label>El candidato no debe aprobarse hasta resolverlos.</p>`;
   }else if(high){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag" data-ui-label>REVISAR</span><h2>${high} error(es) de severidad alta</h2><p>Corrígelos antes de certificar el candidato.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>REVISAR</span><h2>${high} error(es) de severidad alta</h2><p data-ui-label>Corrígelos antes de certificar el candidato.</p>`;
   }else if(open.length){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">SEGUIMIENTO</span><h2>${open.length} reporte(s) abierto(s)</h2><p>No hay críticos, pero todavía existen problemas pendientes.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>SEGUIMIENTO</span><h2>${open.length} reporte(s) abierto(s)</h2><p data-ui-label>No hay críticos, pero todavía existen problemas pendientes.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">SIN BLOQUEOS QA</span><h2>No hay errores abiertos</h2><p>El candidato no tiene reportes QA pendientes registrados.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>SIN BLOQUEOS QA</span><h2 data-ui-label>No hay errores abiertos</h2><p data-ui-label>El candidato no tiene reportes QA pendientes registrados.</p>';
   }
 };
 
@@ -4517,13 +4517,13 @@ SaaS.renderSyncTest=function(){
  const result=document.getElementById("syncTestResult");
  if(fail){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">BLOQUEADO</span><h2>${fail} problema(s) técnico(s)</h2><p>No podemos validar sincronización real hasta corregirlos.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>BLOQUEADO</span><h2>${fail} problema(s) técnico(s)</h2><p data-ui-label>No podemos validar sincronización real hasta corregirlos.</p>`;
  }else if(done<steps.length){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">NO CONFIRMADO</span><h2>Sincronización todavía pendiente</h2><p>Faltan ${steps.length-done} prueba(s) entre dispositivos. Que funcione en un teléfono no demuestra sincronización.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>NO CONFIRMADO</span><h2 data-ui-label>Sincronización todavía pendiente</h2><p>Faltan ${steps.length-done} prueba(s) entre dispositivos. Que funcione en un teléfono no demuestra sincronización.</p>`;
  }else{
   result.className="launch-result ready";
-  result.innerHTML='<span class="tag">CONFIRMADO MANUALMENTE</span><h2>Pruebas entre dispositivos completadas</h2><p>Los cinco escenarios fueron marcados como verificados durante la prueba real.</p>';
+  result.innerHTML='<span class="tag" data-ui-label>CONFIRMADO MANUALMENTE</span><h2 data-ui-label>Pruebas entre dispositivos completadas</h2><p data-ui-label>Los cinco escenarios fueron marcados como verificados durante la prueba real.</p>';
  }
 };
 
@@ -4641,7 +4641,7 @@ SaaS.renderDataIntegrity=function(){
      ${r.duplicates.length?`<div class="runtime-meta">${r.duplicates.join(", ")}</div>`:""}
    </div>
    <span class="status ${r.status==="pass"?"ok":""}">${r.status==="pass"?"OK":r.status==="warn"?"Revisar":"Error"}</span>
- </div>`).join("")||'<div class="muted">Ejecuta la revisión de integridad.</div>';
+ </div>`).join("")||'<div class="muted" data-ui-label>Ejecuta la revisión de integridad.</div>';
 
  const steps=SaaS.INTEGRITY_MANUAL_STEPS;
  const done=steps.filter(s=>SaaS.dataIntegrity.manual?.[s.id]).length;
@@ -4656,16 +4656,16 @@ SaaS.renderDataIntegrity=function(){
  const result=document.getElementById("integrityResult");
  if(duplicateCount||foreignCount){
    result.className="launch-result blocked";
-   result.innerHTML=`<span class="tag">ERROR DE DATOS</span><h2>Integridad comprometida</h2><p>Hay ${duplicateCount} ID duplicado(s) y ${foreignCount} registro(s) asociados a otro negocio.</p>`;
+   result.innerHTML=`<span class="tag" data-ui-label>ERROR DE DATOS</span><h2 data-ui-label>Integridad comprometida</h2><p>Hay ${duplicateCount} ID duplicado(s) y ${foreignCount} registro(s) asociados a otro negocio.</p>`;
  }else if(!results.length){
    result.className="launch-result";
-   result.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2>Ejecuta la revisión</h2><p>Todavía no se ha analizado la información de los tenants.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2 data-ui-label>Ejecuta la revisión</h2><p data-ui-label>Todavía no se ha analizado la información de los tenants.</p>';
  }else if(done<steps.length){
    result.className="launch-result";
-   result.innerHTML=`<span class="tag">DATOS LOCALES OK</span><h2>Sin cruces ni duplicados detectados</h2><p>Faltan ${steps.length-done} prueba(s) manual(es) de persistencia real.</p>`;
+   result.innerHTML=`<span class="tag" data-ui-label>DATOS LOCALES OK</span><h2 data-ui-label>Sin cruces ni duplicados detectados</h2><p>Faltan ${steps.length-done} prueba(s) manual(es) de persistencia real.</p>`;
  }else{
    result.className="launch-result ready";
-   result.innerHTML='<span class="tag">INTEGRIDAD CONFIRMADA</span><h2>Datos y persistencia verificados</h2><p>La revisión estructural y los controles manuales fueron completados.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>INTEGRIDAD CONFIRMADA</span><h2 data-ui-label>Datos y persistencia verificados</h2><p data-ui-label>La revisión estructural y los controles manuales fueron completados.</p>';
  }
 };
 
@@ -4766,7 +4766,7 @@ SaaS.renderPerformance=function(){
      <div class="performance-meter"><i style="width:${Math.min(100,r.records/max*100)}%"></i></div>
    </div>
    <span class="status ${r.status==="pass"?"ok":""}">${r.status==="pass"?"OK":r.status==="warn"?"Revisar":"Pesado"}</span>
- </div>`).join("")||'<div class="muted">Ejecuta la prueba local.</div>';
+ </div>`).join("")||'<div class="muted" data-ui-label>Ejecuta la prueba local.</div>';
 
  const steps=SaaS.PERFORMANCE_MANUAL_STEPS;
  const done=steps.filter(s=>p.manual?.[s.id]).length;
@@ -4781,16 +4781,16 @@ SaaS.renderPerformance=function(){
  const result=document.getElementById("performanceResult");
  if(!results.length){
    result.className="launch-result";
-   result.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2>Ejecuta la prueba local</h2><p>Esto medirá volumen y una referencia básica de renderizado.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2 data-ui-label>Ejecuta la prueba local</h2><p data-ui-label>Esto medirá volumen y una referencia básica de renderizado.</p>';
  }else if(fail||renderStatus==="fail"){
    result.className="launch-result blocked";
-   result.innerHTML='<span class="tag">REVISAR RENDIMIENTO</span><h2>Hay señales de carga elevada</h2><p>Optimiza antes de ampliar la prueba a más usuarios.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>REVISAR RENDIMIENTO</span><h2 data-ui-label>Hay señales de carga elevada</h2><p data-ui-label>Optimiza antes de ampliar la prueba a más usuarios.</p>';
  }else if(done<steps.length){
    result.className="launch-result";
-   result.innerHTML=`<span class="tag">LOCAL OK</span><h2>Sin bloqueos graves detectados</h2><p>Faltan ${steps.length-done} prueba(s) reales de dispositivo, red y concurrencia.</p>`;
+   result.innerHTML=`<span class="tag" data-ui-label>LOCAL OK</span><h2 data-ui-label>Sin bloqueos graves detectados</h2><p>Faltan ${steps.length-done} prueba(s) reales de dispositivo, red y concurrencia.</p>`;
  }else{
    result.className="launch-result ready";
-   result.innerHTML='<span class="tag">RENDIMIENTO VALIDADO</span><h2>Pruebas locales y manuales completas</h2><p>Esto no sustituye una prueba de carga profesional, pero cubre el recorrido previo.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>RENDIMIENTO VALIDADO</span><h2 data-ui-label>Pruebas locales y manuales completas</h2><p data-ui-label>Esto no sustituye una prueba de carga profesional, pero cubre el recorrido previo.</p>';
  }
 };
 
@@ -4886,7 +4886,7 @@ SaaS.renderCompatibility=function(){
  box.innerHTML=auto.length?auto.map(x=>`<div class="row compat-row ${x.status}">
    <div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div>
    <div><strong>${x.name}</strong><small>${x.detail}</small></div>
- </div>`).join(""):'<div class="muted">Ejecuta la revisión automática.</div>';
+ </div>`).join(""):'<div class="muted" data-ui-label>Ejecuta la revisión automática.</div>';
 
  document.getElementById("compatibilityManualList").innerHTML=steps.map((s,i)=>`<label class="row compat-row ${SaaS.compatibilityTest.manual?.[s.id]?"":"warn"}">
    <div class="wizard-check">
@@ -4899,16 +4899,16 @@ SaaS.renderCompatibility=function(){
  const result=document.getElementById("compatibilityResult");
  if(fail){
    result.className="launch-result blocked";
-   result.innerHTML=`<span class="tag" data-ui-label>CORREGIR</span><h2>${fail} problema(s) estructural(es)</h2><p>Hay controles de compatibilidad o accesibilidad que requieren corrección.</p>`;
+   result.innerHTML=`<span class="tag" data-ui-label>CORREGIR</span><h2>${fail} problema(s) estructural(es)</h2><p data-ui-label>Hay controles de compatibilidad o accesibilidad que requieren corrección.</p>`;
  }else if(!auto.length){
    result.className="launch-result";
-   result.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2>Ejecuta la revisión</h2><p>La prueba manual de dispositivos vendrá después.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2 data-ui-label>Ejecuta la revisión</h2><p data-ui-label>La prueba manual de dispositivos vendrá después.</p>';
  }else if(done<steps.length){
    result.className="launch-result";
-   result.innerHTML=`<span class="tag">ESTRUCTURA REVISADA</span><h2>Sin bloqueos críticos automáticos</h2><p>Faltan ${steps.length-done} prueba(s) reales de pantalla/teclado.</p>`;
+   result.innerHTML=`<span class="tag" data-ui-label>ESTRUCTURA REVISADA</span><h2 data-ui-label>Sin bloqueos críticos automáticos</h2><p>Faltan ${steps.length-done} prueba(s) reales de pantalla/teclado.</p>`;
  }else{
    result.className="launch-result ready";
-   result.innerHTML='<span class="tag">VALIDADO</span><h2>Compatibilidad manual completada</h2><p>La estructura automática y los dispositivos fueron revisados.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>VALIDADO</span><h2 data-ui-label>Compatibilidad manual completada</h2><p data-ui-label>La estructura automática y los dispositivos fueron revisados.</p>';
  }
 };
 
@@ -4995,7 +4995,7 @@ SaaS.renderValidationSecurity=function(){
  autoBox.innerHTML=auto.length?auto.map(x=>`<div class="row validation-row ${x.status}">
    <div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div>
    <div><strong>${x.name}</strong><small>${x.detail}</small></div>
- </div>`).join(""):'<div class="muted">Ejecuta la revisión automática.</div>';
+ </div>`).join(""):'<div class="muted" data-ui-label>Ejecuta la revisión automática.</div>';
 
  document.getElementById("validationManualList").innerHTML=steps.map((s,i)=>`<label class="row validation-row ${SaaS.validationSecurity.manual?.[s.id]?"":"warn"}">
    <div class="wizard-check">
@@ -5008,16 +5008,16 @@ SaaS.renderValidationSecurity=function(){
  const result=document.getElementById("validationSecurityResult");
  if(fail){
    result.className="launch-result blocked";
-   result.innerHTML=`<span class="tag" data-ui-label>CORREGIR</span><h2>${fail} problema(s) crítico(s)</h2><p>No aprobar el candidato hasta resolverlos.</p>`;
+   result.innerHTML=`<span class="tag" data-ui-label>CORREGIR</span><h2>${fail} problema(s) crítico(s)</h2><p data-ui-label>No aprobar el candidato hasta resolverlos.</p>`;
  }else if(!auto.length){
    result.className="launch-result";
-   result.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2>Ejecuta la revisión</h2><p>Después se completan las pruebas manuales de entradas inválidas.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>PENDIENTE</span><h2 data-ui-label>Ejecuta la revisión</h2><p data-ui-label>Después se completan las pruebas manuales de entradas inválidas.</p>';
  }else if(done<steps.length){
    result.className="launch-result";
-   result.innerHTML=`<span class="tag">BASE REVISADA</span><h2>Sin bloqueos críticos automáticos</h2><p>Faltan ${steps.length-done} prueba(s) manual(es) de validación.</p>`;
+   result.innerHTML=`<span class="tag" data-ui-label>BASE REVISADA</span><h2 data-ui-label>Sin bloqueos críticos automáticos</h2><p>Faltan ${steps.length-done} prueba(s) manual(es) de validación.</p>`;
  }else{
    result.className="launch-result ready";
-   result.innerHTML='<span class="tag">VALIDADO</span><h2>Entradas y comportamiento básico revisados</h2><p>Los escenarios manuales fueron confirmados durante la prueba.</p>';
+   result.innerHTML='<span class="tag" data-ui-label>VALIDADO</span><h2 data-ui-label>Entradas y comportamiento básico revisados</h2><p data-ui-label>Los escenarios manuales fueron confirmados durante la prueba.</p>';
  }
 };
 
@@ -5160,7 +5160,7 @@ SaaS.renderPrivacyCenter=function(){
       <div class="runtime-meta">${r.subjectId||"Sin identificador"} ${r.detail?`· ${r.detail}`:""}</div>
     </div>
     <div class="manage-actions">
-      ${r.type==="Exportación"?`<button class="btn secondary tiny" onclick="SaaS.exportPrivacySubject('${r.id}')">Exportar</button>`:""}
+      ${r.type==="Exportación"?`<button class="btn secondary tiny" onclick="SaaS.exportPrivacySubject('${r.id}')" data-ui-label>Exportar</button>`:""}
       <select onchange="SaaS.updatePrivacyStatus('${r.id}',this.value)">
         <option ${r.status==="Abierta"?"selected":""}>Abierta</option>
         <option ${r.status==="En proceso"?"selected":""}>En proceso</option>
@@ -5174,10 +5174,10 @@ SaaS.renderPrivacyCenter=function(){
   const result=document.getElementById("privacyResult");
   if(open){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">SEGUIMIENTO</span><h2>${open} solicitud(es) abierta(s)</h2><p>Requieren revisión antes de considerarlas cerradas.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>SEGUIMIENTO</span><h2>${open} solicitud(es) abierta(s)</h2><p data-ui-label>Requieren revisión antes de considerarlas cerradas.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">CONTROLADO</span><h2>Sin solicitudes pendientes</h2><p>El historial y la política de retención permanecen disponibles.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>CONTROLADO</span><h2 data-ui-label>Sin solicitudes pendientes</h2><p data-ui-label>El historial y la política de retención permanecen disponibles.</p>';
   }
 };
 
@@ -5278,13 +5278,13 @@ SaaS.renderFinalReadiness=function(){
   const result=document.getElementById("readinessResult");
   if(fail){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag" data-ui-label>NO LISTO</span><h2>${fail} bloqueo(s) crítico(s)</h2><p>No debemos comenzar la validación final hasta corregirlos.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>NO LISTO</span><h2>${fail} bloqueo(s) crítico(s)</h2><p data-ui-label>No debemos comenzar la validación final hasta corregirlos.</p>`;
   }else if(warn){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">LISTO PARA PRUEBAS REALES</span><h2>${score}% preparado</h2><p>No hay bloqueos críticos. Quedan ${warn} controles que solo pueden completarse con Firebase, Hosting y dispositivos reales.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>LISTO PARA PRUEBAS REALES</span><h2>${score}% preparado</h2><p>No hay bloqueos críticos. Quedan ${warn} controles que solo pueden completarse con Firebase, Hosting y dispositivos reales.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">TODO APROBADO</span><h2>SAMBRIX completó todos los controles</h2><p>La aplicación puede pasar a certificación y producción según el flujo definido.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>TODO APROBADO</span><h2 data-ui-label>SAMBRIX completó todos los controles</h2><p data-ui-label>La aplicación puede pasar a certificación y producción según el flujo definido.</p>';
   }
 };
 
@@ -5331,18 +5331,18 @@ SaaS.renderSecretsSecurity=function(){
 
   box.innerHTML=findings.length?findings.map(x=>`<div class="row secret-row ${["service_account","google_private_key","private_key"].includes(x.type)?"fail":"warn"}">
     <div><strong>${x.type}</strong><small class="secret-path">${x.file} · línea ${x.line}</small></div>
-  </div>`).join(""):'<div class="row secret-row"><div class="diag-mark">✓</div><div><strong>Sin secretos críticos detectados</strong><small>Escaneo estático de alta señal.</small></div></div>';
+  </div>`).join(""):'<div class="row secret-row"><div class="diag-mark">✓</div><div><strong data-ui-label>Sin secretos críticos detectados</strong><small data-ui-label>Escaneo estático de alta señal.</small></div></div>';
 
   const result=document.getElementById("secretSecurityResult");
   if(fail){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">NO PUBLICAR</span><h2>${fail} bloqueo(s) de credenciales</h2><p>Retira cualquier clave privada o service account antes de GitHub/Hosting.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>NO PUBLICAR</span><h2>${fail} bloqueo(s) de credenciales</h2><p data-ui-label>Retira cualquier clave privada o service account antes de GitHub/Hosting.</p>`;
   }else if(warn){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag" data-ui-label>REVISAR</span><h2>Sin claves privadas detectadas</h2><p>Quedan ${warn} advertencia(s) para revisar manualmente antes de producción.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>REVISAR</span><h2 data-ui-label>Sin claves privadas detectadas</h2><p>Quedan ${warn} advertencia(s) para revisar manualmente antes de producción.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">CONFIGURACIÓN SEGURA</span><h2>Sin secretos críticos detectados</h2><p>La configuración cliente de Firebase puede permanecer pública; Auth y Rules siguen siendo la barrera real.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>CONFIGURACIÓN SEGURA</span><h2 data-ui-label>Sin secretos críticos detectados</h2><p>La configuración cliente de Firebase puede permanecer pública; Auth y Rules siguen siendo la barrera real.</p>';
   }
 };
 
@@ -5436,18 +5436,18 @@ SaaS.renderDemoData=function(){
       <div class="demo-reason">${x.demo?x.reasons.join(" · "):"No se detectaron señales simples de datos demo."}</div>
     </div>
     <span class="status ${x.demo?"":"ok"}">${x.demo?"Revisar":"OK"}</span>
-  </div>`).join("")||'<div class="muted">No hay negocios registrados.</div>';
+  </div>`).join("")||'<div class="muted" data-ui-label>No hay negocios registrados.</div>';
 
   const result=document.getElementById("demoDataResult");
   if(env==="production"&&suspects.length){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">NO PUBLICAR</span><h2>${suspects.length} negocio(s) parecen de prueba</h2><p>Exporta la revisión y limpia la fuente real antes de usar producción.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>NO PUBLICAR</span><h2>${suspects.length} negocio(s) parecen de prueba</h2><p data-ui-label>Exporta la revisión y limpia la fuente real antes de usar producción.</p>`;
   }else if(suspects.length){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">REVISIÓN REQUERIDA</span><h2>${suspects.length} candidato(s) demo</h2><p>Mientras sigamos en prueba/staging no bloquea, pero deben separarse antes de producción.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>REVISIÓN REQUERIDA</span><h2>${suspects.length} candidato(s) demo</h2><p data-ui-label>Mientras sigamos en prueba/staging no bloquea, pero deben separarse antes de producción.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin candidatos demo detectados</h2><p>La revisión automática no encontró señales obvias; la validación final sigue siendo manual.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>LIMPIO</span><h2 data-ui-label>Sin candidatos demo detectados</h2><p>La revisión automática no encontró señales obvias; la validación final sigue siendo manual.</p>';
   }
 };
 
@@ -5554,13 +5554,13 @@ SaaS.renderCacheVersion=function(){
   const result=document.getElementById("cacheVersionResult");
   if(fail){
     result.className="launch-result blocked";
-    result.innerHTML='<span class="tag" data-ui-label>BLOQUEO</span><h2>Hay un problema de versión/caché</h2><p>Corrige antes de seguir probando el candidato.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>BLOQUEO</span><h2 data-ui-label>Hay un problema de versión/caché</h2><p data-ui-label>Corrige antes de seguir probando el candidato.</p>';
   }else if(sw||cacheCount){
     result.className="launch-result";
-    result.innerHTML='<span class="tag" data-ui-label>ATENCIÓN</span><h2>El navegador puede conservar una versión anterior</h2><p>Después de cada deploy verifica el número de versión y limpia caché si un dispositivo no se actualiza.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>ATENCIÓN</span><h2 data-ui-label>El navegador puede conservar una versión anterior</h2><p data-ui-label>Después de cada deploy verifica el número de versión y limpia caché si un dispositivo no se actualiza.</p>';
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin caché persistente detectada</h2><p>El dispositivo no muestra señales locales de PWA/caché que puedan ocultar una actualización.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>LIMPIO</span><h2 data-ui-label>Sin caché persistente detectada</h2><p data-ui-label>El dispositivo no muestra señales locales de PWA/caché que puedan ocultar una actualización.</p>';
   }
 };
 
@@ -5641,13 +5641,13 @@ SaaS.renderRecoveryPlan=function(){
  const result=document.getElementById("recoveryResult");
  if(!hasBackup){
   result.className="launch-result blocked";
-  result.innerHTML='<span class="tag" data-ui-label>NO LISTO</span><h2>Falta respaldo verificable</h2><p>No debemos ensayar una restauración de datos sin un snapshot/exportación confirmado.</p>';
+  result.innerHTML='<span class="tag" data-ui-label>NO LISTO</span><h2 data-ui-label>Falta respaldo verificable</h2><p data-ui-label>No debemos ensayar una restauración de datos sin un snapshot/exportación confirmado.</p>';
  }else if(!prepared||done<manual.length){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag" data-ui-label>PREPARACIÓN</span><h2>Plan definido</h2><p>Faltan ${manual.length-done} prueba(s) reales de recuperación.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>PREPARACIÓN</span><h2 data-ui-label>Plan definido</h2><p>Faltan ${manual.length-done} prueba(s) reales de recuperación.</p>`;
  }else{
   result.className="launch-result ready";
-  result.innerHTML='<span class="tag">RECUPERACIÓN VALIDADA</span><h2>Plan y simulacro completados</h2><p>Existe un procedimiento documentado para volver a una versión estable y verificarla.</p>';
+  result.innerHTML='<span class="tag" data-ui-label>RECUPERACIÓN VALIDADA</span><h2 data-ui-label>Plan y simulacro completados</h2><p data-ui-label>Existe un procedimiento documentado para volver a una versión estable y verificarla.</p>';
  }
 };
 
@@ -5742,20 +5742,20 @@ SaaS.renderOperations=function(){
     <option ${t.status==="Esperando negocio"?"selected":""}>Esperando negocio</option>
     <option ${t.status==="Resuelto"?"selected":""}>Resuelto</option>
    </select>
- </div>`).join("")||'<div class="muted">No hay casos con este filtro.</div>';
+ </div>`).join("")||'<div class="muted" data-ui-label>No hay casos con este filtro.</div>';
 
  const critical=tickets.filter(t=>t.status!=="Resuelto"&&t.priority==="Crítica").length;
  const open=tickets.filter(t=>t.status!=="Resuelto").length;
  const result=document.getElementById("operationsResult");
  if(critical){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">ATENCIÓN INMEDIATA</span><h2>${critical} caso(s) crítico(s)</h2><p>Estos problemas deben atenderse antes de considerarlos operación normal.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>ATENCIÓN INMEDIATA</span><h2>${critical} caso(s) crítico(s)</h2><p data-ui-label>Estos problemas deben atenderse antes de considerarlos operación normal.</p>`;
  }else if(open){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">OPERACIÓN ACTIVA</span><h2>${open} caso(s) abierto(s)</h2><p>Sin críticos, pero todavía hay solicitudes en seguimiento.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>OPERACIÓN ACTIVA</span><h2>${open} caso(s) abierto(s)</h2><p data-ui-label>Sin críticos, pero todavía hay solicitudes en seguimiento.</p>`;
  }else{
   result.className="launch-result ready";
-  result.innerHTML='<span class="tag">OPERACIÓN ESTABLE</span><h2>Sin casos abiertos</h2><p>El historial permanece disponible para seguimiento y aprendizaje.</p>';
+  result.innerHTML='<span class="tag" data-ui-label>OPERACIÓN ESTABLE</span><h2 data-ui-label>Sin casos abiertos</h2><p data-ui-label>El historial permanece disponible para seguimiento y aprendizaje.</p>';
  }
 };
 
@@ -5841,19 +5841,19 @@ SaaS.renderServiceStatus=function(){
    </select>
  </div>`;
 
- activeBox.innerHTML=[...active].reverse().map(row).join("")||'<div class="muted">No hay incidencias ni mantenimientos activos.</div>';
- document.getElementById("serviceNoticeList").innerHTML=[...notices].reverse().slice(0,20).map(row).join("")||'<div class="muted">Todavía no hay comunicaciones.</div>';
+ activeBox.innerHTML=[...active].reverse().map(row).join("")||'<div class="muted" data-ui-label>No hay incidencias ni mantenimientos activos.</div>';
+ document.getElementById("serviceNoticeList").innerHTML=[...notices].reverse().slice(0,20).map(row).join("")||'<div class="muted" data-ui-label>Todavía no hay comunicaciones.</div>';
 
  const result=document.getElementById("serviceStatusResult");
  if(critical){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">SERVICIO CRÍTICO</span><h2>${critical} comunicación(es) crítica(s)</h2><p>SuperAdmin debe mantener informados a los negocios hasta resolverlas.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>SERVICIO CRÍTICO</span><h2>${critical} comunicación(es) crítica(s)</h2><p data-ui-label>SuperAdmin debe mantener informados a los negocios hasta resolverlas.</p>`;
  }else if(active.length){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">AVISO ACTIVO</span><h2>${active.length} comunicación(es) activa(s)</h2><p>La plataforma tiene información operativa que debe mantenerse actualizada.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>AVISO ACTIVO</span><h2>${active.length} comunicación(es) activa(s)</h2><p data-ui-label>La plataforma tiene información operativa que debe mantenerse actualizada.</p>`;
  }else{
   result.className="launch-result ready";
-  result.innerHTML='<span class="tag">OPERATIVO</span><h2>Sin incidencias activas</h2><p>SAMBRIX aparece operando normalmente.</p>';
+  result.innerHTML='<span class="tag" data-ui-label>OPERATIVO</span><h2 data-ui-label>Sin incidencias activas</h2><p data-ui-label>SAMBRIX aparece operando normalmente.</p>';
  }
 };
 
@@ -5946,21 +5946,21 @@ SaaS.renderOnboarding=function(){
     <span><strong>${s.title}</strong><small>${s.detail}</small></span>
    </label>`).join("")}</div>
   </div>`;
- }).join("")||'<div class="muted">Todavía no hay negocios en proceso de activación.</div>';
+ }).join("")||'<div class="muted" data-ui-label>Todavía no hay negocios en proceso de activación.</div>';
 
  const result=document.getElementById("onboardingResult");
  if(blocked){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag" data-ui-label>ATENCIÓN</span><h2>${blocked} activación(es) bloqueada(s)</h2><p>Resuelve los bloqueos antes de entregar esas cuentas.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>ATENCIÓN</span><h2>${blocked} activación(es) bloqueada(s)</h2><p data-ui-label>Resuelve los bloqueos antes de entregar esas cuentas.</p>`;
  }else if(active){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">EN PROCESO</span><h2>${active} negocio(s) en activación</h2><p>Una cuenta solo se considera entregada cuando completa los ${totalSteps} controles.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>EN PROCESO</span><h2>${active} negocio(s) en activación</h2><p>Una cuenta solo se considera entregada cuando completa los ${totalSteps} controles.</p>`;
  }else if(done){
   result.className="launch-result ready";
-  result.innerHTML=`<span class="tag">ACTIVADOS</span><h2>${done} negocio(s) completados</h2><p>Todos los procesos registrados terminaron su checklist.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>ACTIVADOS</span><h2>${done} negocio(s) completados</h2><p data-ui-label>Todos los procesos registrados terminaron su checklist.</p>`;
  }else{
   result.className="launch-result";
-  result.innerHTML='<span class="tag">SIN ACTIVACIONES</span><h2>Listo para el primer negocio</h2><p>Cuando demos de alta un negocio, su proceso quedará controlado aquí.</p>';
+  result.innerHTML='<span class="tag" data-ui-label>SIN ACTIVACIONES</span><h2 data-ui-label>Listo para el primer negocio</h2><p data-ui-label>Cuando demos de alta un negocio, su proceso quedará controlado aquí.</p>';
  }
 };
 
@@ -6107,21 +6107,21 @@ SaaS.renderTrainingHandoff=function(){
        <span><strong>${s.critical?"★ ":""}${s.title}${locked?" · bloqueado":""}</strong><small>${locked?"Activa primero el acceso real del propietario.":s.detail}</small></span>
       </label>`;
    }).join("")}</div>
-  </div>`).join("")||'<div class="muted">Todavía no hay capacitaciones registradas.</div>';
+  </div>`).join("")||'<div class="muted" data-ui-label>Todavía no hay capacitaciones registradas.</div>';
 
  const result=document.getElementById("trainingHandoffResult");
  if(criticalPending){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">NO ENTREGAR AÚN</span><h2>${criticalPending} control(es) crítico(s) pendientes</h2><p>El acceso real, la capacitación y la aceptación deben completarse antes de la entrega final.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>NO ENTREGAR AÚN</span><h2>${criticalPending} control(es) crítico(s) pendientes</h2><p data-ui-label>El acceso real, la capacitación y la aceptación deben completarse antes de la entrega final.</p>`;
  }else if(active){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">CAPACITACIÓN</span><h2>${active} capacitación(es) en progreso</h2><p>Termina todos los pasos antes de pasar a Activación.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>CAPACITACIÓN</span><h2>${active} capacitación(es) en progreso</h2><p data-ui-label>Termina todos los pasos antes de pasar a Activación.</p>`;
  }else if(complete){
   result.className="launch-result ready";
-  result.innerHTML=`<span class="tag">CAPACITACIÓN COMPLETA</span><h2>${complete} negocio(s) listos para validación final</h2><p>Ahora deben completarse desde Activación y entrega.</p>`;
+  result.innerHTML=`<span class="tag" data-ui-label>CAPACITACIÓN COMPLETA</span><h2>${complete} negocio(s) listos para validación final</h2><p data-ui-label>Ahora deben completarse desde Activación y entrega.</p>`;
  }else{
   result.className="launch-result";
-  result.innerHTML='<span class="tag" data-ui-label>LISTO</span><h2>Preparado para capacitar</h2><p>La capacitación comenzará cuando haya un negocio con acceso de propietario disponible.</p>';
+  result.innerHTML='<span class="tag" data-ui-label>LISTO</span><h2 data-ui-label>Preparado para capacitar</h2><p data-ui-label>La capacitación comenzará cuando haya un negocio con acceso de propietario disponible.</p>';
  }
 };
 
@@ -6159,7 +6159,7 @@ SaaS.renderHelpCenter=function(){
  box.innerHTML=rows.map(g=>`<details class="row help-guide">
    <summary>${g.title}<div class="help-role">${g.roles.join(" · ")}</div></summary>
    <div class="help-guide-body"><ol>${g.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div>
- </details>`).join("")||'<div class="muted">No encontré una guía con esos filtros.</div>';
+ </details>`).join("")||'<div class="muted" data-ui-label>No encontré una guía con esos filtros.</div>';
 };
 
 const oldRenderAll_189=SaaS.renderAll;
@@ -6310,13 +6310,13 @@ SaaS.renderBillingOps=function(){
   const result=document.getElementById("billingResult");
   if(overdue){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">COBROS PENDIENTES</span><h2>${overdue} suscripción(es) atrasada(s)</h2><p>Revisa el pago y decide manualmente si corresponde suspender el negocio.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>COBROS PENDIENTES</span><h2>${overdue} suscripción(es) atrasada(s)</h2><p data-ui-label>Revisa el pago y decide manualmente si corresponde suspender el negocio.</p>`;
   }else if(soon){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">RENOVACIONES</span><h2>${soon} suscripción(es) vencen pronto</h2><p>Conviene contactar o verificar el cobro antes de la fecha.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>RENOVACIONES</span><h2>${soon} suscripción(es) vencen pronto</h2><p data-ui-label>Conviene contactar o verificar el cobro antes de la fecha.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">AL DÍA</span><h2>Sin vencimientos urgentes</h2><p>Las suscripciones registradas no presentan atrasos según la información disponible.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>AL DÍA</span><h2 data-ui-label>Sin vencimientos urgentes</h2><p data-ui-label>Las suscripciones registradas no presentan atrasos según la información disponible.</p>';
   }
 };
 
@@ -6447,14 +6447,14 @@ SaaS.renderRenewalAlerts=function(){
         <button class="btn secondary tiny" onclick="SaaS.markRenewalContacted('${a.businessId}','${a.dueDate}')">${a.contacted?"Actualizar contacto":"Marcar contacto"}</button>
       </div>
     </div>`;
-  }).join("")||'<div class="muted">No hay renovaciones con este filtro.</div>';
+  }).join("")||'<div class="muted" data-ui-label>No hay renovaciones con este filtro.</div>';
 
   document.getElementById("renewalContactHistory").innerHTML=[...SaaS.renewalAlerts.contacts].reverse().slice(0,30).map(c=>{
     const b=SaaS.db.businesses.find(x=>x.id===c.businessId);
     return `<div class="row renewal-row">
       <div><strong>${b?.name||c.businessId}</strong><small>Vencimiento ${c.dueDate} · contacto ${new Date(c.contactedAt).toLocaleString()} · ${c.by}</small></div>
     </div>`;
-  }).join("")||'<div class="muted">Todavía no hay seguimientos registrados.</div>';
+  }).join("")||'<div class="muted" data-ui-label>Todavía no hay seguimientos registrados.</div>';
 
   const overdue=alerts.filter(a=>a.days<0&&!a.contacted).length;
   const urgent=alerts.filter(a=>a.days>=0&&a.days<=Number(SaaS.renewalAlerts.policy.priorityDays||7)&&!a.contacted).length;
@@ -6462,13 +6462,13 @@ SaaS.renderRenewalAlerts=function(){
 
   if(overdue){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">ACCIÓN REQUERIDA</span><h2>${overdue} renovación(es) vencida(s) sin seguimiento</h2><p>Conviene contactar al negocio y registrar la gestión antes de decidir cualquier suspensión.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>ACCIÓN REQUERIDA</span><h2>${overdue} renovación(es) vencida(s) sin seguimiento</h2><p data-ui-label>Conviene contactar al negocio y registrar la gestión antes de decidir cualquier suspensión.</p>`;
   }else if(urgent){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">PRÓXIMOS VENCIMIENTOS</span><h2>${urgent} renovación(es) prioritarias</h2><p>Están dentro de la ventana de ${SaaS.renewalAlerts.policy.priorityDays} días y aún no tienen contacto registrado.</p>`;
+    result.innerHTML=`<span class="tag" data-ui-label>PRÓXIMOS VENCIMIENTOS</span><h2>${urgent} renovación(es) prioritarias</h2><p>Están dentro de la ventana de ${SaaS.renewalAlerts.policy.priorityDays} días y aún no tienen contacto registrado.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">CONTROLADO</span><h2>Sin renovaciones urgentes sin seguimiento</h2><p>Las alertas actuales están atendidas o todavía fuera de la ventana prioritaria.</p>';
+    result.innerHTML='<span class="tag" data-ui-label>CONTROLADO</span><h2 data-ui-label>Sin renovaciones urgentes sin seguimiento</h2><p data-ui-label>Las alertas actuales están atendidas o todavía fuera de la ventana prioritaria.</p>';
   }
 };
 
@@ -6592,7 +6592,7 @@ SaaS.renderDiscounts=function(){
    <div class="discount-meta">${c.description||"Sin descripción"}</div></div>
    <button class="btn secondary tiny" onclick="SaaS.toggleDiscount('${c.id}')">${c.active?"Desactivar":"Activar"}</button>
   </div>`;
- }).join("")||'<div class="muted">Todavía no hay cupones.</div>';
+ }).join("")||'<div class="muted" data-ui-label>Todavía no hay cupones.</div>';
 
  const bsel=document.getElementById("discountApplyBusiness");
  bsel.innerHTML=(SaaS.db.businesses||[]).map(b=>`<option value="${b.id}">${b.name}</option>`).join("");
@@ -6602,7 +6602,7 @@ SaaS.renderDiscounts=function(){
  document.getElementById("discountUsageList").innerHTML=[...uses].reverse().slice(0,30).map(u=>`<div class="row discount-row active">
   <div><strong>${u.businessName} · ${u.code}</strong><small>Base $${Number(u.baseAmount).toFixed(2)} · descuento $${Number(u.discountAmount).toFixed(2)} · final $${Number(u.finalAmount).toFixed(2)}</small>
   <div class="discount-meta">${new Date(u.appliedAt).toLocaleString()}</div></div>
- </div>`).join("")||'<div class="muted">No hay descuentos aplicados.</div>';
+ </div>`).join("")||'<div class="muted" data-ui-label>No hay descuentos aplicados.</div>';
 };
 
 const oldRenderAll_192=SaaS.renderAll;
@@ -6752,11 +6752,11 @@ SaaS.renderInvoices=function(){
             <option ${i.status==="Pagada"?"selected":""}>Pagada</option>
             <option ${i.status==="Anulada"?"selected":""}>Anulada</option>
           </select>
-          <button class="btn secondary tiny" onclick="SaaS.exportInvoice('${i.id}')">Exportar</button>
+          <button class="btn secondary tiny" onclick="SaaS.exportInvoice('${i.id}')" data-ui-label>Exportar</button>
         </div>
       </div>
     </div>`;
-  }).join("")||'<div class="muted">No hay facturas con estos filtros.</div>';
+  }).join("")||'<div class="muted" data-ui-label>No hay facturas con estos filtros.</div>';
 };
 
 const oldRenderAll_193=SaaS.renderAll;
@@ -6795,9 +6795,9 @@ SaaS.renderAccountStatements=function(){
  </div>`).join("")||'<div class="muted" data-ui-label>No hay negocios.</div>';
  const overdue=rows.filter(x=>x.s.overdue).length;
  const result=document.getElementById("statementResult");
- if(overdue){result.className="launch-result blocked";result.innerHTML=`<span class="tag">CARTERA VENCIDA</span><h2>${overdue} negocio(s) con factura vencida</h2><p>Revisa renovaciones y seguimiento de cobro.</p>`}
- else if(totals.balance){result.className="launch-result";result.innerHTML=`<span class="tag">SALDO PENDIENTE</span><h2>$${totals.balance.toFixed(2)} por cobrar</h2><p>No hay facturas vencidas detectadas, pero existe balance abierto.</p>`}
- else{result.className="launch-result ready";result.innerHTML='<span class="tag">AL DÍA</span><h2>Sin balance pendiente registrado</h2><p>La cartera comercial aparece conciliada con los datos disponibles.</p>'}
+ if(overdue){result.className="launch-result blocked";result.innerHTML=`<span class="tag" data-ui-label>CARTERA VENCIDA</span><h2>${overdue} negocio(s) con factura vencida</h2><p data-ui-label>Revisa renovaciones y seguimiento de cobro.</p>`}
+ else if(totals.balance){result.className="launch-result";result.innerHTML=`<span class="tag" data-ui-label>SALDO PENDIENTE</span><h2>$${totals.balance.toFixed(2)} por cobrar</h2><p data-ui-label>No hay facturas vencidas detectadas, pero existe balance abierto.</p>`}
+ else{result.className="launch-result ready";result.innerHTML='<span class="tag" data-ui-label>AL DÍA</span><h2 data-ui-label>Sin balance pendiente registrado</h2><p data-ui-label>La cartera comercial aparece conciliada con los datos disponibles.</p>'}
 };
 SaaS.refreshAccountStatements=function(){SaaS.renderAccountStatements();SaaS.audit?.("BILLING","Estados de cuenta revisados",{},"")};
 const oldRenderAll_194=SaaS.renderAll;
@@ -6827,9 +6827,9 @@ SaaS.renderSaasMetrics=function(){
 
  const groups={};
  activeSubs.forEach(s=>{const key=s.planName||s.planId||"Sin plan";groups[key]=(groups[key]||0)+1});
- planBox.innerHTML=Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([name,count])=>`<div class="row metrics-row"><div style="flex:1"><strong>${name}</strong><small>${count} suscripción(es)</small></div><b>${count}</b></div>`).join("")||'<div class="muted">No hay suscripciones activas.</div>';
+ planBox.innerHTML=Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([name,count])=>`<div class="row metrics-row"><div style="flex:1"><strong>${name}</strong><small>${count} suscripción(es)</small></div><b>${count}</b></div>`).join("")||'<div class="muted" data-ui-label>No hay suscripciones activas.</div>';
 
- document.getElementById("metricsRiskList").innerHTML=risks.map(({b,status})=>`<div class="row metrics-row risk"><div><strong>${b.name}</strong><small>${status.label}</small></div></div>`).join("")||'<div class="row metrics-row"><div><strong>Sin riesgo comercial inmediato</strong><small>No hay atrasos o suspensiones detectadas.</small></div></div>';
+ document.getElementById("metricsRiskList").innerHTML=risks.map(({b,status})=>`<div class="row metrics-row risk"><div><strong>${b.name}</strong><small>${status.label}</small></div></div>`).join("")||'<div class="row metrics-row"><div><strong data-ui-label>Sin riesgo comercial inmediato</strong><small data-ui-label>No hay atrasos o suspensiones detectadas.</small></div></div>';
 };
 SaaS.refreshSaasMetrics=function(){SaaS.renderSaasMetrics();SaaS.audit?.("BILLING","Métricas SaaS actualizadas",{},"")};
 const oldRenderAll_195=SaaS.renderAll;
@@ -6859,7 +6859,7 @@ SaaS.renderReviewGate=function(){
  document.getElementById("reviewGateRealList").innerHTML=SaaS.REVIEW_REAL.map((x,i)=>`<div class="row review-row pending"><div class="diag-mark">${i+1}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
  const result=document.getElementById("reviewGateResult");
  result.className="launch-result ready";
- result.innerHTML='<span class="tag">MOMENTO DE REVISAR</span><h2>La construcción base llegó a un punto estable</h2><p>Ahora corresponde una revisión visual y luego las pruebas reales de Firebase y dos dispositivos antes de seguir agregando funciones.</p>';
+ result.innerHTML='<span class="tag" data-ui-label>MOMENTO DE REVISAR</span><h2 data-ui-label>La construcción base llegó a un punto estable</h2><p data-ui-label>Ahora corresponde una revisión visual y luego las pruebas reales de Firebase y dos dispositivos antes de seguir agregando funciones.</p>';
 };
 SaaS.refreshReviewGate=function(){SaaS.renderReviewGate();SaaS.audit?.("SYSTEM","Puerta de revisión recalculada",{},"")};
 const oldRenderAll_196=SaaS.renderAll;
@@ -6958,7 +6958,7 @@ SaaS.renderAlerts=function(){
   box.innerHTML=list.map(a=>`<div class="row alert-row ${a.severity}">
     <div><div style="display:flex;gap:8px;align-items:center;margin-bottom:3px"><span class="alert-severity ${a.severity}">${a.severity}</span><strong>${a.title}</strong></div><small>${a.detail}</small></div>
     <button class="btn secondary tiny" onclick="SaaS.handleAlert('${a.id}')">${a.action}</button>
-  </div>`).join("")||'<div class="muted">No hay alertas con este filtro.</div>';
+  </div>`).join("")||'<div class="muted" data-ui-label>No hay alertas con este filtro.</div>';
 };
 
 SaaS.handleAlert=function(id){
@@ -6977,7 +6977,7 @@ SaaS.renderGlobalAudit=function(){
     const text=`${x.businessName||""} ${x.user||""} ${x.action||""} ${x.type||""}`.toLowerCase();
     return (!q||text.includes(q))&&(!type||x.type===type);
   });
-  box.innerHTML=`<table class="sambrix-table"><thead><tr><th data-ui-label>Fecha</th><th data-ui-label>Tipo</th><th data-ui-label>Negocio</th><th data-ui-label>Usuario</th><th>Acción</th><th data-ui-label>Detalle</th></tr></thead><tbody>${list.map(x=>`<tr>
+  box.innerHTML=`<table class="sambrix-table"><thead><tr><th data-ui-label>Fecha</th><th data-ui-label>Tipo</th><th data-ui-label>Negocio</th><th data-ui-label>Usuario</th><th data-ui-label>Acción</th><th data-ui-label>Detalle</th></tr></thead><tbody>${list.map(x=>`<tr>
     <td><span class="audit-time">${new Date(x.at).toLocaleString()}</span></td>
     <td>${x.type}</td><td>${x.businessName||"Plataforma"}</td><td>${x.user||"—"}</td><td><span class="audit-action">${x.action}</span></td>
     <td>${Object.keys(x.detail||{}).length?JSON.stringify(x.detail):"—"}</td>
@@ -7092,7 +7092,7 @@ SaaS.renderAddons=function(){
 
   catalog.innerHTML=SaaS.addons.map(a=>`<article class="addon-card">
     <div class="addon-icon">${a.icon||"+"}</div><div><strong>${a.name}</strong><p>${a.description||""}</p></div>
-    <div class="addon-price">$${Number(a.price||0).toFixed(2)} <small>/ mes</small></div>
+    <div class="addon-price">$${Number(a.price||0).toFixed(2)} <small data-ui-label>/ mes</small></div>
     <small>${installs[a.id]||0} instalación(es)</small>
     <div class="addon-actions"><button class="btn secondary tiny" onclick="SaaS.editAddon('${a.id}')" data-ui-label>Editar</button></div>
   </article>`).join("");
@@ -7109,13 +7109,13 @@ SaaS.renderAddons=function(){
 SaaS.renderBusinessAddonManager=function(){
   const box=document.getElementById("businessAddonManager");if(!box)return;
   const businessId=document.getElementById("addonBusinessSelect")?.value||"";
-  if(!businessId){box.innerHTML='<div class="muted">Selecciona un negocio para administrar sus módulos.</div>';return}
+  if(!businessId){box.innerHTML='<div class="muted" data-ui-label>Selecciona un negocio para administrar sus módulos.</div>';return}
   box.innerHTML=SaaS.addons.map(a=>{
     const on=SaaS.isAddonEnabled(businessId,a.id);
     return `<article class="addon-card ${on?"enabled":""}">
       <div class="addon-switch"><div class="addon-icon">${a.icon||"+"}</div><span class="status-pill ${on?"Activo":"Suspendido"}">${on?"Activo":"Desactivado"}</span></div>
       <strong>${a.name}</strong><p>${a.description||""}</p>
-      <div class="addon-price">$${Number(a.price||0).toFixed(2)} <small>/ mes</small></div>
+      <div class="addon-price">$${Number(a.price||0).toFixed(2)} <small data-ui-label>/ mes</small></div>
       <button class="btn ${on?"secondary":"primary"}" onclick="SaaS.toggleAddon('${businessId}','${a.id}')">${on?"Desactivar":"Activar módulo"}</button>
     </article>`;
   }).join("");
@@ -7230,7 +7230,7 @@ SaaS.renderCRMTable=function(){
     return (!q||text.includes(q))&&(!filter||c.segment===filter);
   });
   const names={new:"Nuevo",recurring:"Recurrente",vip:"VIP",risk:"Por recuperar"};
-  box.innerHTML=`<table class="sambrix-table"><thead><tr><th data-ui-label>Cliente</th><th>Segmento</th><th data-ui-label>Visitas</th><th>Valor registrado</th><th data-ui-label>Última visita</th><th>Contacto</th></tr></thead><tbody>${rows.map(c=>`<tr>
+  box.innerHTML=`<table class="sambrix-table"><thead><tr><th data-ui-label>Cliente</th><th data-ui-label>Segmento</th><th data-ui-label>Visitas</th><th data-ui-label>Valor registrado</th><th data-ui-label>Última visita</th><th data-ui-label>Contacto</th></tr></thead><tbody>${rows.map(c=>`<tr>
     <td><strong>${c.name||"Cliente"}</strong></td>
     <td><span class="crm-badge ${c.segment}">${names[c.segment]}</span></td>
     <td>${c.visits}</td><td>$${Number(c.spend||0).toFixed(2)}</td>
@@ -7260,7 +7260,7 @@ SaaS.renderMembers=async function(){
   const box=document.getElementById("businessMembersList");
   try{
     const list=await SaaSAuthAdmin.listBusinessMembers(id);
-    box.innerHTML=list.map(m=>`<div class="row"><div><strong>${m.name||m.email}</strong><small>${m.email} · ${m.role}${m.active===false?' · ACCESO SUSPENDIDO':''}</small></div>${m.role==='owner'?'':(m.active===false?`<button class="btn secondary" onclick="SaaS.reactivateMember('${m.uid}')" data-ui-label>Reactivar</button>`:`<button class="btn danger" onclick="SaaS.removeMember('${m.uid}')">Suspender acceso</button>`)}</div>`).join("")||'<div class="muted">Sin usuarios Firebase en este negocio.</div>';
+    box.innerHTML=list.map(m=>`<div class="row"><div><strong>${m.name||m.email}</strong><small>${m.email} · ${m.role}${m.active===false?' · ACCESO SUSPENDIDO':''}</small></div>${m.role==='owner'?'':(m.active===false?`<button class="btn secondary" onclick="SaaS.reactivateMember('${m.uid}')" data-ui-label>Reactivar</button>`:`<button class="btn danger" onclick="SaaS.removeMember('${m.uid}')" data-ui-label>Suspender acceso</button>`)}</div>`).join("")||'<div class="muted" data-ui-label>Sin usuarios Firebase en este negocio.</div>';
   }catch(e){box.innerHTML=`<div class="muted">${e.message}</div>`}
 };
 SaaS.createMember=async function(){
@@ -7412,7 +7412,7 @@ SaaS.renderSecurity=function(){
   list.innerHTML=[...SaaS.permissionRequests].reverse().map(r=>`<div class="row security-request ${r.status}">
     <div><strong>${r.businessName||"Plataforma"} · ${r.action}</strong><small>${r.requestedBy} · ${new Date(r.createdAt).toLocaleString()} · ${r.status}</small></div>
     ${r.status==="pending"?`<div class="security-actions"><button class="btn primary tiny" onclick="SaaS.resolvePermission('${r.id}','approved')" data-ui-label>Aprobar</button><button class="btn secondary tiny" onclick="SaaS.resolvePermission('${r.id}','denied')" data-ui-label>Rechazar</button></div>`:""}
-  </div>`).join("")||'<div class="muted">No hay solicitudes.</div>';
+  </div>`).join("")||'<div class="muted" data-ui-label>No hay solicitudes.</div>';
 
   document.getElementById("protectedActionsList").innerHTML=SaaS.protectedActions.map(a=>`<div class="row"><div><strong>${a.name}</strong><small>${a.requestable?"Puede solicitar autorización":"Solo rol autorizado"}</small></div><span class="permission-chip">${a.roles.join(", ")}</span></div>`).join("");
 
@@ -7475,7 +7475,7 @@ SaaS.onboarding={step:1,planId:""};
 
 SaaS.renderOnboarding=function(){
  const b=document.getElementById("onboardingBusinessList");if(!b)return;
- b.innerHTML=(SaaS.db.businesses||[]).map(x=>`<div class="row"><div><strong>${x.name}</strong><small>${x.ownerEmail||"Sin correo"} · ${x.status||"—"}</small></div></div>`).join("")||'<div class="muted">Todavía no hay negocios creados.</div>';
+ b.innerHTML=(SaaS.db.businesses||[]).map(x=>`<div class="row"><div><strong>${x.name}</strong><small>${x.ownerEmail||"Sin correo"} · ${x.status||"—"}</small></div></div>`).join("")||'<div class="muted" data-ui-label>Todavía no hay negocios creados.</div>';
 };
 
 SaaS.openOnboarding=function(){
@@ -7496,7 +7496,7 @@ SaaS.closeOnboarding=function(){
 
 SaaS.renderOnboardingPlans=function(){
  const box=document.getElementById("obPlanCards");if(!box)return;
- box.innerHTML=(SaaS.db.plans||[]).map(p=>`<article class="addon-card ob-plan ${SaaS.onboarding.planId===p.id?"selected":""}" onclick="SaaS.selectOnboardingPlan('${p.id}')"><strong>${p.name}</strong><div class="addon-price">$${Number(p.price||0).toFixed(2)} <small>/ mes</small></div></article>`).join("");
+ box.innerHTML=(SaaS.db.plans||[]).map(p=>`<article class="addon-card ob-plan ${SaaS.onboarding.planId===p.id?"selected":""}" onclick="SaaS.selectOnboardingPlan('${p.id}')"><strong>${p.name}</strong><div class="addon-price">$${Number(p.price||0).toFixed(2)} <small data-ui-label>/ mes</small></div></article>`).join("");
 };
 
 SaaS.selectOnboardingPlan=function(id){SaaS.onboarding.planId=id;SaaS.renderOnboardingPlans()};
@@ -7581,10 +7581,10 @@ SaaS.showOnboardingSuccess=function(business,access){
  const box=document.getElementById("obSuccessAccessState");
  box.className=access.status==="active"?"launch-result ready":"launch-result";
  box.innerHTML=access.status==="active"
-  ?`<span class="tag">ACCESO ACTIVO</span><h2>Propietario creado</h2><p>${access.detail}</p>`
+  ?`<span class="tag" data-ui-label>ACCESO ACTIVO</span><h2 data-ui-label>Propietario creado</h2><p>${access.detail}</p>`
   :access.status==="local-review"
-    ?`<span class="tag">PRUEBA LOCAL</span><h2>Acceso local disponible</h2><p>${access.detail} No se considera acceso de producción.</p>`
-    :`<span class="tag">NEGOCIO CREADO</span><h2>Propietario pendiente de Firebase</h2><p>${access.detail}</p>`;
+    ?`<span class="tag" data-ui-label>PRUEBA LOCAL</span><h2 data-ui-label>Acceso local disponible</h2><p>${access.detail} No se considera acceso de producción.</p>`
+    :`<span class="tag" data-ui-label>NEGOCIO CREADO</span><h2 data-ui-label>Propietario pendiente de Firebase</h2><p>${access.detail}</p>`;
  const modal=document.getElementById("onboardingSuccessModal");
  modal?.classList.remove("hidden");modal?.classList.add("open");
 };
@@ -7924,8 +7924,8 @@ SaaS.openOwnerAccessSetup=function(businessId){
 
   const firebaseReady=!!window.FirebaseBridge?.connected && !!window.SaaSAuthAdmin?.createBusinessMember;
   document.getElementById("ownerAccessModeNote").innerHTML=firebaseReady
-    ?'<strong>Producción Firebase</strong><span>Se intentará crear un acceso real asociado a este negocio.</span>'
-    :'<strong>Modo de prueba local</strong><span>La contraseña se guarda únicamente como hash PBKDF2. Sirve para probar Business localmente, pero no cuenta como acceso de producción.</span>';
+    ?'<strong data-ui-label>Producción Firebase</strong><span data-ui-label>Se intentará crear un acceso real asociado a este negocio.</span>'
+    :'<strong data-ui-label>Modo de prueba local</strong><span data-ui-label>La contraseña se guarda únicamente como hash PBKDF2. Sirve para probar Business localmente, pero no cuenta como acceso de producción.</span>';
 
   const modal=document.getElementById("ownerAccessSetupModal");
   modal?.classList.remove("hidden");
