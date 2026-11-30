@@ -19,5 +19,11 @@ export function printReceipt(p){
  }catch(e){frame.remove();throw e;}
 }
 export function receiptActions(p,allowed){
- const actions=el("div","","cloud-actions");actions.append(btn("Imprimir / guardar PDF",()=>{if(allowed())try{printReceipt(p);}catch{window.App?.toast?.("No se pudo abrir la impresión.");}}),btn("Compartir por WhatsApp",()=>{if(allowed())window.open("https://wa.me/?text="+encodeURIComponent(receiptMessage(p)),"_blank","noopener,noreferrer");}));return actions;
+ const actions=el("div","","cloud-actions");
+ const feedback=el("p","","muted");feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
+ const message=()=>receiptMessage(p)+"\nNo confirma una transferencia bancaria.";
+ actions.append(btn("Imprimir / guardar PDF",()=>{if(!allowed())return;try{printReceipt(p);feedback.textContent="Para guardar el PDF, selecciona esa opción en el diálogo de impresión.";}catch{feedback.textContent="No se pudo abrir la impresión. Intenta de nuevo.";}}),
+ btn("Compartir por WhatsApp",()=>{if(allowed())window.open("https://wa.me/?text="+encodeURIComponent(message()),"_blank","noopener,noreferrer");}),
+ btn("Copiar comprobante",async()=>{if(!allowed())return;try{await navigator.clipboard.writeText(message());if(allowed())feedback.textContent="Comprobante copiado.";}catch{if(allowed())feedback.textContent="No se pudo copiar. Puedes compartir por WhatsApp o guardar el PDF.";}}),feedback);
+ return actions;
 }
