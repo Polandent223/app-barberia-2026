@@ -104,20 +104,20 @@ App.renderEmployees=function(){
     return `<article class="card employee-card">
       <img src="${e.photo||""}" alt="${e.name}">
       <div class="inside">
-        <span class="staff-badge">${e.role}</span>
+        <span class="staff-badge" data-ui-label>${e.role}</span>
         <h3>${e.name}</h3>
         <div class="muted">${e.phone||"Sin teléfono"}</div>
         <div class="big">${App.money(p.totalSales)}</div>
         <div class="goal-bar"><span style="width:${pct}%"></span></div>
-        <div class="muted">${pct.toFixed(0)}% de meta · Comisión ${App.money(p.commission)}</div>
-        <div class="manage-actions"><button class="btn edit" onclick="App.editEmployee('${e.id}')">Editar</button><button class="btn danger" onclick="App.deleteEmployee('${e.id}')">Eliminar</button></div>
+        <div class="muted" data-ui-label>${pct.toFixed(0)}% de meta · Comisión ${App.money(p.commission)}</div>
+        <div class="manage-actions"><button class="btn edit" onclick="App.editEmployee('${e.id}')" data-ui-label>Editar</button><button class="btn danger" onclick="App.deleteEmployee('${e.id}')" data-ui-label>Eliminar</button></div>
       </div>
     </article>`;
-  }).join("")||'<div class="muted">Sin empleados.</div>';
+  }).join("")||'<div class="muted" data-ui-label>Sin empleados.</div>';
 };
 
 App.fillStaffSelects=function(){
-  const opts=App.db.employees.filter(e=>e.active!==false).map(e=>`<option value="${e.id}">${e.name} · ${e.role}</option>`).join("");
+  const opts=App.db.employees.filter(e=>e.active!==false).map(e=>`<option value="${e.id}" data-ui-role-option>${e.name} · ${e.role}</option>`).join("");
   ["attendanceEmployee","scheduleEmployee","historyEmployee"].forEach(id=>{const el=App.byId(id);if(el)el.innerHTML=opts});
 };
 
@@ -162,19 +162,19 @@ App.renderAttendance=function(){
   App.byId("attendanceHours").textContent=arr.reduce((s,a)=>s+App.workedHours(a),0).toFixed(1);
   App.byId("attendanceTodayList").innerHTML=arr.map(a=>{
     const e=App.db.employees.find(x=>x.id===a.employeeId);
-    return `<div class="row"><div><strong>${e?.name||"Empleado"}</strong><small>Entrada ${a.in} · Salida ${a.out||"Trabajando"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":a.out?"attendance-good":"attendance-open"}">${a.late?"Retardo":a.out?"Completo":"Activo"}</span></div>`;
-  }).join("")||'<div class="muted">Sin marcaciones hoy.</div>';
+    return `<div class="row"><div><strong>${e?.name||"Empleado"}</strong><small data-ui-label>Entrada ${a.in} · Salida ${a.out||"Trabajando"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":a.out?"attendance-good":"attendance-open"}">${a.late?"Retardo":a.out?"Completo":"Activo"}</span></div>`;
+  }).join("")||'<div class="muted" data-ui-label>Sin marcaciones hoy.</div>';
 };
 
 App.renderScheduleEditor=function(){
   const box=App.byId("scheduleEditor");if(!box)return;
   App.fillStaffSelects();
   const e=App.db.employees.find(x=>x.id===App.val("scheduleEmployee"))||App.db.employees[0];
-  if(!e){box.innerHTML='<div class="muted">Sin empleados.</div>';return}
+  if(!e){box.innerHTML='<div class="muted" data-ui-label>Sin empleados.</div>';return}
   e.schedule=e.schedule||App.defaultSchedule();
   box.innerHTML=`<h3>${e.name}</h3>${e.schedule.map((d,i)=>`
     <div class="schedule-row">
-      <strong>${d.name}</strong>
+      <strong data-ui-label>${d.name}</strong>
       <label>Entrada<input type="time" value="${d.start}" onchange="App.updateSchedule('${e.id}',${i},'start',this.value)"></label>
       <label>Salida<input type="time" value="${d.end}" onchange="App.updateSchedule('${e.id}',${i},'end',this.value)"></label>
       <label><input type="checkbox" style="width:auto" ${d.active?"checked":""} onchange="App.updateSchedule('${e.id}',${i},'active',this.checked)"> Trabaja</label>
@@ -190,9 +190,9 @@ App.renderStaffPerformance=function(){
   if(!App.byId("staffRanking"))return;
   const from=App.val("staffReportFrom")||App.today().slice(0,8)+"01",to=App.val("staffReportTo")||App.today();
   const data=App.db.employees.filter(e=>e.active!==false).map(e=>({e,p:App.staffPeriodPerformance(e.id,from,to)})).sort((a,b)=>b.p.totalSales-a.p.totalSales);
-  App.byId("staffRanking").innerHTML=data.map((x,i)=>`<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="rank-number">${i+1}</span><div><strong>${x.e.name}</strong><small>${x.p.services} servicios · ${x.p.products} productos</small></div></div><strong>${App.money(x.p.totalSales)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
-  App.byId("staffCommissions").innerHTML=data.map(x=>`<div class="row"><div><strong>${x.e.name}</strong><small>Servicios ${App.money(x.p.serviceSales)} · Productos ${App.money(x.p.productSales)}</small></div><strong>${App.money(x.p.commission)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
-  App.byId("staffPerformanceCards").innerHTML=data.map(x=>{const goal=Number(x.e.monthlyGoal||0),pct=goal?Math.min(100,x.p.totalSales/goal*100):0;return `<article class="card employee-card"><img src="${x.e.photo||""}"><div class="inside"><h3>${x.e.name}</h3><div class="big">${App.money(x.p.totalSales)}</div><div class="goal-bar"><span style="width:${pct}%"></span></div><div class="muted">${pct.toFixed(0)}% de meta · Comisión ${App.money(x.p.commission)}</div></div></article>`}).join("");
+  App.byId("staffRanking").innerHTML=data.map((x,i)=>`<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="rank-number">${i+1}</span><div><strong>${x.e.name}</strong><small data-ui-label>${x.p.services} servicios · ${x.p.products} productos</small></div></div><strong>${App.money(x.p.totalSales)}</strong></div>`).join("")||'<div class="muted" data-ui-label>Sin datos.</div>';
+  App.byId("staffCommissions").innerHTML=data.map(x=>`<div class="row"><div><strong>${x.e.name}</strong><small data-ui-label>Servicios ${App.money(x.p.serviceSales)} · Productos ${App.money(x.p.productSales)}</small></div><strong>${App.money(x.p.commission)}</strong></div>`).join("")||'<div class="muted" data-ui-label>Sin datos.</div>';
+  App.byId("staffPerformanceCards").innerHTML=data.map(x=>{const goal=Number(x.e.monthlyGoal||0),pct=goal?Math.min(100,x.p.totalSales/goal*100):0;return `<article class="card employee-card"><img src="${x.e.photo||""}"><div class="inside"><h3>${x.e.name}</h3><div class="big">${App.money(x.p.totalSales)}</div><div class="goal-bar"><span style="width:${pct}%"></span></div><div class="muted" data-ui-label>${pct.toFixed(0)}% de meta · Comisión ${App.money(x.p.commission)}</div></div></article>`}).join("");
 };
 
 App.renderEmployeeHistory=function(){
@@ -202,18 +202,18 @@ App.renderEmployeeHistory=function(){
   if(!e)return;
   const from=App.val("historyFrom")||App.today().slice(0,8)+"01",to=App.val("historyTo")||App.today();
   const att=App.db.attendance.filter(a=>a.employeeId===e.id&&a.date>=from&&a.date<=to);
-  App.byId("employeeAttendanceHistory").innerHTML=att.map(a=>`<div class="row"><div><strong>${a.date}</strong><small>${a.in} - ${a.out||"Abierto"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":"attendance-good"}">${a.late?"Retardo":"Puntual"}</span></div>`).join("")||'<div class="muted">Sin asistencia.</div>';
+  App.byId("employeeAttendanceHistory").innerHTML=att.map(a=>`<div class="row"><div><strong>${a.date}</strong><small>${a.in} - ${a.out||"Abierto"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":"attendance-good"}">${a.late?"Retardo":"Puntual"}</span></div>`).join("")||'<div class="muted" data-ui-label>Sin asistencia.</div>';
 
   const p=App.staffPeriodPerformance(e.id,from,to);
-  App.byId("employeeSalesHistory").innerHTML=`<div class="row"><strong>Servicios</strong><strong>${App.money(p.serviceSales)}</strong></div><div class="row"><strong>Productos</strong><strong>${App.money(p.productSales)}</strong></div><div class="row"><strong>Servicios realizados</strong><strong>${p.services}</strong></div><div class="row"><strong>Productos vendidos</strong><strong>${p.products}</strong></div>`;
+  App.byId("employeeSalesHistory").innerHTML=`<div class="row"><strong data-ui-label>Servicios</strong><strong>${App.money(p.serviceSales)}</strong></div><div class="row"><strong data-ui-label>Productos</strong><strong>${App.money(p.productSales)}</strong></div><div class="row"><strong data-ui-label>Servicios realizados</strong><strong>${p.services}</strong></div><div class="row"><strong data-ui-label>Productos vendidos</strong><strong>${p.products}</strong></div>`;
   const hours=att.reduce((s,a)=>s+App.workedHours(a),0);
-  App.byId("employeePaySummary").innerHTML=`<h2>${e.name}</h2><p>${e.role}</p><div class="row"><strong>Periodo</strong><strong>${from} a ${to}</strong></div><div class="row"><strong>Horas trabajadas</strong><strong>${hours.toFixed(1)} h</strong></div><div class="row"><strong>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div><div class="row"><strong>Comisión a pagar</strong><strong>${App.money(p.commission)}</strong></div>`;
+  App.byId("employeePaySummary").innerHTML=`<h2 data-no-translate>${e.name}</h2><p data-ui-label>${e.role}</p><div class="row"><strong data-ui-label>Periodo</strong><strong>${from} a ${to}</strong></div><div class="row"><strong data-ui-label>Horas trabajadas</strong><strong>${hours.toFixed(1)} h</strong></div><div class="row"><strong data-ui-label>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div><div class="row"><strong data-ui-label>Comisión a pagar</strong><strong>${App.money(p.commission)}</strong></div>`;
 };
 
 App.printEmployeePay=function(){
-  const box=App.byId("employeePaySummary");if(!box)return;
+  const box=App.byId("employeePaySummary");if(!box)return;window.SambrixLanguage?.refresh();
   const w=window.open("","_blank","width=600,height=760");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Resumen de pago</title><style>body{font-family:Arial;padding:28px}.row{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:10px 0}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${window.SambrixLanguage?.t("Resumen de pago")||"Resumen de pago"}</title><style>body{font-family:Arial;padding:28px}.row{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:10px 0}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 };
 
@@ -247,8 +247,8 @@ App.renderAbsences=function(){
   App.byId("absenceList").innerHTML=list.map(a=>{
     const e=App.db.employees.find(x=>x.id===a.employeeId);
     const cls=a.type==="Ausencia no justificada"?"unjustified":a.type==="Vacaciones"?"vacation":"";
-    return `<div class="row absence-card ${cls}"><div><strong>${e?.name||"Empleado"} · ${a.type}</strong><small>${a.from}${a.to!==a.from?` a ${a.to}`:""}${a.note?` · ${a.note}`:""}</small></div><button class="btn danger" onclick="App.deleteAbsence('${a.id}')">Eliminar</button></div>`;
-  }).join("")||'<div class="muted">Sin ausencias registradas.</div>';
+    return `<div class="row absence-card ${cls}"><div><strong>${e?.name||"Empleado"} · ${a.type}</strong><small>${a.from}${a.to!==a.from?` a ${a.to}`:""}${a.note?` · ${a.note}`:""}</small></div><button class="btn danger" onclick="App.deleteAbsence('${a.id}')" data-ui-label>Eliminar</button></div>`;
+  }).join("")||'<div class="muted" data-ui-label>Sin ausencias registradas.</div>';
 };
 
 App.countAbsenceDays=function(employeeId,from,to){
@@ -275,26 +275,26 @@ App.renderPayroll=function(){
   App.byId("payrollCommission").textContent=App.money(p.commission);
   App.byId("payrollAbsences").textContent=abs;
   App.byId("payrollDetail").innerHTML=`
-    <div class="row"><strong>Ventas de servicios</strong><strong>${App.money(p.serviceSales)}</strong></div>
-    <div class="row"><strong>Ventas de productos</strong><strong>${App.money(p.productSales)}</strong></div>
-    <div class="row"><strong>Servicios realizados</strong><strong>${p.services}</strong></div>
-    <div class="row"><strong>Productos vendidos</strong><strong>${p.products}</strong></div>
-    <div class="row"><strong>Retardos</strong><strong>${att.filter(a=>a.late).length}</strong></div>
-    <div class="row"><strong>Días de ausencia</strong><strong>${abs}</strong></div>`;
+    <div class="row"><strong data-ui-label>Ventas de servicios</strong><strong>${App.money(p.serviceSales)}</strong></div>
+    <div class="row"><strong data-ui-label>Ventas de productos</strong><strong>${App.money(p.productSales)}</strong></div>
+    <div class="row"><strong data-ui-label>Servicios realizados</strong><strong>${p.services}</strong></div>
+    <div class="row"><strong data-ui-label>Productos vendidos</strong><strong>${p.products}</strong></div>
+    <div class="row"><strong data-ui-label>Retardos</strong><strong>${att.filter(a=>a.late).length}</strong></div>
+    <div class="row"><strong data-ui-label>Días de ausencia</strong><strong>${abs}</strong></div>`;
   App.byId("payrollReceipt").innerHTML=`
-    <h2>${e.name}</h2><p>${e.role}</p>
-    <div class="row"><strong>Periodo</strong><strong>${from} a ${to}</strong></div>
-    <div class="row"><strong>Horas</strong><strong>${hours.toFixed(1)} h</strong></div>
-    <div class="row"><strong>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div>
-    <div class="row"><strong>Comisión servicios (${e.serviceCommission||0}%)</strong><strong>${App.money(p.serviceSales*(e.serviceCommission||0)/100)}</strong></div>
-    <div class="row"><strong>Comisión productos (${e.productCommission||0}%)</strong><strong>${App.money(p.productSales*(e.productCommission||0)/100)}</strong></div>
-    <div class="row"><strong>Total comisión</strong><strong class="payroll-total">${App.money(p.commission)}</strong></div>`;
+    <h2 data-no-translate>${e.name}</h2><p data-ui-label>${e.role}</p>
+    <div class="row"><strong data-ui-label>Periodo</strong><strong>${from} a ${to}</strong></div>
+    <div class="row"><strong data-ui-label>Horas</strong><strong>${hours.toFixed(1)} h</strong></div>
+    <div class="row"><strong data-ui-label>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div>
+    <div class="row"><strong data-ui-label>Comisión servicios (${e.serviceCommission||0}%)</strong><strong>${App.money(p.serviceSales*(e.serviceCommission||0)/100)}</strong></div>
+    <div class="row"><strong data-ui-label>Comisión productos (${e.productCommission||0}%)</strong><strong>${App.money(p.productSales*(e.productCommission||0)/100)}</strong></div>
+    <div class="row"><strong data-ui-label>Total comisión</strong><strong class="payroll-total">${App.money(p.commission)}</strong></div>`;
 };
 
 App.printPayroll=function(){
-  const box=App.byId("payrollReceipt");if(!box)return;
+  const box=App.byId("payrollReceipt");if(!box)return;window.SambrixLanguage?.refresh();
   const w=window.open("","_blank","width=620,height=800");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Nómina</title><style>body{font-family:Arial;padding:30px}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${window.SambrixLanguage?.t("Nómina")||"Nómina"}</title><style>body{font-family:Arial;padding:30px}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 };
 
@@ -307,7 +307,7 @@ App.renderStaffPerformance=function(){
       const p=App.staffPeriodPerformance(e.id,from,to),mg=Number(e.monthlyGoal||0),wg=Number(e.weeklyGoal||mg/4||0);
       const monthlyPct=mg?Math.min(100,p.totalSales/mg*100):0;
       const weeklyPct=wg?Math.min(100,p.totalSales/wg*100):0;
-      return `<article class="card employee-card"><img src="${e.photo||""}"><div class="inside"><h3>${e.name}</h3><div class="big">${App.money(p.totalSales)}</div><div class="goal-split"><div class="goal-mini"><small>Meta semanal</small><strong>${App.money(wg)}</strong><div class="goal-bar"><span style="width:${weeklyPct}%"></span></div></div><div class="goal-mini"><small>Meta mensual</small><strong>${App.money(mg)}</strong><div class="goal-bar"><span style="width:${monthlyPct}%"></span></div></div></div><div class="muted">Comisión ${App.money(p.commission)}</div></div></article>`;
+      return `<article class="card employee-card"><img src="${e.photo||""}"><div class="inside"><h3>${e.name}</h3><div class="big">${App.money(p.totalSales)}</div><div class="goal-split"><div class="goal-mini"><small data-ui-label>Meta semanal</small><strong>${App.money(wg)}</strong><div class="goal-bar"><span style="width:${weeklyPct}%"></span></div></div><div class="goal-mini"><small data-ui-label>Meta mensual</small><strong>${App.money(mg)}</strong><div class="goal-bar"><span style="width:${monthlyPct}%"></span></div></div></div><div class="muted">Comisión ${App.money(p.commission)}</div></div></article>`;
     }).join("");
   }
 };

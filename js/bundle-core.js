@@ -276,17 +276,17 @@ App.renderReports=function(){
   App.byId("reportAverage").textContent=App.money(sales.length?revenue/sales.length:0);
 
   const bp={};sales.forEach(s=>bp[s.barberName]=(bp[s.barberName]||0)+Number(s.total||0));
-  App.byId("reportBarbers").innerHTML=Object.entries(bp).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div class="row"><div><strong>${i+1}. ${n}</strong><small>Ingresos generados</small></div><strong>${App.money(v)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
+  App.byId("reportBarbers").innerHTML=Object.entries(bp).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div class="row"><div><strong>${i+1}. ${n}</strong><small data-ui-label>Ingresos generados</small></div><strong>${App.money(v)}</strong></div>`).join("")||'<div class="muted" data-ui-label>Sin datos.</div>';
 
   const sp={};sales.forEach(s=>(s.items||[]).forEach(i=>sp[i.name]=(sp[i.name]||0)+Number(i.qty||1)));
-  App.byId("reportTopServices").innerHTML=Object.entries(sp).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div class="row"><div><strong>${i+1}. ${n}</strong><small>Servicios realizados</small></div><strong>${v}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
+  App.byId("reportTopServices").innerHTML=Object.entries(sp).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`<div class="row"><div><strong>${i+1}. ${n}</strong><small data-ui-label>Servicios realizados</small></div><strong>${v}</strong></div>`).join("")||'<div class="muted" data-ui-label>Sin datos.</div>';
 };
 
 App.renderAudit=function(){
   if(!App.byId("auditList"))return;
   const q=(App.val("auditSearch")||"").toLowerCase();
   const data=(App.db.auditLog||[]).slice().reverse().filter(x=>!q||`${x.user} ${x.role} ${x.action} ${x.module} ${x.detail}`.toLowerCase().includes(q));
-  App.byId("auditList").innerHTML=data.slice(0,300).map(x=>`<div class="row"><div><strong>${x.action}</strong><small>${x.user} · ${x.role} · ${x.module}<br>${x.detail||""}</small></div><div><span class="audit-chip">${new Date(x.at).toLocaleString()}</span></div></div>`).join("")||'<div class="muted">Sin acciones registradas.</div>';
+  App.byId("auditList").innerHTML=data.slice(0,300).map(x=>`<div class="row"><div><strong>${x.action}</strong><small>${x.user} · ${x.role} · ${x.module}<br>${x.detail||""}</small></div><div><span class="audit-chip">${new Date(x.at).toLocaleString()}</span></div></div>`).join("")||'<div class="muted" data-ui-label>Sin acciones registradas.</div>';
 };
 
 App.loadConfig=function(){
@@ -330,7 +330,7 @@ App.printReceipt=function(id){
   const s=App.db.sales.find(x=>x.id===id);if(!s)return;
   const b=App.db.business;
   const w=window.open("","_blank","width=480,height=720");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo ${s.number}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#171717}.brand{text-align:center;border-bottom:2px solid #171717;padding-bottom:14px}.brand h1{font-size:23px;margin:0}.muted{color:#666;font-size:12px}.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:800}.footer{text-align:center;margin-top:25px;font-size:12px}</style></head><body><div class="brand"><h1>${b.name}</h1><div class="muted">${b.address||""} ${b.whatsapp?("· "+b.whatsapp):""}</div></div><h3>Recibo #${s.number}</h3><div class="muted">${s.date} ${s.time}${s.paymentMethod?` · ${s.paymentMethod}`:""}</div><p><strong>Cliente:</strong> ${s.clientName}<br><strong>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}:</strong> ${s.barberName}</p>${s.items.map(i=>`<div class="row"><span>${i.qty} × ${i.name}</span><strong>${s.currency}${Number(i.total).toFixed(2)}</strong></div>`).join("")}<div class="row total"><span>Total</span><span>${s.currency}${Number(s.total).toFixed(2)}</span></div><div class="footer">Gracias por preferirnos.</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo ${s.number}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#171717}.brand{text-align:center;border-bottom:2px solid #171717;padding-bottom:14px}.brand h1{font-size:23px;margin:0}.muted{color:#666;font-size:12px}.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:800}.footer{text-align:center;margin-top:25px;font-size:12px}</style></head><body><div class="brand"><h1>${b.name}</h1><div class="muted">${b.address||""} ${b.whatsapp?("· "+b.whatsapp):""}</div></div><h3>Recibo #${s.number}</h3><div class="muted">${s.date} ${s.time}${s.paymentMethod?` · ${s.paymentMethod}`:""}</div><p><strong data-ui-label>Cliente:</strong> ${s.clientName}<br><strong>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}:</strong> ${s.barberName}</p>${s.items.map(i=>`<div class="row"><span>${i.qty} × ${i.name}</span><strong>${s.currency}${Number(i.total).toFixed(2)}</strong></div>`).join("")}<div class="row total"><span data-ui-label>Total</span><span>${s.currency}${Number(s.total).toFixed(2)}</span></div><div class="footer" data-ui-label>Gracias por preferirnos.</div><script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
   App.logAction("Recibo impreso","Recibos",`#${s.number}`);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));
@@ -535,8 +535,8 @@ App.printReceipt=function(id){
     App.byId("approvalRejectedCount").textContent=all.filter(r=>r.status==="Rechazada").length;
     App.byId("approvalTodayCount").textContent=all.filter(r=>r.requestedAt?.slice(0,10)===App.today()).length;
     const actions=deletionAdmin();
-    App.byId("approvalList").innerHTML=pending.map(r=>`<div class="row"><div><strong>${r.action}: ${r.entityLabel}</strong><small>${r.requestedBy} · ${r.requestedRole} · ${new Date(r.requestedAt).toLocaleString()}</small></div>${actions?`<div class="manage-actions"><button class="btn primary" onclick="App.approveRequest('${r.id}')">Aprobar</button><button class="btn danger" onclick="App.rejectRequest('${r.id}')">Rechazar</button></div>`:""}</div>`).join("")||'<div class="muted">No hay solicitudes pendientes.</div>';
-    App.byId("approvalHistory").innerHTML=all.filter(r=>r.status!=="Pendiente").slice().reverse().map(r=>`<div class="row"><div><strong>${r.entityLabel}</strong><small>${r.requestedBy} solicitó eliminar · revisó ${r.reviewedBy||"Administrador"}</small></div><span class="${r.status==="Aprobada"?"approval-approved":"approval-rejected"}">${r.status}</span></div>`).join("")||'<div class="muted">Sin historial.</div>';
+    App.byId("approvalList").innerHTML=pending.map(r=>`<div class="row"><div><strong>${r.action}: ${r.entityLabel}</strong><small>${r.requestedBy} · ${r.requestedRole} · ${new Date(r.requestedAt).toLocaleString()}</small></div>${actions?`<div class="manage-actions"><button class="btn primary" onclick="App.approveRequest('${r.id}')" data-ui-label>Aprobar</button><button class="btn danger" onclick="App.rejectRequest('${r.id}')" data-ui-label>Rechazar</button></div>`:""}</div>`).join("")||'<div class="muted" data-ui-label>No hay solicitudes pendientes.</div>';
+    App.byId("approvalHistory").innerHTML=all.filter(r=>r.status!=="Pendiente").slice().reverse().map(r=>`<div class="row"><div><strong>${r.entityLabel}</strong><small>${r.requestedBy} solicitó eliminar · revisó ${r.reviewedBy||"Administrador"}</small></div><span class="${r.status==="Aprobada"?"approval-approved":"approval-rejected"}">${r.status}</span></div>`).join("")||'<div class="muted" data-ui-label>Sin historial.</div>';
   };
 
   App.deleteButtonLabel=function(){return deletionAdmin()?"Eliminar":"Solicitar eliminación"};
@@ -602,8 +602,8 @@ App.renderClients = function(){
     <h3>${c.name}</h3><div class="muted">${c.phone||"Sin teléfono"}</div>
     <div class="big">${c.points||0} pts</div><div class="muted">${c.visits||0} visitas</div><p>${c.style||""}</p>
     <div class="manage-actions">
-      <button type="button" class="btn secondary" onclick="App.openClientHistory('${c.id}')">Historial</button>
-      <button type="button" class="btn edit" onclick="App.editClient('${c.id}')">Editar</button>
+      <button type="button" class="btn secondary" onclick="App.openClientHistory('${c.id}')" data-ui-label>Historial</button>
+      <button type="button" class="btn edit" onclick="App.editClient('${c.id}')" data-ui-label>Editar</button>
       <button type="button" class="btn danger" onclick="App.deleteClient('${c.id}')">${App.deleteButtonLabel()}</button>
     </div>
   </article>`).join("");
@@ -623,7 +623,7 @@ App.openClientHistory=function(id){
    ...notes.map(n=>({sort:n.date||"",html:`<article class="history-event"><div><strong>${n.date||""} · Nota de atención</strong><p>${n.note||""}</p></div>${(n.photos||[]).length?`<div class="history-thumbs">${n.photos.map(p=>`<img src="${p}" alt="Foto del historial">`).join("")}</div>`:""}</article>`})),
    ...appts.map(a=>({sort:(a.date||"")+" "+(a.time||""),html:`<article class="history-event"><div><strong>${a.date} ${a.time} · ${App.serviceName(a.serviceId)}</strong><small>${App.barberName(a.barberId)} · ${a.status}</small></div></article>`}))
  ].sort((a,b)=>b.sort.localeCompare(a.sort));
- App.byId("clientHistoryTimeline").innerHTML=`<div class="actions"><button class="btn primary" onclick="App.addClientHistoryEntry('${id}')">+ Agregar nota y fotos</button></div>${events.map(x=>x.html).join("")||'<div class="muted">Este cliente todavía no tiene historial.</div>'}`;
+ App.byId("clientHistoryTimeline").innerHTML=`<div class="actions"><button class="btn primary" onclick="App.addClientHistoryEntry('${id}')" data-ui-label>+ Agregar nota y fotos</button></div>${events.map(x=>x.html).join("")||'<div class="muted" data-ui-label>Este cliente todavía no tiene historial.</div>'}`;
  App.byId("clientHistoryModal").classList.remove("hidden");App.byId("clientHistoryModal").setAttribute("aria-hidden","false");
 };
 App.closeClientHistory=function(){App.byId("clientHistoryModal")?.classList.add("hidden");App.byId("clientHistoryModal")?.setAttribute("aria-hidden","true")};
@@ -706,7 +706,7 @@ App.editBarber = function(id){
 };
 App.deleteBarber = function(id){App.requestDelete("barber",id);};
 App.renderBarbers = function(){
-  App.byId("barberList").innerHTML=App.db.barbers.map(b=>{const photo=b.photo||App.db.business.clientApp?.barberPhotos?.[b.id]||"";return `<article class="card professional-card" data-barber-id="${b.id}">${photo?`<img class="catalog-card-photo professional-photo" src="${photo}" alt="${b.name}">`:""}<h3>${b.name}</h3><div class="muted">${b.phone||"Sin teléfono"}</div><div class="big">${b.commission}%</div><div class="muted">Comisión</div><div class="manage-actions"><button class="btn edit" onclick="App.editBarber('${b.id}')">Editar</button><button class="btn danger" onclick="App.deleteBarber('${b.id}')">${App.deleteButtonLabel()}</button></div></article>`}).join("");
+  App.byId("barberList").innerHTML=App.db.barbers.map(b=>{const photo=b.photo||App.db.business.clientApp?.barberPhotos?.[b.id]||"";return `<article class="card professional-card" data-barber-id="${b.id}">${photo?`<img class="catalog-card-photo professional-photo" src="${photo}" alt="${b.name}">`:""}<h3>${b.name}</h3><div class="muted">${b.phone||"Sin teléfono"}</div><div class="big">${b.commission}%</div><div class="muted" data-ui-label>Comisión</div><div class="manage-actions"><button class="btn edit" onclick="App.editBarber('${b.id}')" data-ui-label>Editar</button><button class="btn danger" onclick="App.deleteBarber('${b.id}')">${App.deleteButtonLabel()}</button></div></article>`}).join("");
 };
 
 /* ===== FASE 20.22 — FOTO PROFESIONAL ===== */
@@ -779,7 +779,7 @@ App.finishAppointment = function(id){
 };
 App.deleteAppointment = function(id){if(!App.requireAppointmentAccess())return;App.requestDelete("appointment",id)};
 App.renderAppointments = function(){
-  const q=App.filters.appointments||"";const data=App.db.appointments.slice().reverse().filter(a=>!q||App.clientName(a.clientId).toLowerCase().includes(q)||App.barberName(a.barberId).toLowerCase().includes(q)||App.serviceName(a.serviceId).toLowerCase().includes(q));App.byId("appointmentList").innerHTML=data.map(a=>`<div class="row"><div><strong>${a.date} ${a.time} · ${App.clientName(a.clientId)}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)} · ${a.status}</small></div><div class="manage-actions">${a.status!=="Finalizada"&&a.status!=="Cancelada"?`<button class="btn secondary" onclick="App.finishAppointment('${a.id}')">Finalizar</button>`:""}<button class="btn edit" onclick="App.editAppointment('${a.id}')">Editar</button><button class="btn danger" onclick="App.deleteAppointment('${a.id}')">${App.deleteButtonLabel()}</button></div></div>`).join("")||'<div class="muted">Sin citas.</div>';
+  const q=App.filters.appointments||"";const data=App.db.appointments.slice().reverse().filter(a=>!q||App.clientName(a.clientId).toLowerCase().includes(q)||App.barberName(a.barberId).toLowerCase().includes(q)||App.serviceName(a.serviceId).toLowerCase().includes(q));App.byId("appointmentList").innerHTML=data.map(a=>`<div class="row"><div><strong>${a.date} ${a.time} · ${App.clientName(a.clientId)}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)} · ${a.status}</small></div><div class="manage-actions">${a.status!=="Finalizada"&&a.status!=="Cancelada"?`<button class="btn secondary" onclick="App.finishAppointment('${a.id}')" data-ui-label>Finalizar</button>`:""}<button class="btn edit" onclick="App.editAppointment('${a.id}')" data-ui-label>Editar</button><button class="btn danger" onclick="App.deleteAppointment('${a.id}')">${App.deleteButtonLabel()}</button></div></div>`).join("")||'<div class="muted" data-ui-label>Sin citas.</div>';
 };
 
 const oldRenderAppointmentsTerminology=App.renderAppointments;
@@ -824,7 +824,7 @@ App.editService = function(id){
 App.deleteService = function(id){if(!App.requireServiceAccess())return;App.requestDelete("service",id)};
 App.renderServices = function(){
   const q=App.filters.services||"";const data=App.db.services.filter(s=>!q||s.name.toLowerCase().includes(q));
-  App.byId("serviceList").innerHTML=data.map(s=>`<article class="card service-card">${s.photo?`<img class="catalog-card-photo" src="${s.photo}" alt="${s.name}">`:""}<h3>${s.name}</h3><div class="big">${App.money(s.price)}</div><div class="muted">${s.duration} min</div><p>${s.description||""}</p><div class="manage-actions"><button class="btn edit" onclick="App.editService('${s.id}')">Editar</button><button class="btn danger" onclick="App.deleteService('${s.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
+  App.byId("serviceList").innerHTML=data.map(s=>`<article class="card service-card">${s.photo?`<img class="catalog-card-photo" src="${s.photo}" alt="${s.name}">`:""}<h3>${s.name}</h3><div class="big">${App.money(s.price)}</div><div class="muted">${s.duration} min</div><p>${s.description||""}</p><div class="manage-actions"><button class="btn edit" onclick="App.editService('${s.id}')" data-ui-label>Editar</button><button class="btn danger" onclick="App.deleteService('${s.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
 };
 
 App.byId("servicePhoto")?.addEventListener("change",e=>{
@@ -899,8 +899,8 @@ App.renderInventory = function(){
   App.byId("invValue").textContent=App.money(App.db.products.reduce((s,p)=>s+p.stock*p.cost,0));
   App.byId("invMoves").textContent=App.db.stockMoves.length;
   const q=App.filters.products||"";const filtered=App.db.products.filter(p=>!p.archived&&(!q||p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)));
-  App.byId("productList").innerHTML=filtered.map(p=>`<article class="card product-card">${p.photo?`<img class="catalog-card-photo" src="${p.photo}" alt="${p.name}">`:""}<h3>${p.name}</h3><div class="muted">${p.category}</div><div class="big">${p.stock} u.</div><div class="muted">Mín. ${p.min} · Precio ${App.money(p.price)}</div><div class="actions"><button class="btn secondary" onclick="App.stockMove('${p.id}','Entrada')">+ Entrada</button><button class="btn secondary" onclick="App.stockMove('${p.id}','Salida')">- Salida</button></div><div class="manage-actions"><button class="btn edit" onclick="App.editProduct('${p.id}')">Editar</button><button class="btn danger" onclick="App.deleteProduct('${p.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
-  App.byId("stockMoveList").innerHTML=App.db.stockMoves.slice().reverse().map(m=>`<div class="row"><div><strong>${App.db.products.find(p=>p.id===m.productId)?.name||"Producto"}</strong><small>${m.date} · ${m.type}${m.reason?` · ${m.reason}`:""}</small></div><strong>${m.qty}</strong></div>`).join("")||'<div class="muted">Sin movimientos.</div>';
+  App.byId("productList").innerHTML=filtered.map(p=>`<article class="card product-card">${p.photo?`<img class="catalog-card-photo" src="${p.photo}" alt="${p.name}">`:""}<h3>${p.name}</h3><div class="muted">${p.category}</div><div class="big">${p.stock} u.</div><div class="muted">Mín. ${p.min} · Precio ${App.money(p.price)}</div><div class="actions"><button class="btn secondary" onclick="App.stockMove('${p.id}','Entrada')" data-ui-label>+ Entrada</button><button class="btn secondary" onclick="App.stockMove('${p.id}','Salida')" data-ui-label>- Salida</button></div><div class="manage-actions"><button class="btn edit" onclick="App.editProduct('${p.id}')" data-ui-label>Editar</button><button class="btn danger" onclick="App.deleteProduct('${p.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
+  App.byId("stockMoveList").innerHTML=App.db.stockMoves.slice().reverse().map(m=>`<div class="row"><div><strong>${App.db.products.find(p=>p.id===m.productId)?.name||"Producto"}</strong><small>${m.date} · ${m.type}${m.reason?` · ${m.reason}`:""}</small></div><strong>${m.qty}</strong></div>`).join("")||'<div class="muted" data-ui-label>Sin movimientos.</div>';
 };
 
 App.byId("productPhoto")?.addEventListener("change",e=>{
@@ -919,7 +919,7 @@ App.saveCash = function(){
   App.hide("cashForm");App.byId("cashConcept").value="";App.byId("cashAmount").value="";App.persist();
 };
 App.renderCash = function(){
-  App.byId("cashList").innerHTML=App.db.cash.slice().reverse().map(c=>`<div class="row"><div><strong>${c.concept}</strong><small>${c.date} · ${c.method} · ${c.currency||"$"}</small></div><strong>${c.type==="Ingreso"?"+":"-"}${c.currency||"$"}${Number(c.amount).toFixed(2)}</strong></div>`).join("")||'<div class="muted">Sin movimientos.</div>';
+  App.byId("cashList").innerHTML=App.db.cash.slice().reverse().map(c=>`<div class="row"><div><strong>${c.concept}</strong><small>${c.date} · ${c.method} · ${c.currency||"$"}</small></div><strong>${c.type==="Ingreso"?"+":"-"}${c.currency||"$"}${Number(c.amount).toFixed(2)}</strong></div>`).join("")||'<div class="muted" data-ui-label>Sin movimientos.</div>';
 };
 
 ;
@@ -941,7 +941,7 @@ App.editUser = function(id){
 };
 App.deleteUser = function(id){App.requestDelete("user",id)};
 App.renderUsers = function(){
-  App.byId("userList").innerHTML=App.db.users.map(u=>`<article class="card"><h3>${u.name}</h3><div class="muted">${u.login} · ${u.role}</div><div class="permission-box">${(App.rolePermissions[u.role]||[]).join(" · ")}</div><div class="manage-actions"><button class="btn edit" onclick="App.editUser('${u.id}')">Editar</button><button class="btn danger" onclick="App.deleteUser('${u.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
+  App.byId("userList").innerHTML=App.db.users.map(u=>`<article class="card"><h3>${u.name}</h3><div class="muted">${u.login} · ${u.role}</div><div class="permission-box">${(App.rolePermissions[u.role]||[]).join(" · ")}</div><div class="manage-actions"><button class="btn edit" onclick="App.editUser('${u.id}')" data-ui-label>Editar</button><button class="btn danger" onclick="App.deleteUser('${u.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
 };
 
 ;
@@ -949,7 +949,7 @@ App.renderUsers = function(){
 /* ---- js/receipts.js ---- */
 App.renderReceipts = function(){
   const f=App.val("receiptFrom")||"0000-01-01",t=App.val("receiptTo")||"9999-12-31";
-  App.byId("receiptList").innerHTML=App.db.sales.filter(s=>s.date>=f&&s.date<=t).slice().reverse().map(s=>`<div class="receipt"><div class="panel-head"><div><strong>Recibo #${s.number}</strong><div class="muted">${s.date} ${s.time}${s.paymentMethod?` · ${s.paymentMethod}`:""}</div></div><span class="currency-chip">${s.currency}</span></div><div class="row"><strong>Cliente</strong><strong>${s.clientName}</strong></div><div class="row"><strong>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}</strong><strong>${s.barberName}</strong></div><div class="receipt-items">${s.items.map(i=>`<div class="row"><div><strong>${i.name}</strong><small>${i.qty} × ${s.currency}${i.unit.toFixed(2)}</small></div><strong>${s.currency}${i.total.toFixed(2)}</strong></div>`).join("")}</div><div class="row"><strong>Total</strong><strong>${s.currency}${s.total.toFixed(2)}</strong><div class="manage-actions"><button class="btn secondary" onclick="App.printReceipt('${s.id}')">Imprimir</button><button class="btn danger" onclick="App.requestDelete('sale','${s.id}')">${App.deleteButtonLabel()}</button></div></div>`).join("")||'<div class="muted">Sin recibos.</div>';
+  App.byId("receiptList").innerHTML=App.db.sales.filter(s=>s.date>=f&&s.date<=t).slice().reverse().map(s=>`<div class="receipt"><div class="panel-head"><div><strong>Recibo #${s.number}</strong><div class="muted">${s.date} ${s.time}${s.paymentMethod?` · ${s.paymentMethod}`:""}</div></div><span class="currency-chip">${s.currency}</span></div><div class="row"><strong data-ui-label>Cliente</strong><strong>${s.clientName}</strong></div><div class="row"><strong>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}</strong><strong>${s.barberName}</strong></div><div class="receipt-items">${s.items.map(i=>`<div class="row"><div><strong>${i.name}</strong><small>${i.qty} × ${s.currency}${i.unit.toFixed(2)}</small></div><strong>${s.currency}${i.total.toFixed(2)}</strong></div>`).join("")}</div><div class="row"><strong data-ui-label>Total</strong><strong>${s.currency}${s.total.toFixed(2)}</strong><div class="manage-actions"><button class="btn secondary" onclick="App.printReceipt('${s.id}')" data-ui-label>Imprimir</button><button class="btn danger" onclick="App.requestDelete('sale','${s.id}')">${App.deleteButtonLabel()}</button></div></div>`).join("")||'<div class="muted" data-ui-label>Sin recibos.</div>';
 };
 
 ;
@@ -1140,11 +1140,11 @@ App.applyClientCustomization=function(){
   const promoCard=promoBox?.closest(".client-card");
   if(promoCard)promoCard.hidden=!canPromos;
   if(promoBox&&canPromos){
-    promoBox.innerHTML=(c.promotions||[]).map(p=>`<article class="promo-client-card"><span>OFERTA</span><h3>${p.title}</h3><strong>${p.text}</strong></article>`).join("")||'<div class="muted">No hay promociones activas.</div>';
+    promoBox.innerHTML=(c.promotions||[]).map(p=>`<article class="promo-client-card"><span data-ui-label>OFERTA</span><h3>${p.title}</h3><strong>${p.text}</strong></article>`).join("")||'<div class="muted" data-ui-label>No hay promociones activas.</div>';
   }
 
   const links=[["WhatsApp",c.whatsapp],["Instagram",c.instagram],["TikTok",c.tiktok],["Facebook",c.facebook]].filter(x=>x[1]);
-  App.byId("clientSocialLinks").innerHTML=links.map(([n,u])=>`<a class="social-link" href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")||'<div class="muted">Redes sociales no configuradas.</div>';
+  App.byId("clientSocialLinks").innerHTML=links.map(([n,u])=>`<a class="social-link" href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")||'<div class="muted" data-ui-label>Redes sociales no configuradas.</div>';
 };
 
 App.previewClientCustomization=function(){
@@ -1216,12 +1216,12 @@ App.renderClientRequestAdmin=function(){
   App.byId("metricCancellations").textContent=App.db.clientRequests.filter(x=>x.type==="cancel").length;
   App.byId("metricShopOrders").textContent=App.db.shopOrders.length;
   const reqHtml=pending.map(r=>`
-    <div class="row"><div><strong>${r.type==="cancel"?"Cancelar cita":"Reprogramar cita"} · ${r.clientName}</strong><small>${r.oldDate} ${r.oldTime}${r.type==="reschedule"?` → ${r.newDate} ${r.newTime}`:""}</small></div><div class="request-actions"><button class="btn primary" onclick="App.approveClientRequest('${r.id}')">Aprobar</button><button class="btn danger" onclick="App.rejectClientRequest('${r.id}')">Rechazar</button></div></div>`).join("");
+    <div class="row"><div><strong>${r.type==="cancel"?"Cancelar cita":"Reprogramar cita"} · ${r.clientName}</strong><small>${r.oldDate} ${r.oldTime}${r.type==="reschedule"?` → ${r.newDate} ${r.newTime}`:""}</small></div><div class="request-actions"><button class="btn primary" onclick="App.approveClientRequest('${r.id}')" data-ui-label>Aprobar</button><button class="btn danger" onclick="App.rejectClientRequest('${r.id}')" data-ui-label>Rechazar</button></div></div>`).join("");
   const shopHtml=shopPending.map(o=>`
-    <div class="row shop-order-card"><div><strong>Compra · ${o.phone}</strong><small>${o.items.map(i=>`${i.qty}× ${i.name}`).join(", ")} · ${o.currency}${o.total.toFixed(2)} · ${o.status}${o.note?` · ${o.note}`:""}</small></div><div class="request-actions">${o.status==="Pendiente"?`<button class="btn primary" onclick="App.approveShopOrder('${o.id}')">Reservar</button><button class="btn danger" onclick="App.rejectShopOrder('${o.id}')">Rechazar</button>`:`<button class="btn danger" onclick="App.cancelShopOrder('${o.id}')">Cancelar reserva</button>`}</div></div>`).join("");
-  App.byId("clientRequestAdminList").innerHTML=reqHtml+shopHtml||'<div class="muted">No hay solicitudes pendientes.</div>';
+    <div class="row shop-order-card"><div><strong>Compra · ${o.phone}</strong><small>${o.items.map(i=>`${i.qty}× ${i.name}`).join(", ")} · ${o.currency}${o.total.toFixed(2)} · ${o.status}${o.note?` · ${o.note}`:""}</small></div><div class="request-actions">${o.status==="Pendiente"?`<button class="btn primary" onclick="App.approveShopOrder('${o.id}')" data-ui-label>Reservar</button><button class="btn danger" onclick="App.rejectShopOrder('${o.id}')" data-ui-label>Rechazar</button>`:`<button class="btn danger" onclick="App.cancelShopOrder('${o.id}')" data-ui-label>Cancelar reserva</button>`}</div></div>`).join("");
+  App.byId("clientRequestAdminList").innerHTML=reqHtml+shopHtml||'<div class="muted" data-ui-label>No hay solicitudes pendientes.</div>';
   const activity=[...(App.db.clientActivity||[])].slice().reverse().slice(0,100);
-  App.byId("clientActivityAdminList").innerHTML=activity.map(x=>`<div class="row"><div><strong>${x.type}</strong><small>${x.detail}</small></div><span class="audit-chip">${new Date(x.at).toLocaleString()}</span></div>`).join("")||'<div class="muted">Sin actividad.</div>';
+  App.byId("clientActivityAdminList").innerHTML=activity.map(x=>`<div class="row"><div><strong>${x.type}</strong><small>${x.detail}</small></div><span class="audit-chip">${new Date(x.at).toLocaleString()}</span></div>`).join("")||'<div class="muted" data-ui-label>Sin actividad.</div>';
 };
 
 ;
@@ -1420,11 +1420,11 @@ App.renderCashShopOrders=function(){
         <small>${o.items.map(i=>`${i.qty}× ${i.name}`).join(", ")} · ${o.status}${o.paymentMethod?` · ${o.paymentMethod}`:""}</small>
       </div>
       <div class="request-actions">
-        ${o.status==="Reservado"&&App.canCheckoutOrder()?`<button class="btn primary" onclick="App.checkoutAndDeliverOrder('${o.id}')">Cobrar y entregar</button>`:""}
-        ${o.status==="Reservado"?`<button class="btn danger" onclick="App.cancelShopOrder('${o.id}')">Cancelar pedido</button>`:""}
-        ${o.status==="Pagado/Entregado"&&App.isAdmin()?`<button class="btn secondary" onclick="App.returnShopOrder('${o.id}')">Devolución</button>`:""}
+        ${o.status==="Reservado"&&App.canCheckoutOrder()?`<button class="btn primary" onclick="App.checkoutAndDeliverOrder('${o.id}')" data-ui-label>Cobrar y entregar</button>`:""}
+        ${o.status==="Reservado"?`<button class="btn danger" onclick="App.cancelShopOrder('${o.id}')" data-ui-label>Cancelar pedido</button>`:""}
+        ${o.status==="Pagado/Entregado"&&App.isAdmin()?`<button class="btn secondary" onclick="App.returnShopOrder('${o.id}')" data-ui-label>Devolución</button>`:""}
       </div>
-    </div>`).join("")||'<div class="muted">No hay pedidos reservados o cobrados.</div>';
+    </div>`).join("")||'<div class="muted" data-ui-label>No hay pedidos reservados o cobrados.</div>';
 };
 
 ;
@@ -1455,7 +1455,7 @@ App.selectClientBarber=id=>{App.clientSelection.barberId=id;App.clientSelection.
 App.selectClientTime=t=>{App.clientSelection.time=t;App.renderClientSlots()};
 App.renderClientApp=function(){
   App.byId("clientServicesHome").innerHTML=App.db.services.map(s=>`<article class="client-service">${s.photo?`<img class="client-catalog-photo" src="${s.photo}" alt="${s.name}">`:""}<h3>${s.name}</h3><div class="muted">${s.duration} min</div><div class="big">${App.money(s.price)}</div></article>`).join("");
-  const photos=App.db.business.clientApp.barberPhotos||{};App.byId("clientBarbersHome").innerHTML=App.db.barbers.map(b=>{const photo=b.photo||photos[b.id]||"";return `<article class="client-barber">${photo?`<img src="${photo}" class="client-catalog-photo professional" alt="${b.name}">`:""}<h3>${b.name}</h3><div class="muted">Disponible por horario</div></article>`}).join("");
+  const photos=App.db.business.clientApp.barberPhotos||{};App.byId("clientBarbersHome").innerHTML=App.db.barbers.map(b=>{const photo=b.photo||photos[b.id]||"";return `<article class="client-barber">${photo?`<img src="${photo}" class="client-catalog-photo professional" alt="${b.name}">`:""}<h3>${b.name}</h3><div class="muted" data-ui-label>Disponible por horario</div></article>`}).join("");
   if(!App.val("clientBookDate"))App.byId("clientBookDate").value=App.today();App.renderClientBooking();App.renderClientShop();App.applyClientCustomization();
 };
 App.renderClientBooking=function(){
@@ -1470,12 +1470,12 @@ App.renderClientBooking=function(){
 
   App.byId("clientBarberPicker").innerHTML=`
     <article class="client-barber choice-card ${App.clientSelection.barberId===""?"selected":""}" onclick="App.selectClientBarber('')">
-      <h3>Cualquiera disponible</h3><div class="muted">Asignaremos ${(App.businessVocabulary?.().staffOne||"profesional")==="profesional"?"un profesional disponible":`un ${App.businessVocabulary?.().staffOne||"profesional"} disponible`}.</div>
+      <h3 data-ui-label>Cualquiera disponible</h3><div class="muted">Asignaremos ${(App.businessVocabulary?.().staffOne||"profesional")==="profesional"?"un profesional disponible":`un ${App.businessVocabulary?.().staffOne||"profesional"} disponible`}.</div>
       <button class="btn ${App.clientSelection.barberId===""?"selected-btn":"secondary"}" type="button">${App.clientSelection.barberId===""?"Elegido":"Elegir"}</button>
     </article>`+
     App.db.barbers.map(b=>{const photo=b.photo||App.db.business.clientApp?.barberPhotos?.[b.id]||"";return `
     <article class="client-barber choice-card ${App.clientSelection.barberId===b.id?"selected":""}" onclick="App.selectClientBarber('${b.id}')">
-      ${photo?`<img class="client-catalog-photo professional" src="${photo}" alt="${b.name}">`:""}<h3>${b.name}</h3><div class="muted">Ver horarios disponibles.</div>
+      ${photo?`<img class="client-catalog-photo professional" src="${photo}" alt="${b.name}">`:""}<h3>${b.name}</h3><div class="muted" data-ui-label>Ver horarios disponibles.</div>
       <button class="btn ${App.clientSelection.barberId===b.id?"selected-btn":"secondary"}" type="button">${App.clientSelection.barberId===b.id?"Elegido":"Elegir"}</button>
     </article>`}).join("");
 
@@ -1491,10 +1491,10 @@ App.renderClientBooking=function(){
   App.renderClientBookingSummary();
 };
 App.renderClientSlots=function(){
-  if(!App.clientSelection.serviceId){App.byId("clientSlots").innerHTML='<div class="muted">Primero elige un servicio.</div>';return}
+  if(!App.clientSelection.serviceId){App.byId("clientSlots").innerHTML='<div class="muted" data-ui-label>Primero elige un servicio.</div>';return}
   const s=App.db.services.find(x=>x.id===App.clientSelection.serviceId),date=App.val("clientBookDate")||App.today(),open=App.parseTime(App.db.business.open),close=App.parseTime(App.db.business.close),slots=[];
   for(let n=open;n+Number(s.duration)<=close;n+=30){const t=App.fmtTime(n);const ok=App.clientSelection.barberId?App.slotAvailable(App.clientSelection.barberId,date,t,s.duration):App.availableBarbers(date,t,s.duration).length>0;if(ok)slots.push(t)}
-  App.byId("clientSlots").innerHTML=slots.length?slots.map(t=>`<button class="slot ${App.clientSelection.time===t?"selected":""}" onclick="App.selectClientTime('${t}')">${t}</button>`).join(""):'<div class="muted">No hay horarios disponibles.</div>';
+  App.byId("clientSlots").innerHTML=slots.length?slots.map(t=>`<button class="slot ${App.clientSelection.time===t?"selected":""}" onclick="App.selectClientTime('${t}')">${t}</button>`).join(""):'<div class="muted" data-ui-label>No hay horarios disponibles.</div>';
 };
 App.submitClientReservation=function(){
   if(App.PRODUCTION_MODE)return App.toast("Utiliza la aplicación pública de reservas. No se creó ninguna cita.");
@@ -1504,9 +1504,9 @@ App.submitClientReservation=function(){
   let c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone.replace(/\D/g,""));if(!c){c={id:App.uid(),name,phone,birthday:"",frequency:20,style:App.val("clientBookNote"),points:0,visits:0,lastVisit:""};App.db.clients.push(c)}
   App.db.appointments.push({id:App.uid(),clientId:c.id,barberId,serviceId:s.id,date,time,status:"Confirmada"});App.persist();App.clientSelection={serviceId:"",barberId:"",time:""};App.clientGo("clientAppointments");App.byId("clientLookupPhone").value=phone;App.lookupClientAppointments();
 };
-App.lookupClientAppointments=function(){const phone=App.val("clientLookupPhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);App.byId("clientAppointmentsList").innerHTML=c?App.db.appointments.filter(a=>a.clientId===c.id).map(a=>`<div class="row"><strong>${a.date} ${a.time}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)}</small></div>`).join(""):'<div class="muted">No encontrado.</div>'};
-App.lookupClientProfile=function(){const phone=App.val("clientProfilePhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);App.byId("clientProfileData").innerHTML=c?`<div class="stats"><article><span>Visitas</span><b>${c.visits||0}</b></article><article><span>Puntos</span><b>${c.points||0}</b></article></div>`:'<div class="muted">No encontrado.</div>'};
-App.renderClientShop=function(){App.byId("clientShopList").innerHTML=App.db.products.filter(p=>!p.archived&&p.stock>0&&p.price>0).map(p=>`<article class="shop-card">${p.photo?`<img class="client-catalog-photo product" src="${p.photo}" alt="${p.name}">`:""}<h3>${p.name}</h3><div class="muted">${p.stock} disponibles</div><div class="big">${App.money(p.price)}</div></article>`).join("")||'<div class="muted">No hay productos disponibles.</div>'};
+App.lookupClientAppointments=function(){const phone=App.val("clientLookupPhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);App.byId("clientAppointmentsList").innerHTML=c?App.db.appointments.filter(a=>a.clientId===c.id).map(a=>`<div class="row"><strong>${a.date} ${a.time}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)}</small></div>`).join(""):'<div class="muted" data-ui-label>No encontrado.</div>'};
+App.lookupClientProfile=function(){const phone=App.val("clientProfilePhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);App.byId("clientProfileData").innerHTML=c?`<div class="stats"><article><span data-ui-label>Visitas</span><b>${c.visits||0}</b></article><article><span data-ui-label>Puntos</span><b>${c.points||0}</b></article></div>`:'<div class="muted" data-ui-label>No encontrado.</div>'};
+App.renderClientShop=function(){App.byId("clientShopList").innerHTML=App.db.products.filter(p=>!p.archived&&p.stock>0&&p.price>0).map(p=>`<article class="shop-card">${p.photo?`<img class="client-catalog-photo product" src="${p.photo}" alt="${p.name}">`:""}<h3>${p.name}</h3><div class="muted">${p.stock} disponibles</div><div class="big">${App.money(p.price)}</div></article>`).join("")||'<div class="muted" data-ui-label>No hay productos disponibles.</div>'};
 
 
 App.renderClientBookingSummary=function(){
@@ -1515,11 +1515,11 @@ App.renderClientBookingSummary=function(){
   const b=App.db.barbers.find(x=>x.id===App.clientSelection.barberId);
   const date=App.val("clientBookDate")||"—";
   App.byId("clientBookingSummary").innerHTML=`
-    <div class="summary-line"><span>Servicio</span><strong>${s?.name||"Sin seleccionar"}</strong></div>
+    <div class="summary-line"><span data-ui-label>Servicio</span><strong>${s?.name||"Sin seleccionar"}</strong></div>
     <div class="summary-line"><span>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}</span><strong>${App.clientSelection.barberId===""?"Cualquiera disponible":(b?.name||"Sin seleccionar")}</strong></div>
-    <div class="summary-line"><span>Fecha</span><strong>${date}</strong></div>
-    <div class="summary-line"><span>Hora</span><strong>${App.clientSelection.time||"Sin seleccionar"}</strong></div>
-    <div class="summary-line"><span>Total</span><strong>${s?App.money(s.price):"—"}</strong></div>`;
+    <div class="summary-line"><span data-ui-label>Fecha</span><strong>${date}</strong></div>
+    <div class="summary-line"><span data-ui-label>Hora</span><strong>${App.clientSelection.time||"Sin seleccionar"}</strong></div>
+    <div class="summary-line"><span data-ui-label>Total</span><strong>${s?App.money(s.price):"—"}</strong></div>`;
 };
 App.addShopItem=function(id){
   const p=App.db.products.find(x=>x.id===id);if(!p)return;
@@ -1532,7 +1532,7 @@ App.renderClientShop=function(){
   App.byId("clientShopList").innerHTML=App.db.products.filter(p=>!p.archived&&p.stock>0&&p.price>0).map(p=>{
     const item=App.clientCart.find(x=>x.id===p.id);
     return `<article class="shop-card">${p.photo?`<img class="client-catalog-photo product" src="${p.photo}" alt="${p.name}">`:""}<span class="qty-badge">${p.stock} disp.</span><h3>${p.name}</h3><div class="muted">${p.category}</div><div class="big">${App.money(p.price)}</div><button class="btn primary" onclick="App.addShopItem('${p.id}')">${item?`Agregar otro (${item.qty})`:"Agregar"}</button></article>`;
-  }).join("")||'<div class="muted">No hay productos disponibles.</div>';
+  }).join("")||'<div class="muted" data-ui-label>No hay productos disponibles.</div>';
   const count=App.clientCart.reduce((s,x)=>s+x.qty,0),total=App.clientCart.reduce((s,x)=>s+x.qty*x.price,0);
   App.byId("clientCart").classList.toggle("hidden",count===0);
   App.byId("clientCartCount").textContent=`${count} productos`;
@@ -1549,28 +1549,28 @@ App.clientCheckout=function(){
 /* ===== FASE 10.9 OVERRIDES ===== */
 App.lookupClientAppointments=function(){
   const phone=App.val("clientLookupPhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);
-  if(!c){App.byId("clientAppointmentsList").innerHTML='<div class="muted">No encontrado.</div>';return}
+  if(!c){App.byId("clientAppointmentsList").innerHTML='<div class="muted" data-ui-label>No encontrado.</div>';return}
   const data=App.db.appointments.filter(a=>a.clientId===c.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   App.byId("clientAppointmentsList").innerHTML=data.map(a=>`
-    <div class="row"><div><strong>${a.date} ${a.time}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)} · ${a.status}</small></div>${["Pendiente","Confirmada"].includes(a.status)?`<div class="request-actions"><button class="btn secondary" onclick="App.requestAppointmentChange('${a.id}','reschedule')">Reprogramar</button><button class="btn danger" onclick="App.requestAppointmentChange('${a.id}','cancel')">Cancelar</button></div>`:""}</div>`).join("")||'<div class="muted">No tienes citas registradas.</div>';
+    <div class="row"><div><strong>${a.date} ${a.time}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)} · ${a.status}</small></div>${["Pendiente","Confirmada"].includes(a.status)?`<div class="request-actions"><button class="btn secondary" onclick="App.requestAppointmentChange('${a.id}','reschedule')" data-ui-label>Reprogramar</button><button class="btn danger" onclick="App.requestAppointmentChange('${a.id}','cancel')" data-ui-label>Cancelar</button></div>`:""}</div>`).join("")||'<div class="muted" data-ui-label>No tienes citas registradas.</div>';
 };
 
 App.lookupClientProfile=function(){
   const phone=App.val("clientProfilePhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);
-  if(!c){App.byId("clientProfileData").innerHTML='<div class="muted">No encontrado.</div>';App.byId("clientPersonalPromos").innerHTML="";return}
+  if(!c){App.byId("clientProfileData").innerHTML='<div class="muted" data-ui-label>No encontrado.</div>';App.byId("clientPersonalPromos").innerHTML="";return}
   const progress=Math.min(100,(Number(c.points||0)/100)*100);
-  App.byId("clientProfileData").innerHTML=`<div class="loyalty-card"><span>PROGRAMA DE FIDELIDAD</span><h2 style="color:#fff;margin:8px 0">${c.name}</h2><div><strong>${c.points||0} puntos</strong> · ${c.visits||0} visitas</div><div class="loyalty-progress"><span style="width:${progress}%"></span></div><small>${progress>=100?"Cliente VIP":"Avanza hacia nivel VIP"}</small></div>`;
+  App.byId("clientProfileData").innerHTML=`<div class="loyalty-card"><span data-ui-label>PROGRAMA DE FIDELIDAD</span><h2 style="color:#fff;margin:8px 0">${c.name}</h2><div><strong>${c.points||0} puntos</strong> · ${c.visits||0} visitas</div><div class="loyalty-progress"><span style="width:${progress}%"></span></div><small>${progress>=100?"Cliente VIP":"Avanza hacia nivel VIP"}</small></div>`;
   const promos=[];if((c.visits||0)>=5)promos.push({title:"Cliente frecuente",text:"Pregunta por tu beneficio especial"});if((c.points||0)>=100)promos.push({title:"Beneficio VIP",text:"Tienes beneficios exclusivos disponibles"});
-  App.byId("clientPersonalPromos").innerHTML=`<h3>Promociones para ti</h3>${promos.map(p=>`<div class="personal-promo"><h3>${p.title}</h3><div>${p.text}</div></div>`).join("")||'<div class="muted">Sigue acumulando visitas y puntos para desbloquear beneficios.</div>'}`;
+  App.byId("clientPersonalPromos").innerHTML=`<h3 data-ui-label>Promociones para ti</h3>${promos.map(p=>`<div class="personal-promo"><h3>${p.title}</h3><div>${p.text}</div></div>`).join("")||'<div class="muted" data-ui-label>Sigue acumulando visitas y puntos para desbloquear beneficios.</div>'}`;
 };
 
 App.lookupClientHistory=function(){
   const phone=App.val("clientHistoryPhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);
-  if(!c){App.byId("clientHistorySummary").innerHTML="";App.byId("clientHistoryList").innerHTML='<div class="muted">No encontrado.</div>';return}
+  if(!c){App.byId("clientHistorySummary").innerHTML="";App.byId("clientHistoryList").innerHTML='<div class="muted" data-ui-label>No encontrado.</div>';return}
   const visits=App.db.appointments.filter(a=>a.clientId===c.id&&a.status==="Finalizada").sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   const spent=App.db.sales.filter(s=>(s.clientId&&s.clientId===c.id)||(!s.clientId&&s.clientName===c.name)).reduce((sum,s)=>sum+Number(s.total||0),0);
-  App.byId("clientHistorySummary").innerHTML=`<article><span>Visitas</span><b>${visits.length}</b></article><article><span>Puntos</span><b>${c.points||0}</b></article><article><span>Gastado</span><b>${App.money(spent)}</b></article><article><span>Última visita</span><b style="font-size:14px">${c.lastVisit||"—"}</b></article>`;
-  App.byId("clientHistoryList").innerHTML=`<div class="client-timeline">${visits.map(a=>`<div class="timeline-item"><strong>${a.date} · ${App.serviceName(a.serviceId)}</strong><div class="muted">${App.barberName(a.barberId)} · ${a.time}</div></div>`).join("")||'<div class="muted">Aún no tienes visitas finalizadas.</div>'}</div>`;
+  App.byId("clientHistorySummary").innerHTML=`<article><span data-ui-label>Visitas</span><b>${visits.length}</b></article><article><span data-ui-label>Puntos</span><b>${c.points||0}</b></article><article><span data-ui-label>Gastado</span><b>${App.money(spent)}</b></article><article><span data-ui-label>Última visita</span><b style="font-size:14px">${c.lastVisit||"—"}</b></article>`;
+  App.byId("clientHistoryList").innerHTML=`<div class="client-timeline">${visits.map(a=>`<div class="timeline-item"><strong>${a.date} · ${App.serviceName(a.serviceId)}</strong><div class="muted">${App.barberName(a.barberId)} · ${a.time}</div></div>`).join("")||'<div class="muted" data-ui-label>Aún no tienes visitas finalizadas.</div>'}</div>`;
 };
 
 const App_submitClientReservation_109=App.submitClientReservation;
@@ -1654,10 +1654,10 @@ App.renderHome=function(){
   App.byId("statFinished").textContent=a.filter(x=>x.status==="Finalizada").length;
   App.byId("statSales").textContent=App.money(App.db.cash.filter(x=>x.date===App.today()&&x.type==="Ingreso").reduce((s,x)=>s+Number(x.amount),0));
   App.byId("statLowStock").textContent=App.db.products.filter(p=>p.stock<=p.min).length;
-  App.byId("homeAppointments").innerHTML=a.map(x=>{const b=App.db.barbers.find(z=>z.id===x.barberId),photo=b?.photo||App.db.business.clientApp?.barberPhotos?.[x.barberId]||"";return `<div class="row home-appt-row">${photo?`<img class="mini-avatar" src="${photo}" alt="${b?.name||"Profesional"}">`:""}<div><strong>${x.time} · ${App.clientName(x.clientId)}</strong><small>${App.serviceName(x.serviceId)} · ${App.barberName(x.barberId)}</small></div></div>`}).join("")||'<div class="muted">Sin citas hoy.</div>';
+  App.byId("homeAppointments").innerHTML=a.map(x=>{const b=App.db.barbers.find(z=>z.id===x.barberId),photo=b?.photo||App.db.business.clientApp?.barberPhotos?.[x.barberId]||"";return `<div class="row home-appt-row">${photo?`<img class="mini-avatar" src="${photo}" alt="${b?.name||"Profesional"}">`:""}<div><strong>${x.time} · ${App.clientName(x.clientId)}</strong><small>${App.serviceName(x.serviceId)} · ${App.barberName(x.barberId)}</small></div></div>`}).join("")||'<div class="muted" data-ui-label>Sin citas hoy.</div>';
   const team=App.db.barbers.slice(0,6).map(b=>{const photo=b.photo||App.db.business.clientApp?.barberPhotos?.[b.id]||"";return `<div class="home-team-person">${photo?`<img class="mini-avatar" src="${photo}" alt="${b.name}">`:""}<small>${b.name}</small></div>`}).join("");
   const hasInventory=window.SaaS?.featureAllowed?.("inventario")??true;
-  App.byId("homeSummary").innerHTML=`<div class="row"><strong>Clientes</strong><strong>${App.db.clients.length}</strong></div><div class="row"><strong>${App.businessVocabulary?.().staff||"Profesionales"}</strong><strong>${App.db.barbers.length}</strong></div>${team?`<div class="home-team-strip">${team}</div>`:""}${hasInventory?`<div class="row"><strong>Productos</strong><strong>${App.db.products.length}</strong></div>`:""}`;
+  App.byId("homeSummary").innerHTML=`<div class="row"><strong data-ui-label>Clientes</strong><strong>${App.db.clients.length}</strong></div><div class="row"><strong>${App.businessVocabulary?.().staff||"Profesionales"}</strong><strong>${App.db.barbers.length}</strong></div>${team?`<div class="home-team-strip">${team}</div>`:""}${hasInventory?`<div class="row"><strong data-ui-label>Productos</strong><strong>${App.db.products.length}</strong></div>`:""}`;
 };
 
 
@@ -1668,7 +1668,7 @@ App.renderHome=function(){
   const b=window.SaaS?.currentBusiness?.();
   const hero=document.querySelector("#inicio .owner-hero h1, #inicio .hero h1, #inicio h1");
   if(hero && b){
-    hero.innerHTML=`${b.name}<br><span>Bajo control.</span>`;
+    hero.innerHTML=`${b.name}<br><span data-ui-label>Bajo control.</span>`;
   }
   const subtitle=document.querySelector("#inicio .owner-hero p, #inicio .hero p");
   if(subtitle && b){
@@ -1717,7 +1717,7 @@ App.renderOwnerDashboard=function(){
   App.byId("ownerLowStock").textContent=App.db.products.filter(p=>Number(p.stock)<=Number(p.min)).length;
 
   App.byId("ownerUpcomingAppointments").innerHTML=todayAppts.slice(0,6).map(a=>`
-    <div class="row"><div><strong>${a.time} · ${App.clientName(a.clientId)}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)}</small></div><span class="client-badge">${a.status}</span></div>`).join("")||'<div class="muted">Sin citas para hoy.</div>';
+    <div class="row"><div><strong>${a.time} · ${App.clientName(a.clientId)}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)}</small></div><span class="client-badge">${a.status}</span></div>`).join("")||'<div class="muted" data-ui-label>Sin citas para hoy.</div>';
 
   const perf=App.db.barbers.map(b=>{
     const sales=App.db.sales.filter(s=>s.date.startsWith(month)&&s.barberName===b.name).reduce((sum,s)=>sum+Number(s.total||0),0);
@@ -1725,17 +1725,17 @@ App.renderOwnerDashboard=function(){
   }).sort((a,b)=>b.sales-a.sales);
   const max=Math.max(1,...perf.map(x=>x.sales));
   App.byId("ownerBarberPerformance").innerHTML=perf.map(x=>`
-    <div class="row"><div style="width:100%"><strong>${x.b.name}</strong><small>${App.money(x.sales)} este mes</small><div class="progress"><span style="width:${Math.min(100,x.sales/max*100)}%"></span></div></div></div>`).join("")||'<div class="muted">Sin datos.</div>';
+    <div class="row"><div style="width:100%"><strong>${x.b.name}</strong><small>${App.money(x.sales)} este mes</small><div class="progress"><span style="width:${Math.min(100,x.sales/max*100)}%"></span></div></div></div>`).join("")||'<div class="muted" data-ui-label>Sin datos.</div>';
 
   const svc={};
   App.db.sales.filter(s=>s.date.startsWith(month)).forEach(s=>(s.items||[]).forEach(i=>svc[i.name]=(svc[i.name]||0)+Number(i.qty||1)));
   App.byId("ownerTopServices").innerHTML=Object.entries(svc).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name,count],i)=>`
-    <div class="row"><div><strong>${i+1}. ${name}</strong><small>${count} vendidos</small></div><strong>${count}</strong></div>`).join("")||'<div class="muted">Aún no hay ventas este mes.</div>';
+    <div class="row"><div><strong>${i+1}. ${name}</strong><small>${count} vendidos</small></div><strong>${count}</strong></div>`).join("")||'<div class="muted" data-ui-label>Aún no hay ventas este mes.</div>';
 
   const alerts=[];
   App.db.products.filter(p=>Number(p.stock)<=Number(p.min)).forEach(p=>alerts.push({critical:Number(p.stock)<=0,text:`${p.name}: ${p.stock} unidades`}));
   App.db.appointments.filter(a=>a.date===App.today()&&a.status==="Pendiente").forEach(a=>alerts.push({critical:false,text:`Cita pendiente ${a.time} · ${App.clientName(a.clientId)}`}));
-  App.byId("ownerAlerts").innerHTML=alerts.map(a=>`<div class="row alert-row ${a.critical?"critical":""}"><strong>${a.text}</strong></div>`).join("")||'<div class="muted">Todo bajo control.</div>';
+  App.byId("ownerAlerts").innerHTML=alerts.map(a=>`<div class="row alert-row ${a.critical?"critical":""}"><strong>${a.text}</strong></div>`).join("")||'<div class="muted" data-ui-label>Todo bajo control.</div>';
 };
 
 ;
@@ -1847,20 +1847,20 @@ App.renderEmployees=function(){
     return `<article class="card employee-card">
       <img src="${e.photo||""}" alt="${e.name}">
       <div class="inside">
-        <span class="staff-badge">${e.role}</span>
+        <span class="staff-badge" data-ui-label>${e.role}</span>
         <h3>${e.name}</h3>
         <div class="muted">${e.phone||"Sin teléfono"}</div>
         <div class="big">${App.money(p.totalSales)}</div>
         <div class="goal-bar"><span style="width:${pct}%"></span></div>
-        <div class="muted">${pct.toFixed(0)}% de meta · Comisión ${App.money(p.commission)}</div>
-        <div class="manage-actions"><button class="btn edit" onclick="App.editEmployee('${e.id}')">Editar</button><button class="btn danger" onclick="App.deleteEmployee('${e.id}')">Eliminar</button></div>
+        <div class="muted" data-ui-label>${pct.toFixed(0)}% de meta · Comisión ${App.money(p.commission)}</div>
+        <div class="manage-actions"><button class="btn edit" onclick="App.editEmployee('${e.id}')" data-ui-label>Editar</button><button class="btn danger" onclick="App.deleteEmployee('${e.id}')" data-ui-label>Eliminar</button></div>
       </div>
     </article>`;
-  }).join("")||'<div class="muted">Sin empleados.</div>';
+  }).join("")||'<div class="muted" data-ui-label>Sin empleados.</div>';
 };
 
 App.fillStaffSelects=function(){
-  const opts=App.db.employees.filter(e=>e.active!==false).map(e=>`<option value="${e.id}">${e.name} · ${e.role}</option>`).join("");
+  const opts=App.db.employees.filter(e=>e.active!==false).map(e=>`<option value="${e.id}" data-ui-role-option>${e.name} · ${e.role}</option>`).join("");
   ["attendanceEmployee","scheduleEmployee","historyEmployee"].forEach(id=>{const el=App.byId(id);if(el)el.innerHTML=opts});
 };
 
@@ -1905,19 +1905,19 @@ App.renderAttendance=function(){
   App.byId("attendanceHours").textContent=arr.reduce((s,a)=>s+App.workedHours(a),0).toFixed(1);
   App.byId("attendanceTodayList").innerHTML=arr.map(a=>{
     const e=App.db.employees.find(x=>x.id===a.employeeId);
-    return `<div class="row"><div><strong>${e?.name||"Empleado"}</strong><small>Entrada ${a.in} · Salida ${a.out||"Trabajando"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":a.out?"attendance-good":"attendance-open"}">${a.late?"Retardo":a.out?"Completo":"Activo"}</span></div>`;
-  }).join("")||'<div class="muted">Sin marcaciones hoy.</div>';
+    return `<div class="row"><div><strong>${e?.name||"Empleado"}</strong><small data-ui-label>Entrada ${a.in} · Salida ${a.out||"Trabajando"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":a.out?"attendance-good":"attendance-open"}">${a.late?"Retardo":a.out?"Completo":"Activo"}</span></div>`;
+  }).join("")||'<div class="muted" data-ui-label>Sin marcaciones hoy.</div>';
 };
 
 App.renderScheduleEditor=function(){
   const box=App.byId("scheduleEditor");if(!box)return;
   App.fillStaffSelects();
   const e=App.db.employees.find(x=>x.id===App.val("scheduleEmployee"))||App.db.employees[0];
-  if(!e){box.innerHTML='<div class="muted">Sin empleados.</div>';return}
+  if(!e){box.innerHTML='<div class="muted" data-ui-label>Sin empleados.</div>';return}
   e.schedule=e.schedule||App.defaultSchedule();
   box.innerHTML=`<h3>${e.name}</h3>${e.schedule.map((d,i)=>`
     <div class="schedule-row">
-      <strong>${d.name}</strong>
+      <strong data-ui-label>${d.name}</strong>
       <label>Entrada<input type="time" value="${d.start}" onchange="App.updateSchedule('${e.id}',${i},'start',this.value)"></label>
       <label>Salida<input type="time" value="${d.end}" onchange="App.updateSchedule('${e.id}',${i},'end',this.value)"></label>
       <label><input type="checkbox" style="width:auto" ${d.active?"checked":""} onchange="App.updateSchedule('${e.id}',${i},'active',this.checked)"> Trabaja</label>
@@ -1933,9 +1933,9 @@ App.renderStaffPerformance=function(){
   if(!App.byId("staffRanking"))return;
   const from=App.val("staffReportFrom")||App.today().slice(0,8)+"01",to=App.val("staffReportTo")||App.today();
   const data=App.db.employees.filter(e=>e.active!==false).map(e=>({e,p:App.staffPeriodPerformance(e.id,from,to)})).sort((a,b)=>b.p.totalSales-a.p.totalSales);
-  App.byId("staffRanking").innerHTML=data.map((x,i)=>`<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="rank-number">${i+1}</span><div><strong>${x.e.name}</strong><small>${x.p.services} servicios · ${x.p.products} productos</small></div></div><strong>${App.money(x.p.totalSales)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
-  App.byId("staffCommissions").innerHTML=data.map(x=>`<div class="row"><div><strong>${x.e.name}</strong><small>Servicios ${App.money(x.p.serviceSales)} · Productos ${App.money(x.p.productSales)}</small></div><strong>${App.money(x.p.commission)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
-  App.byId("staffPerformanceCards").innerHTML=data.map(x=>{const goal=Number(x.e.monthlyGoal||0),pct=goal?Math.min(100,x.p.totalSales/goal*100):0;return `<article class="card employee-card"><img src="${x.e.photo||""}"><div class="inside"><h3>${x.e.name}</h3><div class="big">${App.money(x.p.totalSales)}</div><div class="goal-bar"><span style="width:${pct}%"></span></div><div class="muted">${pct.toFixed(0)}% de meta · Comisión ${App.money(x.p.commission)}</div></div></article>`}).join("");
+  App.byId("staffRanking").innerHTML=data.map((x,i)=>`<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="rank-number">${i+1}</span><div><strong>${x.e.name}</strong><small data-ui-label>${x.p.services} servicios · ${x.p.products} productos</small></div></div><strong>${App.money(x.p.totalSales)}</strong></div>`).join("")||'<div class="muted" data-ui-label>Sin datos.</div>';
+  App.byId("staffCommissions").innerHTML=data.map(x=>`<div class="row"><div><strong>${x.e.name}</strong><small data-ui-label>Servicios ${App.money(x.p.serviceSales)} · Productos ${App.money(x.p.productSales)}</small></div><strong>${App.money(x.p.commission)}</strong></div>`).join("")||'<div class="muted" data-ui-label>Sin datos.</div>';
+  App.byId("staffPerformanceCards").innerHTML=data.map(x=>{const goal=Number(x.e.monthlyGoal||0),pct=goal?Math.min(100,x.p.totalSales/goal*100):0;return `<article class="card employee-card"><img src="${x.e.photo||""}"><div class="inside"><h3>${x.e.name}</h3><div class="big">${App.money(x.p.totalSales)}</div><div class="goal-bar"><span style="width:${pct}%"></span></div><div class="muted" data-ui-label>${pct.toFixed(0)}% de meta · Comisión ${App.money(x.p.commission)}</div></div></article>`}).join("");
 };
 
 App.renderEmployeeHistory=function(){
@@ -1945,18 +1945,18 @@ App.renderEmployeeHistory=function(){
   if(!e)return;
   const from=App.val("historyFrom")||App.today().slice(0,8)+"01",to=App.val("historyTo")||App.today();
   const att=App.db.attendance.filter(a=>a.employeeId===e.id&&a.date>=from&&a.date<=to);
-  App.byId("employeeAttendanceHistory").innerHTML=att.map(a=>`<div class="row"><div><strong>${a.date}</strong><small>${a.in} - ${a.out||"Abierto"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":"attendance-good"}">${a.late?"Retardo":"Puntual"}</span></div>`).join("")||'<div class="muted">Sin asistencia.</div>';
+  App.byId("employeeAttendanceHistory").innerHTML=att.map(a=>`<div class="row"><div><strong>${a.date}</strong><small>${a.in} - ${a.out||"Abierto"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":"attendance-good"}">${a.late?"Retardo":"Puntual"}</span></div>`).join("")||'<div class="muted" data-ui-label>Sin asistencia.</div>';
 
   const p=App.staffPeriodPerformance(e.id,from,to);
-  App.byId("employeeSalesHistory").innerHTML=`<div class="row"><strong>Servicios</strong><strong>${App.money(p.serviceSales)}</strong></div><div class="row"><strong>Productos</strong><strong>${App.money(p.productSales)}</strong></div><div class="row"><strong>Servicios realizados</strong><strong>${p.services}</strong></div><div class="row"><strong>Productos vendidos</strong><strong>${p.products}</strong></div>`;
+  App.byId("employeeSalesHistory").innerHTML=`<div class="row"><strong data-ui-label>Servicios</strong><strong>${App.money(p.serviceSales)}</strong></div><div class="row"><strong data-ui-label>Productos</strong><strong>${App.money(p.productSales)}</strong></div><div class="row"><strong data-ui-label>Servicios realizados</strong><strong>${p.services}</strong></div><div class="row"><strong data-ui-label>Productos vendidos</strong><strong>${p.products}</strong></div>`;
   const hours=att.reduce((s,a)=>s+App.workedHours(a),0);
-  App.byId("employeePaySummary").innerHTML=`<h2>${e.name}</h2><p>${e.role}</p><div class="row"><strong>Periodo</strong><strong>${from} a ${to}</strong></div><div class="row"><strong>Horas trabajadas</strong><strong>${hours.toFixed(1)} h</strong></div><div class="row"><strong>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div><div class="row"><strong>Comisión a pagar</strong><strong>${App.money(p.commission)}</strong></div>`;
+  App.byId("employeePaySummary").innerHTML=`<h2 data-no-translate>${e.name}</h2><p data-ui-label>${e.role}</p><div class="row"><strong data-ui-label>Periodo</strong><strong>${from} a ${to}</strong></div><div class="row"><strong data-ui-label>Horas trabajadas</strong><strong>${hours.toFixed(1)} h</strong></div><div class="row"><strong data-ui-label>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div><div class="row"><strong data-ui-label>Comisión a pagar</strong><strong>${App.money(p.commission)}</strong></div>`;
 };
 
 App.printEmployeePay=function(){
-  const box=App.byId("employeePaySummary");if(!box)return;
+  const box=App.byId("employeePaySummary");if(!box)return;window.SambrixLanguage?.refresh();
   const w=window.open("","_blank","width=600,height=760");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Resumen de pago</title><style>body{font-family:Arial;padding:28px}.row{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:10px 0}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${window.SambrixLanguage?.t("Resumen de pago")||"Resumen de pago"}</title><style>body{font-family:Arial;padding:28px}.row{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:10px 0}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 };
 
@@ -1990,8 +1990,8 @@ App.renderAbsences=function(){
   App.byId("absenceList").innerHTML=list.map(a=>{
     const e=App.db.employees.find(x=>x.id===a.employeeId);
     const cls=a.type==="Ausencia no justificada"?"unjustified":a.type==="Vacaciones"?"vacation":"";
-    return `<div class="row absence-card ${cls}"><div><strong>${e?.name||"Empleado"} · ${a.type}</strong><small>${a.from}${a.to!==a.from?` a ${a.to}`:""}${a.note?` · ${a.note}`:""}</small></div><button class="btn danger" onclick="App.deleteAbsence('${a.id}')">Eliminar</button></div>`;
-  }).join("")||'<div class="muted">Sin ausencias registradas.</div>';
+    return `<div class="row absence-card ${cls}"><div><strong>${e?.name||"Empleado"} · ${a.type}</strong><small>${a.from}${a.to!==a.from?` a ${a.to}`:""}${a.note?` · ${a.note}`:""}</small></div><button class="btn danger" onclick="App.deleteAbsence('${a.id}')" data-ui-label>Eliminar</button></div>`;
+  }).join("")||'<div class="muted" data-ui-label>Sin ausencias registradas.</div>';
 };
 
 App.countAbsenceDays=function(employeeId,from,to){
@@ -2018,26 +2018,26 @@ App.renderPayroll=function(){
   App.byId("payrollCommission").textContent=App.money(p.commission);
   App.byId("payrollAbsences").textContent=abs;
   App.byId("payrollDetail").innerHTML=`
-    <div class="row"><strong>Ventas de servicios</strong><strong>${App.money(p.serviceSales)}</strong></div>
-    <div class="row"><strong>Ventas de productos</strong><strong>${App.money(p.productSales)}</strong></div>
-    <div class="row"><strong>Servicios realizados</strong><strong>${p.services}</strong></div>
-    <div class="row"><strong>Productos vendidos</strong><strong>${p.products}</strong></div>
-    <div class="row"><strong>Retardos</strong><strong>${att.filter(a=>a.late).length}</strong></div>
-    <div class="row"><strong>Días de ausencia</strong><strong>${abs}</strong></div>`;
+    <div class="row"><strong data-ui-label>Ventas de servicios</strong><strong>${App.money(p.serviceSales)}</strong></div>
+    <div class="row"><strong data-ui-label>Ventas de productos</strong><strong>${App.money(p.productSales)}</strong></div>
+    <div class="row"><strong data-ui-label>Servicios realizados</strong><strong>${p.services}</strong></div>
+    <div class="row"><strong data-ui-label>Productos vendidos</strong><strong>${p.products}</strong></div>
+    <div class="row"><strong data-ui-label>Retardos</strong><strong>${att.filter(a=>a.late).length}</strong></div>
+    <div class="row"><strong data-ui-label>Días de ausencia</strong><strong>${abs}</strong></div>`;
   App.byId("payrollReceipt").innerHTML=`
-    <h2>${e.name}</h2><p>${e.role}</p>
-    <div class="row"><strong>Periodo</strong><strong>${from} a ${to}</strong></div>
-    <div class="row"><strong>Horas</strong><strong>${hours.toFixed(1)} h</strong></div>
-    <div class="row"><strong>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div>
-    <div class="row"><strong>Comisión servicios (${e.serviceCommission||0}%)</strong><strong>${App.money(p.serviceSales*(e.serviceCommission||0)/100)}</strong></div>
-    <div class="row"><strong>Comisión productos (${e.productCommission||0}%)</strong><strong>${App.money(p.productSales*(e.productCommission||0)/100)}</strong></div>
-    <div class="row"><strong>Total comisión</strong><strong class="payroll-total">${App.money(p.commission)}</strong></div>`;
+    <h2 data-no-translate>${e.name}</h2><p data-ui-label>${e.role}</p>
+    <div class="row"><strong data-ui-label>Periodo</strong><strong>${from} a ${to}</strong></div>
+    <div class="row"><strong data-ui-label>Horas</strong><strong>${hours.toFixed(1)} h</strong></div>
+    <div class="row"><strong data-ui-label>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div>
+    <div class="row"><strong data-ui-label>Comisión servicios (${e.serviceCommission||0}%)</strong><strong>${App.money(p.serviceSales*(e.serviceCommission||0)/100)}</strong></div>
+    <div class="row"><strong data-ui-label>Comisión productos (${e.productCommission||0}%)</strong><strong>${App.money(p.productSales*(e.productCommission||0)/100)}</strong></div>
+    <div class="row"><strong data-ui-label>Total comisión</strong><strong class="payroll-total">${App.money(p.commission)}</strong></div>`;
 };
 
 App.printPayroll=function(){
-  const box=App.byId("payrollReceipt");if(!box)return;
+  const box=App.byId("payrollReceipt");if(!box)return;window.SambrixLanguage?.refresh();
   const w=window.open("","_blank","width=620,height=800");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Nómina</title><style>body{font-family:Arial;padding:30px}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${window.SambrixLanguage?.t("Nómina")||"Nómina"}</title><style>body{font-family:Arial;padding:30px}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 };
 
@@ -2050,7 +2050,7 @@ App.renderStaffPerformance=function(){
       const p=App.staffPeriodPerformance(e.id,from,to),mg=Number(e.monthlyGoal||0),wg=Number(e.weeklyGoal||mg/4||0);
       const monthlyPct=mg?Math.min(100,p.totalSales/mg*100):0;
       const weeklyPct=wg?Math.min(100,p.totalSales/wg*100):0;
-      return `<article class="card employee-card"><img src="${e.photo||""}"><div class="inside"><h3>${e.name}</h3><div class="big">${App.money(p.totalSales)}</div><div class="goal-split"><div class="goal-mini"><small>Meta semanal</small><strong>${App.money(wg)}</strong><div class="goal-bar"><span style="width:${weeklyPct}%"></span></div></div><div class="goal-mini"><small>Meta mensual</small><strong>${App.money(mg)}</strong><div class="goal-bar"><span style="width:${monthlyPct}%"></span></div></div></div><div class="muted">Comisión ${App.money(p.commission)}</div></div></article>`;
+      return `<article class="card employee-card"><img src="${e.photo||""}"><div class="inside"><h3>${e.name}</h3><div class="big">${App.money(p.totalSales)}</div><div class="goal-split"><div class="goal-mini"><small data-ui-label>Meta semanal</small><strong>${App.money(wg)}</strong><div class="goal-bar"><span style="width:${weeklyPct}%"></span></div></div><div class="goal-mini"><small data-ui-label>Meta mensual</small><strong>${App.money(mg)}</strong><div class="goal-bar"><span style="width:${monthlyPct}%"></span></div></div></div><div class="muted">Comisión ${App.money(p.commission)}</div></div></article>`;
     }).join("");
   }
 };

@@ -115,7 +115,7 @@
   }
   function updateNav(){
     const g=visibleGroups().find(x=>x.id===group);
-    context.textContent=(biz()?.name||"Mi negocio")+" · "+(names[role()]||"");
+    const tr=x=>window.SambrixLanguage?.t(x)||x;const label=(biz()?.name||tr("Mi negocio"))+" · "+tr(names[role()]||"");if(context.textContent!==label)context.textContent=label;
     nav.querySelector("[data-business-home]").hidden=mode==="menu"&&!g;
     nav.querySelector("[data-business-area]").hidden=mode==="menu"||!g;
     nav.querySelector("[data-owner-subscription]").hidden=!permitted("ownerSubscription");
