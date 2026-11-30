@@ -22,7 +22,7 @@ export function printReceipt(p){
 export function receiptActions(p,allowed){
  const actions=el("div","","cloud-actions");
  const feedback=el("p","","muted");feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
- const message=()=>receiptMessage(p)+"\nNo confirma una transferencia bancaria.";
+ const message=()=>window.SambrixLanguage?.language==="es"||!window.SambrixLanguage?receiptMessage(p)+"\nNo confirma una transferencia bancaria.":[tr("SAMBRIX · Comprobante administrativo"),"N.º "+receiptNumber(p.id),p.businessName,tr("Plan")+": "+tr(planName(p)),tr("Pago")+": "+money(p.amountCents),tr("Fecha")+": "+p.paidAt,tr("Período")+": "+tr(p.months+" mes(es)"),tr("Vencimiento")+": "+p.nextDue,tr("No constituye factura fiscal."),tr("No confirma una transferencia bancaria.")].join("\n");
  actions.append(btn("Imprimir / guardar PDF",()=>{if(!allowed())return;try{printReceipt(p);feedback.textContent="Para guardar el PDF, selecciona esa opción en el diálogo de impresión.";}catch{feedback.textContent="No se pudo abrir la impresión. Intenta de nuevo.";}}),
  btn("Compartir por WhatsApp",()=>{if(allowed())window.open("https://wa.me/?text="+encodeURIComponent(message()),"_blank","noopener,noreferrer");}),
  btn("Copiar comprobante",async()=>{if(!allowed())return;try{await navigator.clipboard.writeText(message());if(allowed())feedback.textContent="Comprobante copiado.";}catch{if(allowed())feedback.textContent="No se pudo copiar. Puedes compartir por WhatsApp o guardar el PDF.";}}),feedback);

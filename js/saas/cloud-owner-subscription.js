@@ -3,7 +3,7 @@ import {auth,firestore} from "../firebase/firebase-core.js";
 import {doc,collection,getDocFromServer,getDocsFromServer,addDoc,serverTimestamp,onSnapshot} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import {billingPolicy,commercialState,daysToDue,todayLocal,cents} from "./commercial-core.js?v=2.0.6";
 import {planName,money} from "./subscription-core.js?v=1";
-import {receiptCard,receiptActions} from "./subscription-receipt.js?v=2";
+import {receiptCard,receiptActions} from "./subscription-receipt.js?v=3";
 const S=()=>window.SaaS;
 const el=(tag,text="",cls="")=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
 const btn=(t,fn,cls="secondary")=>{const b=el("button",t,"btn "+cls);b.type="button";b.onclick=fn;return b;};

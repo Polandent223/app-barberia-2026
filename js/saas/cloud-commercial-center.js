@@ -3,7 +3,7 @@ import {auth,firestore,onAuthStateChanged} from "../firebase/firebase-core.js";
 import {doc,collection,getDocFromServer,getDocsFromServer,query,where,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 import {cents,validDay,todayLocal,renewalDate,paymentAmount,commercialState,billingPolicy,daysToDue,eligibleForCollectionHold,monthlyLedger} from "./commercial-core.js?v=2.0.6";
 import {customerReceipt,customerTerms,planName,PAYMENT_METHODS} from "./subscription-core.js?v=1";
-import {receiptCard,receiptActions} from "./subscription-receipt.js?v=2";
+import {receiptCard,receiptActions} from "./subscription-receipt.js?v=3";
 const termsRef=()=>doc(firestore,"platform","subscription_terms");
 let customerSettings=null;
 const admin=()=>!!auth.currentUser&&window.SaaS?.session?.role==="superadmin";
