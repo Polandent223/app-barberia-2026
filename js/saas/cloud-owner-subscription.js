@@ -34,17 +34,35 @@ export async function open(){
   const refresh=btn("Actualizar",load),overview=el("div","","cloud-values");
   value(overview,"Empresa",b.name||c.id);value(overview,"Plan",p?planName(p):({"plan-basic":"Básico","plan-pro":"Pro","plan-premium":"Premium"}[b.planId]||b.planId||"Pendiente"));value(overview,"Mensualidad",p?price(p):"Pendiente de publicación");value(overview,"Vencimiento",dateLabel(b.nextPayment));
   body.append(refresh,overview,el("p",dueText(days)+(t?" · "+commercialState(b,todayLocal(),billingPolicy(t.policy)):""),"subscription-notice"));
-  if(!t)body.append(el("p","SAMBRIX aún no ha publicado las condiciones de renovación o no están disponibles. Consulta a soporte.","muted"));
+  if(!t)body.append(el("p",terms.status==="rejected"?(terms.reason?.code==="permission-denied"?"No tienes acceso a las condiciones publicadas. SAMBRIX debe verificar los permisos de Firebase.":"No se pudo consultar las condiciones. Intenta actualizar."):"SAMBRIX aún no ha publicado las condiciones de renovación.","muted"));
   else{
    body.append(el("h3","Renovación"),el("p","Período de gracia: "+billingPolicy(t.policy).graceDays+" día(s)."),el("p","Métodos habilitados: "+(Array.isArray(t.methods)?t.methods.join(" · "):"Consultar")));
    if(t.instructions)body.append(el("p",String(t.instructions),"subscription-notice"));
   }
+  const payForm=el("section","","panel");
+  payForm.append(el("h3","Quiero pagar mi mensualidad"),el("p","Notifica a SAMBRIX que deseas renovar tu suscripción. Te responderemos por Soporte y avisos con las instrucciones. No es una confirmación de pago.","muted"));
+  const payNote=el("textarea");payNote.maxLength=500;payNote.placeholder="Comentario o método de pago preferido (opcional)";payNote.setAttribute("aria-label","Comentario para renovar");
+  const payStatus=el("p","","cloud-message");payStatus.setAttribute("role","status");
+  const payRequest=btn("Notificar que quiero pagar",async()=>{
+   if(!alive()||version!==loadVersion||submitting||payRequest.disabled)return;
+   if(!confirm("¿Notificar a SAMBRIX que deseas pagar tu mensualidad?"))return;
+   submitting=true;payRequest.disabled=true;refresh.disabled=true;
+   try{
+    const fresh=await getDocFromServer(companyRef);
+    if(!alive()||!fresh.exists()||fresh.data().planId!==b.planId||fresh.data().nextPayment!==b.nextPayment)throw Error("La suscripción cambió. Actualiza primero.");
+    await addDoc(collection(firestore,"support_cases"),{businessId:c.id,subject:"Solicitud de pago de mensualidad",description:"Deseo renovar mi mensualidad. Plan actual: "+(p?planName(p):b.planId||"Sin plan")+" · Vencimiento: "+dateLabel(b.nextPayment)+" · Comentario: "+(payNote.value.trim()||"Sin comentario"),priority:"Normal",status:"Abierto",createdBy:c.uid,createdAt:serverTimestamp()});
+    if(alive())payForm.replaceChildren(el("h3","Solicitud de pago enviada"),el("p","SAMBRIX recibió tu solicitud. Consulta la respuesta en Soporte y avisos. Tu mensualidad aún no está registrada como pagada."));
+   }catch(e){if(alive()){payStatus.textContent=e.code==="permission-denied"?"Firebase no autorizó la solicitud. Contacta a SAMBRIX.":e.message||"No se pudo enviar la solicitud.";payRequest.disabled=false;}}
+   finally{submitting=false;if(alive())refresh.disabled=false;}
+  },"primary");payForm.append(payNote,payRequest,payStatus);body.append(payForm);
   const form=el("section","","panel");form.append(el("h3","Solicitar cambio de plan"),el("p","La solicitud llega al equipo SAMBRIX. No modifica tu plan ni genera un cobro automáticamente.","muted"));
   const select=el("select");select.setAttribute("aria-label","Plan solicitado");
   for(const plan of plans.filter(x=>x.id!==b.planId)){const o=el("option",planName(plan)+" · "+price(plan));o.value=plan.id;select.append(o);}
-  const note=el("textarea");note.maxLength=500;note.placeholder="Motivo o comentario (opcional)";note.setAttribute("aria-label","Comentario");
+  const note=el("textarea");note.maxLength=500;note.placeholder="Explica por qué deseas cambiar de plan (obligatorio)";note.setAttribute("aria-label","Comentario");
+  const planStatus=el("p","","cloud-message");planStatus.setAttribute("role","status");
   const request=btn("Enviar solicitud",async()=>{
    if(!alive()||version!==loadVersion||submitting||request.disabled)return;const target=plans.find(x=>x.id===select.value&&x.id!==b.planId);if(!target)return;
+   if(note.value.trim().length<3){planStatus.textContent="Escribe el motivo del cambio (mínimo 3 caracteres).";note.focus();return;}
    if(!confirm("¿Enviar solicitud de cambio a "+planName(target)+"?"))return;
    submitting=true;request.disabled=true;refresh.disabled=true;
    try{const [fresh,freshTerms]=await Promise.all([getDocFromServer(companyRef),getDocFromServer(termsRef)]);if(!alive()||!fresh.exists()||fresh.data().planId!==b.planId)throw Error("El plan cambió. Actualiza.");
@@ -52,10 +70,10 @@ export async function open(){
     if(!liveTarget||String(liveTarget.price)!==String(target.price)||planName(liveTarget)!==planName(target))throw Error("Las condiciones del plan cambiaron. Actualiza antes de enviar.");
     await addDoc(collection(firestore,"support_cases"),{businessId:c.id,subject:"Solicitud de cambio de plan",description:"Plan actual: "+(p?planName(p):b.planId)+". Plan solicitado: "+planName(target)+". "+note.value.trim(),priority:"Normal",status:"Abierto",createdBy:c.uid,createdAt:serverTimestamp()});
     if(alive()){form.replaceChildren(el("p","Solicitud registrada en Firebase. Puedes consultar la respuesta en Soporte y avisos."));}
-   }catch(e){if(alive()){window.App?.toast?.(e.message||"No se pudo registrar la solicitud.");request.disabled=false;}}finally{submitting=false;if(alive())refresh.disabled=false;}
-  },"primary");request.disabled=!select.options.length;form.append(select,note,request);body.append(form,el("h3","Historial de mensualidades"));
+   }catch(e){if(alive()){window.App?.toast?.(e.message||"No se pudo registrar la solicitud.");request.disabled=false;planStatus.textContent=e.code==="permission-denied"?"Firebase no autorizó la solicitud. Contacta a SAMBRIX.":e.message||"No se pudo enviar.";}}finally{submitting=false;if(alive())refresh.disabled=false;}
+  },"primary");request.disabled=!select.options.length;if(select.options.length)form.append(select,note,request,planStatus);else form.append(el("p",t?"No hay otros planes disponibles.":"Los planes aún no están disponibles. Puedes solicitar ayuda en Soporte y avisos.","muted"));body.append(form,el("h3","Historial de mensualidades"));
   const list=el("div","","stack");body.append(list);
-  if(receipts.status!=="fulfilled"){list.append(el("p","El historial todavía no está habilitado para propietarios o no se pudo verificar. Contacta a SAMBRIX.","muted"));return;}
+  if(receipts.status!=="fulfilled"){list.append(el("p",receipts.reason?.code==="permission-denied"?"Firebase no autorizó el acceso a tus comprobantes. Contacta a SAMBRIX.":"No se pudo consultar el historial. Intenta actualizar.","muted"));return;}
   const rows=receipts.value.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.businessId===c.id).sort((a,b)=>String(b.paidAt).localeCompare(String(a.paidAt)));
   if(!rows.length)list.append(el("p","No hay comprobantes publicados para esta empresa.","muted"));
   for(const r of rows){const card=el("article","","cloud-ticket");card.append(el("strong",money(r.amountCents)),el("p",dateLabel(r.paidAt)+" · "+r.method+" · "+r.months+" mes(es)"),btn("Ver comprobante",()=>{if(!alive())return;body.replaceChildren(btn("Volver a mi suscripción",load),receiptCard(r),receiptActions(r,alive));}));list.append(card);}
