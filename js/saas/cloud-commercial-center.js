@@ -194,6 +194,28 @@ function holdForm(id){
  tx.set(audit,{businessId:id,action:restore?"ACCESS_RESTORE":"ACCESS_SUSPEND",reason:"Cobranza: "+why.slice(0,480),caseId:"",actorUid:actor,createdAt:serverTimestamp()});
  });dialog.close();toast(restore?"Acceso comercial restablecido.":"Acceso suspendido por impago.");await refresh();}),"primary");body.append(save);
 }
+function growthForm(){
+ if(!admin())return;const actor=uid();showDialog("Evolución comercial de SAMBRIX");
+ const range=select([["6","Últimos 6 meses"],["12","Últimos 12 meses"]],"6"),out=el("div","","stack");
+ const load=button("Consultar evolución",()=>run(load,async()=>{
+  assertSession(actor);out.textContent="Consultando registros en Firebase…";
+  const now=todayLocal(),[year,month]=now.split("-").map(Number),n=Number(range.value);
+  const months=Array.from({length:n},(_,i)=>new Date(Date.UTC(year,month-1-n+1+i,1)).toISOString().slice(0,7));
+  const data=validCatalog(await getDocFromServer(catalog()));
+  const [payments,...verified]=await Promise.all([getDocsFromServer(query(collection(firestore,"commercial_payments"),where("paidAt",">=",months[0]+"-01"),where("paidAt","<=",now))),...data.businesses.filter(b=>b.id&&b.id!==window.SaaS?.portal?._demoBusinessId).map(async b=>{try{return mergedBusiness(data,await getDocFromServer(companyRef(b.id)),b.id);}catch{return null;}})]);
+  if(!admin()||uid()!==actor||!dialog.open||!out.isConnected)return;
+  const entries=payments.docs.map(x=>x.data()),companies=verified.filter(Boolean);
+  const registrationDay=b=>{try{const v=b.createdAt,d=typeof v==="string"?new Date(v):v?.toDate?.();if(!d||!Number.isFinite(d.getTime()))return "";return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);}catch{return "";}};
+  const records=months.map(m=>({month:m,...monthlyLedger(entries,m),newCompanies:companies.filter(b=>{const d=registrationDay(b);return validDay(d)&&d<=now&&d.startsWith(m+"-");}).length}));
+  const max=Math.max(1,...records.map(r=>r.totalCents)),maxCompanies=Math.max(1,...records.map(r=>r.newCompanies));
+  out.replaceChildren(el("p","Ingresos registrados en USD · altas de empresas conservadas en el catálogo. El mes actual es parcial.","muted"));
+  for(const r of records){const card=el("article","","cloud-ticket");card.append(el("strong",r.month),el("p","Ingresos: "+money(r.totalCents)+" · "+r.count+" pago(s)"));
+   const bar=el("div");bar.style.cssText="height:10px;border-radius:5px;background:#dce5ed;overflow:hidden";const fill=el("div");fill.style.cssText="height:100%;background:#247c9c;width:"+(100*r.totalCents/max)+"%";bar.append(fill);bar.setAttribute("aria-hidden","true");card.append(bar,el("p","Empresas registradas: "+r.newCompanies));
+   const bar2=el("div");bar2.style.cssText="height:10px;border-radius:5px;background:#dce5ed;overflow:hidden";const fill2=el("div");fill2.style.cssText="height:100%;background:#4b9577;width:"+(100*r.newCompanies/maxCompanies)+"%";bar2.append(fill2);bar2.setAttribute("aria-hidden","true");card.append(bar2);out.append(card);}
+  out.append(el("p","Empresas sin fecha válida: "+companies.filter(b=>!validDay(registrationDay(b))).length+" · Empresas no verificadas: "+(verified.length-companies.length)+". Las cancelaciones y las altas de empresas eliminadas no se pueden reconstruir con estos registros.","muted"));
+ }),"primary");
+ body.append(field("Período",range),load,out);
+}
 function ledgerForm(){
  if(!admin())return;const actor=uid();showDialog("Ingresos reales de SAMBRIX");const month=input("month",todayLocal().slice(0,7)),out=el("div");const load=button("Consultar mes",()=>run(load,async()=>{assertSession(actor);const m=month.value;if(!validDay(m+"-01"))throw Error("Mes inválido.");out.textContent="Consultando pagos confirmados…";const s=await getDocsFromServer(query(collection(firestore,"commercial_payments"),where("paidAt",">=",m+"-01"),where("paidAt","<=",m+"-31")));if(!admin()||uid()!==actor||!out.isConnected)return;const entries=s.docs.map(x=>x.data()),tot=monthlyLedger(entries,m);out.replaceChildren(el("h3",money(tot.totalCents)),el("p",tot.count+" pagos registrados · "+m));for(const [method,value] of Object.entries(tot.byMethod))out.append(el("p",method+": "+money(value)));for(const x of entries.sort((a,b)=>b.paidAt.localeCompare(a.paidAt)))out.append(el("p",x.paidAt+" · "+x.businessName+" · "+money(x.amountCents)+" · "+x.method));}),"primary");body.append(field("Mes del pago",month),load,el("p","Ingresos efectivamente registrados, no facturación proyectada. Excluye registros locales antiguos sin conciliar."),out);
 }
@@ -204,7 +226,7 @@ function open(id="",action=""){
 function boot(){
   const page=$("billingOperationsCenter"),planPage=$("saasPlans");if(root||!page||!planPage)return;
   root=el("div","","cloud-support");root.id="commercialRoot";root.append(el("h2","Cobros y suscripciones"),el("p","Registro central de mensualidades. Los pagos antiguos del navegador no se migran ni se contabilizan automáticamente."));
-  const controls=el("div","","cloud-actions");controls.append(button("Actualizar",refresh),button("Planes y mensualidades",()=>window.App?.go?.("saasPlans")),button("Política de cobro",policyForm),button("Ingresos registrados",ledgerForm),button("Métodos de pago",paymentSettings));root.append(controls,el("p","El propietario recibe un aviso dentro del panel desde cinco días antes del vencimiento. Los contactos externos se registran manualmente. Este centro no activa suspensiones automáticas.","muted"));
+  const controls=el("div","","cloud-actions");controls.append(button("Actualizar",refresh),button("Planes y mensualidades",()=>window.App?.go?.("saasPlans")),button("Política de cobro",policyForm),button("Ingresos registrados",ledgerForm),button("Evolución comercial",growthForm),button("Métodos de pago",paymentSettings));root.append(controls,el("p","El propietario recibe un aviso dentro del panel desde cinco días antes del vencimiento. Los contactos externos se registran manualmente. Este centro no activa suspensiones automáticas.","muted"));
   status=el("p","Pendiente de consultar Firebase.","cloud-message");status.setAttribute("role","status");const counts=el("div","","cloud-values");counts.id="commercialCounts";
   search=input("search");search.placeholder="Buscar empresa";search.addEventListener("input",render);
   filter=select([["","Todos"],["next-five","Vencen en los próximos 5 días"],...["Al día","Por vencer","En gracia","Vencida","Bloqueada","Prueba","Fecha pendiente"].map(x=>[x,x])]);filter.addEventListener("change",render);
