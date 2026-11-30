@@ -62,7 +62,7 @@ function render(){
   const urgent=button("Vencen en 0–5 días · "+rows.filter(b=>dueWithinFive(b,today)).length,()=>{filter.value="next-five";search.value="";render();},"primary");urgent.setAttribute("aria-pressed",String(filter.value==="next-five"));cards.append(urgent);
   for(const b of shown){const card=el("article","","cloud-ticket"),h=el("div","","cloud-ticket-head");h.append(el("strong",b.name||b.id),el("span",accountState(b,today),"cloud-status"));const p=currentPlan(b.planId);card.append(h,el("p",(p?planName(p):"Sin plan")+" · "+(p?money(cents(p.price))+"/mes":"Precio pendiente")+" · Vence: "+(b.nextPayment||"Sin fecha")));
     const days=daysToDue(b.nextPayment,today),contact=contacts.get(b.id);if(days!==null)card.append(el("small",days<0?Math.abs(days)+" días desde vencimiento":days===0?"Vence hoy":"Vence en "+days+" días"));if(contact?.dueDate===b.nextPayment)card.append(el("small","Seguimiento: "+contact.method+" · "+(contact.contactedAt?.toDate?.().toLocaleString("es")||"Registrado")));
-    const a=el("div","","cloud-actions");a.append(button("Historial / comprobantes",()=>history(b.id)),button("Historial administrativo",()=>companyTimeline(b.id)));if(cancelled(b)){a.append(button("Registrar renovación para recuperar",()=>paymentForm(b.id)),button("Recuperar empresa",()=>cancellationForm(b.id,true)));card.append(a);table.append(card);continue;}a.prepend(button("Registrar cobro",()=>paymentForm(b.id),"primary"),button("Cambiar plan",()=>planForm(b.id)));if(!b.accessSuspended&&!b.commercialHold&&["activo","prueba","vencido"].includes(String(b.status).toLowerCase()))a.append(button("Cancelar suscripción",()=>cancellationForm(b.id,false)));if(days!==null&&days<=policy.firstAlertDays)a.append(button("Recordatorio / seguimiento",()=>reminderForm(b.id)));if(policyVerified&&(eligibleForCollectionHold(b,today,policy)||b.commercialHold===true&&b.accessSuspended===true))a.append(button(b.commercialHold===true?"Revisar reactivación":"Suspender por impago",()=>holdForm(b.id)));card.append(a);table.append(card);}
+    const a=el("div","","cloud-actions");a.append(button("Historial / comprobantes",()=>history(b.id)),button("Historial administrativo",()=>companyTimeline(b.id)));if(cancelled(b)){a.append(button("Registrar renovación para recuperar",()=>paymentForm(b.id)),button("Recuperar empresa",()=>cancellationForm(b.id,true)));card.append(a);table.append(card);continue;}a.prepend(button("Registrar cobro",()=>paymentForm(b.id),"primary"),button("Cambiar plan",()=>planForm(b.id)),button("Cambiar vencimiento",()=>dueDateForm(b.id)));if(!b.accessSuspended&&!b.commercialHold&&["activo","prueba","vencido"].includes(String(b.status).toLowerCase()))a.append(button("Cancelar suscripción",()=>cancellationForm(b.id,false)));if(days!==null&&days<=policy.firstAlertDays)a.append(button("Recordatorio / seguimiento",()=>reminderForm(b.id)));if(policyVerified&&(eligibleForCollectionHold(b,today,policy)||b.commercialHold===true&&b.accessSuspended===true))a.append(button(b.commercialHold===true?"Revisar reactivación":"Suspender por impago",()=>holdForm(b.id)));card.append(a);table.append(card);}
   if(!shown.length)table.append(el("p","Sin empresas para este filtro."));
   plansList.replaceChildren();
   for(const p of plans){const row=el("div","","cloud-company-row"),copy=el("div");copy.append(el("strong",planName(p)),el("small",money(cents(p.price))+"/mes · "+(p.active===false?"Inactivo":"Disponible")));row.append(copy,button("Editar mensualidad",()=>priceForm(p.id)));plansList.append(row);}
@@ -110,6 +110,28 @@ async function paymentForm(id){
     if(uid()!==actor)return;dialog.close();let shared=false;try{await publishReceipt(id,paymentId,actor);shared=true;}catch(e){console.warn("Comprobante para propietario pendiente",e);}if(!admin()||uid()!==actor)return;toast((result.existing?"Ese pago ya estaba registrado. No se duplicó.":"Pago registrado. Vence: "+result.next)+(shared?"":" · Comprobante del propietario pendiente de publicación."));await refresh();
   }),"primary");body.append(save);
 }
+function dueDateForm(id){
+ const b=rows.find(x=>x.id===id);if(!admin()||!b||cancelled(b))return;
+ const actor=uid();showDialog("Cambiar vencimiento · "+b.name);
+ const date=input("date",validDay(b.nextPayment)?b.nextPayment:todayLocal()),reason=input("text","Prueba de aviso de renovación",400);
+ const preset=button("Vence en 5 días",()=>{const d=new Date(todayLocal()+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+5);date.value=d.toISOString().slice(0,10);});
+ body.append(el("p","Fecha actual: "+(b.nextPayment||"Sin fecha")),field("Nueva fecha de vencimiento",date),preset,field("Motivo obligatorio",reason),el("p","Ajuste administrativo. No registra ingresos, no genera comprobantes y no modifica el plan ni desbloquea el acceso. Utiliza únicamente empresas ficticias para pruebas."));
+ const save=button("Guardar vencimiento",()=>run(save,async()=>{
+  assertSession(actor);const next=date.value,why=reason.value.trim();
+  if(!validDay(next)||next===b.nextPayment||why.length<3||why.length>400)throw Error("Selecciona una fecha diferente y escribe el motivo.");
+  if(!confirm("¿Cambiar vencimiento de "+b.name+" a "+next+" sin registrar un pago?"))return;
+  const audit=doc(collection(firestore,"support_access_events"));
+  await runTransaction(firestore,async tx=>{
+   assertSession(actor);const [cs,bs]=await Promise.all([tx.get(catalog()),tx.get(companyRef(id))]),data=validCatalog(cs),current=mergedBusiness(data,bs,id);
+   if(cancelled(current)||current.nextPayment!==b.nextPayment||current.planId!==b.planId||current.status!==b.status)throw Error("La empresa cambió. Actualiza primero.");
+   const patch={nextPayment:next,planId:current.planId,commercialManaged:true};
+   tx.update(companyRef(id),{...patch,commercialUpdatedAt:serverTimestamp()});
+   tx.update(catalog(),{businesses:patchCatalog(data,id,patch),updatedAt:serverTimestamp()});
+   tx.set(audit,{businessId:id,action:"CONSULT",reason:"Ajuste de vencimiento: "+(current.nextPayment||"Sin fecha")+" → "+next+" · "+why,caseId:"",actorUid:actor,createdAt:serverTimestamp()});
+  });
+  if(admin()&&uid()===actor){dialog.close();toast("Vencimiento actualizado sin registrar pago.");await refresh();}
+ }),"primary");body.append(save);
+}
 function planForm(id){
   const b=rows.find(x=>x.id===id);if(!admin()||!b||cancelled(b))return;const actor=uid();showDialog("Cambiar plan · "+b.name);
   const p=select(plans.filter(x=>x.active!==false).map(x=>[x.id,planName(x)+" · "+money(cents(x.price))+"/mes"]),b.planId);
@@ -153,7 +175,7 @@ async function companyTimeline(id){
  const labels={PLAN_CHANGE:"Cambio de plan",ACCESS_SUSPEND:"Suspensión de acceso",ACCESS_RESTORE:"Reactivación de acceso",CONSULT:"Consulta de soporte",CASE_UPDATE:"Actualización de caso",RESET_REQUEST:"Solicitud de restablecimiento",BACKUP_CREATE:"Respaldo creado",BACKUP_REVIEW:"Revisión de respaldo",BACKUP_EXPORT:"Exportación de respaldo"};
  results.forEach((r,i)=>{if(r.status!=="fulfilled"){failed.push(sources[i][0]);return;}for(const doc of r.value.docs){const v=doc.data();if(v.businessId!==id)continue;if(i===1&&v.action==="PAYMENT")continue;
  const stamp=v.createdAt?.toMillis?.()||0;
- const title=i===2&&String(v.reason||"").startsWith("Cancelación voluntaria: ")?"Cancelación voluntaria":i===2&&String(v.reason||"").startsWith("Recuperación de empresa cancelada: ")?"Recuperación de empresa":i===0?"Mensualidad registrada":i===3?"Solicitud: "+String(v.subject||"Sin asunto"):(labels[v.action]||String(v.action||"Evento"));
+ const title=i===2&&String(v.reason||"").startsWith("Ajuste de vencimiento: ")?"Ajuste de vencimiento":i===2&&String(v.reason||"").startsWith("Cancelación voluntaria: ")?"Cancelación voluntaria":i===2&&String(v.reason||"").startsWith("Recuperación de empresa cancelada: ")?"Recuperación de empresa":i===0?"Mensualidad registrada":i===3?"Solicitud: "+String(v.subject||"Sin asunto"):(labels[v.action]||String(v.action||"Evento"));
  const detail=i===0?money(v.amountCents)+" · Pago: "+v.paidAt+" · Nuevo vencimiento: "+v.nextDue:i===3?String(v.status||"")+" · "+String(v.description||""):String(v.reason||"");
  events.push({stamp,title,detail});
  }});
