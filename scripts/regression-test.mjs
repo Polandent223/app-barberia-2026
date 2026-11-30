@@ -96,3 +96,21 @@ test("client designer normalizes layouts and respects plan capabilities",async()
 test("commercial policy: due, grace boundary, manual block and real receipts",async()=>{const {billingPolicy,commercialState,eligibleForCollectionHold,monthlyLedger}=await import("../js/saas/commercial-core.js");const {canAutoSuspend,commercialDay}=await import("../functions/commercial-suspension.js");const p=billingPolicy({graceDays:3,firstAlertDays:30,priorityDays:7}),b={id:"qa",status:"Activo",nextPayment:"2026-11-24",commercialManaged:true,commercialAutoEligible:true};assert.equal(commercialState(b,"2026-11-27",p),"En gracia");assert.equal(commercialState(b,"2026-11-28",p),"Vencida");assert.equal(eligibleForCollectionHold({...b,accessSuspended:true},"2026-11-28",p),false);assert.equal(eligibleForCollectionHold(b,"2026-11-28",p),true);assert.equal(eligibleForCollectionHold({...b,nextPayment:""},"2026-11-28",p),false);assert.equal(canAutoSuspend({},p,b,"2026-11-28"),false);const flags={commercialAutomationEnabled:true},auto={...p,autoSuspend:true};assert.equal(canAutoSuspend(flags,auto,b,"2026-11-27"),false);assert.equal(canAutoSuspend(flags,auto,b,"2026-11-28"),true);assert.equal(canAutoSuspend(flags,auto,{...b,commercialAutoEligible:false},"2026-11-28"),false);assert.equal(canAutoSuspend(flags,auto,{...b,accessSuspended:true},"2026-11-28"),false);assert.equal(commercialDay(new Date("2026-11-28T02:00:00Z")),"2026-11-27");assert.deepEqual(monthlyLedger([{paidAt:"2026-11-27",currency:"USD",amountCents:3000,method:"Efectivo"},{paidAt:"2026-12-01",currency:"USD",amountCents:5000}],"2026-11"),{count:1,totalCents:3000,byMethod:{Efectivo:3000}});});
 
 test("customer subscription projects only public billing data and normalizes legacy plan labels",async()=>{const {customerTerms,customerReceipt,receiptMessage,planName}=await import("../js/saas/subscription-core.js");assert.equal(planName({name:"BÃ¡sico"}),"Básico");const terms=customerTerms([{id:"a",name:"BÃ¡sico",price:19,internal:"private"},{id:"b",active:false}],{graceDays:3,firstAlertDays:30,priorityDays:7},{methods:["Transferencia","Fake"],instructions:"  Consultar  ",private:"hidden"});assert.deepEqual(terms,{plans:[{id:"a",name:"Básico",price:19}],policy:{graceDays:3,firstAlertDays:30,priorityDays:7},methods:["Transferencia"],instructions:"Consultar"});const p={businessId:"one",businessName:"QA",planId:"a",planName:"Básico",amountCents:1900,currency:"USD",months:1,paidAt:"2026-11-27",previousDue:"2026-12-01",nextDue:"2027-01-01",method:"Transferencia",reference:"PRIVATE-REF",note:"PRIVATE NOTE",createdBy:"private uid"};const copy=customerReceipt(p);assert.equal(copy.note,undefined);assert.equal(copy.createdBy,undefined);assert.equal(copy.reference,"PRIVATE-REF");const msg=receiptMessage({...p,id:"a".repeat(64)});assert.ok(!msg.includes("PRIVATE"));assert.ok(msg.includes("Básico"));});
+
+
+test("automatic collections require explicit consent and never suspend ineligible accounts",async()=>{
+ const {canAutoSuspend}=await import("../functions/commercial-suspension.js");
+ const flags={commercialAutomationEnabled:true},policy={autoSuspend:true,graceDays:3};
+ const account={status:"Activo",commercialManaged:true,commercialAutoEligible:true,nextPayment:"2026-11-24"};
+ const day="2026-11-28";
+ assert.equal(canAutoSuspend(flags,policy,account,day),true);
+ for(const patch of [{commercialManaged:false},{commercialAutoEligible:false},{commercialHold:true},{accessSuspended:true},{status:"Inactivo"},{nextPayment:"2026-02-30"},{nextPayment:""}]){
+  assert.equal(canAutoSuspend(flags,policy,{...account,...patch},day),false,JSON.stringify(patch));
+ }
+ for(const patch of [{autoSuspend:false},{graceDays:-1},{graceDays:31},{graceDays:1.5},{graceDays:"3"}]){
+  assert.equal(canAutoSuspend(flags,{...policy,...patch},account,day),false,JSON.stringify(patch));
+ }
+ assert.equal(canAutoSuspend({commercialAutomationEnabled:false},policy,account,day),false);
+ assert.equal(canAutoSuspend(flags,policy,account,"2026-11-27"),false);
+ assert.equal(canAutoSuspend(flags,policy,account,"invalid"),false);
+});
