@@ -9,16 +9,16 @@ window.App = {
   db:null,
   seed:{
     users:[{id:"u1",name:"Administrador",login:"admin",pin:"1234",role:"Administrador"}],
-    business:{name:"BarberÃ­a Los Hermanos Camejo",open:"09:00",close:"19:00",currency:"$",language:"es",whatsapp:"",address:"",pointsPerService:10,clientApp:{brandName:"Los Hermanos Camejo",heroTitle:"Tu estilo. Tu momento.",heroSubtitle:"Elige servicio, barbero y horario disponible.",theme:"light",primary:"#c89a4b",secondary:"#111111",logo:"",background:"",whatsapp:"",instagram:"",tiktok:"",facebook:"",promotions:[],barberPhotos:{}}},
+    business:{name:"Barbería Los Hermanos Camejo",open:"09:00",close:"19:00",currency:"$",language:"es",whatsapp:"",address:"",pointsPerService:10,clientApp:{brandName:"Los Hermanos Camejo",heroTitle:"Tu estilo. Tu momento.",heroSubtitle:"Elige servicio, barbero y horario disponible.",theme:"light",primary:"#c89a4b",secondary:"#111111",logo:"",background:"",whatsapp:"",instagram:"",tiktok:"",facebook:"",promotions:[],barberPhotos:{}}},
     barbers:[{id:"b1",name:"Barbero 1",phone:"",commission:40},{id:"b2",name:"Barbero 2",phone:"",commission:40}],
-    services:[{id:"s1",name:"Corte clÃ¡sico",price:10,duration:40,description:""},{id:"s2",name:"Degradado",price:12,duration:45,description:""},{id:"s3",name:"Corte + barba",price:15,duration:60,description:""}],
+    services:[{id:"s1",name:"Corte clásico",price:10,duration:40,description:""},{id:"s2",name:"Degradado",price:12,duration:45,description:""},{id:"s3",name:"Corte + barba",price:15,duration:60,description:""}],
     clients:[{id:"c1",name:"Cliente demo",phone:"04120000000",birthday:"",frequency:20,style:"Degradado bajo",points:0,visits:0,lastVisit:""}],
     appointments:[],cash:[],products:[{id:"p1",name:"Gel fijador",category:"Venta",stock:6,min:3,cost:2.5,price:5},{id:"p2",name:"Hojillas",category:"Insumo",stock:20,min:10,cost:.2,price:0}],
     stockMoves:[],sales:[],approvalRequests:[],auditLog:[],clientRequests:[],clientActivity:[],shopOrders:[],employees:[],attendance:[],absences:[]
   },
   rolePermissions:{
     "Administrador":["inicio","citas","clientes","barberos","caja","inventario","servicios","usuarios","recibos","autorizaciones","reportes","auditoria","configuracion","clienteConfig","clienteSolicitudes","personal","asistencia","horariosPersonal","rendimientoPersonal","historialPersonal","ausenciasPersonal","nominaPersonal","reservas"],
-    "RecepciÃ³n":["inicio","citas","clientes","caja","servicios","recibos","reservas"],
+    "Recepción":["inicio","citas","clientes","caja","servicios","recibos","reservas"],
     "Barbero":["inicio","citas","clientes","reservas"]
   }
 };
@@ -78,8 +78,8 @@ App.load();
 /* ---- js/confirm.js ---- */
 App.confirmState={callback:null};
 App.confirmAction=function(title,message,callback){
-  App.byId("confirmTitle").textContent=title||"Confirmar acciÃ³n";
-  App.byId("confirmMessage").textContent=message||"Â¿Deseas continuar?";
+  App.byId("confirmTitle").textContent=title||"Confirmar acción";
+  App.byId("confirmMessage").textContent=message||"¿Deseas continuar?";
   App.confirmState.callback=callback;
   App.show("confirmModal");
 };
@@ -126,13 +126,13 @@ App.login = async function(){
   if(mode==="business"&&window.SaaS){
     const email=App.val("loginUser").trim();
     const password=App.val("loginPin");
-    if(!email||!password)return App.toast("Escribe correo y contraseÃ±a");
+    if(!email||!password)return App.toast("Escribe correo y contraseña");
 
     const btn=App.byId("loginBtn");
     if(btn){btn.disabled=true;btn.textContent="Entrando...";}
     try{
       const ok=await SaaS.loginBusinessOwner?.(email,password);
-      if(!ok)return App.toast("Correo o contraseÃ±a incorrectos");
+      if(!ok)return App.toast("Correo o contraseña incorrectos");
       return;
     }finally{
       if(btn){btn.disabled=false;btn.textContent="Entrar";}
@@ -142,13 +142,13 @@ App.login = async function(){
   if(mode==="superadmin"&&window.SaaS){
     const email=App.val("loginUser").trim();
     const password=App.val("loginPin");
-    if(!email||!password)return App.toast("Escribe correo y contraseÃ±a");
-    if(!window.FirebaseBridge?.loginWithEmailPassword)return App.toast("Firebase todavÃ­a no estÃ¡ disponible");
+    if(!email||!password)return App.toast("Escribe correo y contraseña");
+    if(!window.FirebaseBridge?.loginWithEmailPassword)return App.toast("Firebase todavía no está disponible");
     const btn=App.byId("loginBtn");
     if(btn){btn.disabled=true;btn.textContent="Entrando...";}
     try{
       const authenticatedUser=await FirebaseBridge.loginWithEmailPassword(email,password);
-      if(!authenticatedUser?.uid)throw new Error("Firebase no devolviÃ³ una sesiÃ³n vÃ¡lida");
+      if(!authenticatedUser?.uid)throw new Error("Firebase no devolvió una sesión válida");
       const session=await SaaS.resolveFirebaseSession?.();
       if(session?.role!=="superadmin"){
         await FirebaseBridge.logoutUser?.();
@@ -162,19 +162,19 @@ App.login = async function(){
       const code=String(error?.code||"");
       const msg=String(error?.message||"");
       if(msg.includes("Publica las reglas Firestore"))return App.toast(msg);
-      if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found"].includes(code))return App.toast("Correo o contraseÃ±a incorrectos");
-      if(code==="auth/invalid-email")return App.toast("El correo no es vÃ¡lido");
-      if(code==="auth/network-request-failed")return App.toast("No se pudo conectar con Firebase. Revisa Internet e intÃ©ntalo de nuevo");
-      if(code==="auth/too-many-requests")return App.toast("Firebase bloqueÃ³ temporalmente nuevos intentos. Espera unos minutos");
-      if(code==="auth/user-disabled")return App.toast("Esta cuenta estÃ¡ desactivada en Firebase");
-      if(code==="permission-denied"||code==="firestore/permission-denied")return App.toast("La contraseÃ±a fue aceptada, pero Firestore rechazÃ³ el acceso");
-      return App.toast("No se pudo iniciar sesiÃ³n: "+(code||msg||"error desconocido"));
+      if(["auth/invalid-credential","auth/wrong-password","auth/user-not-found"].includes(code))return App.toast("Correo o contraseña incorrectos");
+      if(code==="auth/invalid-email")return App.toast("El correo no es válido");
+      if(code==="auth/network-request-failed")return App.toast("No se pudo conectar con Firebase. Revisa Internet e inténtalo de nuevo");
+      if(code==="auth/too-many-requests")return App.toast("Firebase bloqueó temporalmente nuevos intentos. Espera unos minutos");
+      if(code==="auth/user-disabled")return App.toast("Esta cuenta está desactivada en Firebase");
+      if(code==="permission-denied"||code==="firestore/permission-denied")return App.toast("La contraseña fue aceptada, pero Firestore rechazó el acceso");
+      return App.toast("No se pudo iniciar sesión: "+(code||msg||"error desconocido"));
     }finally{
       if(btn){btn.disabled=false;btn.textContent="Entrar";}
     }
   }
 
-  if(App.PRODUCTION_MODE)return App.toast("Este acceso local estÃ¡ desactivado en producciÃ³n");
+  if(App.PRODUCTION_MODE)return App.toast("Este acceso local está desactivado en producción");
   const u=App.db.users.find(x=>x.login===App.val("loginUser")&&String(x.pin)===String(App.val("loginPin")));
   if(!u)return App.toast("Usuario o PIN incorrecto");
   if(mode==="superadmin"&&window.SaaS){
@@ -214,15 +214,15 @@ App.applyRoleUI = function(){document.querySelectorAll(".bottom-nav button").for
 
 App.requestPasswordReset=async function(){
   const mode=window.SaaS?.requestedLoginMode||document.body.dataset.loginMode||"business";
-  if(!["business","superadmin"].includes(mode))return App.toast("RecuperaciÃ³n no disponible para este acceso");
+  if(!["business","superadmin"].includes(mode))return App.toast("Recuperación no disponible para este acceso");
   const email=App.val("loginUser").trim();
   if(!email)return App.toast("Escribe primero tu correo");
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return App.toast("Escribe un correo vÃ¡lido");
-  if(!window.FirebaseBridge?.sendPasswordReset)return App.toast("Firebase todavÃ­a no estÃ¡ disponible");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return App.toast("Escribe un correo válido");
+  if(!window.FirebaseBridge?.sendPasswordReset)return App.toast("Firebase todavía no está disponible");
   const btn=App.byId("loginResetBtn");
-  try{if(btn){btn.disabled=true;btn.textContent="Enviando...";}await FirebaseBridge.sendPasswordReset(email);App.toast("Te enviamos un enlace para cambiar la contraseÃ±a")}
-  catch(error){console.error("[SAMBRIX password reset]",error);App.toast("Si el correo estÃ¡ registrado, recibirÃ¡s el enlace de recuperaciÃ³n")}
-  finally{if(btn){btn.disabled=false;btn.textContent="Â¿Olvidaste tu contraseÃ±a?";}}
+  try{if(btn){btn.disabled=true;btn.textContent="Enviando...";}await FirebaseBridge.sendPasswordReset(email);App.toast("Te enviamos un enlace para cambiar la contraseña")}
+  catch(error){console.error("[SAMBRIX password reset]",error);App.toast("Si el correo está registrado, recibirás el enlace de recuperación")}
+  finally{if(btn){btn.disabled=false;btn.textContent="¿Olvidaste tu contraseña?";}}
 };
 
 function ensurePasswordResetButton(){
@@ -233,7 +233,7 @@ function ensurePasswordResetButton(){
   btn.type="button";
   btn.id="loginResetBtn";
   btn.className="link login-reset-link";
-  btn.textContent="Â¿Olvidaste tu contraseÃ±a?";
+  btn.textContent="¿Olvidaste tu contraseña?";
   btn.style.cssText="display:block;width:100%;margin:10px 0 4px;text-align:center";
   loginBtn.insertAdjacentElement("afterend",btn);
   return btn;
@@ -252,7 +252,7 @@ function loadProductionPatch(src,key,label){
 document.addEventListener("DOMContentLoaded",()=>{
   ensurePasswordResetButton()?.addEventListener("click",App.requestPasswordReset);
   loadProductionPatch("js/staff-production-patch.js","staff","el refuerzo de personal");
-  loadProductionPatch("js/saas/session-production-guard.js","session","el refuerzo de sesiÃ³n");
+  loadProductionPatch("js/saas/session-production-guard.js","session","el refuerzo de sesión");
   loadProductionPatch("js/saas/production-action-guards.js","actions","las guardas finales de acciones");
 });
 ;
@@ -286,7 +286,7 @@ App.renderAudit=function(){
   if(!App.byId("auditList"))return;
   const q=(App.val("auditSearch")||"").toLowerCase();
   const data=(App.db.auditLog||[]).slice().reverse().filter(x=>!q||`${x.user} ${x.role} ${x.action} ${x.module} ${x.detail}`.toLowerCase().includes(q));
-  App.byId("auditList").innerHTML=data.slice(0,300).map(x=>`<div class="row"><div><strong>${x.action}</strong><small>${x.user} Â· ${x.role} Â· ${x.module}<br>${x.detail||""}</small></div><div><span class="audit-chip">${new Date(x.at).toLocaleString()}</span></div></div>`).join("")||'<div class="muted">Sin acciones registradas.</div>';
+  App.byId("auditList").innerHTML=data.slice(0,300).map(x=>`<div class="row"><div><strong>${x.action}</strong><small>${x.user} · ${x.role} · ${x.module}<br>${x.detail||""}</small></div><div><span class="audit-chip">${new Date(x.at).toLocaleString()}</span></div></div>`).join("")||'<div class="muted">Sin acciones registradas.</div>';
 };
 
 App.loadConfig=function(){
@@ -302,8 +302,8 @@ App.loadConfig=function(){
 App.saveConfig=function(){
   const b=App.db.business;
   b.name=App.val("configBusinessName")||b.name;b.whatsapp=App.val("configWhatsapp");b.address=App.val("configAddress");b.open=App.val("configOpen")||b.open;b.close=App.val("configClose")||b.close;b.pointsPerService=Number(App.val("configPoints")||10);
-  App.logAction("ConfiguraciÃ³n actualizada","ConfiguraciÃ³n",b.name);
-  localStorage.setItem(App.KEY,JSON.stringify(App.db));App.renderAll();App.toast("ConfiguraciÃ³n guardada");
+  App.logAction("Configuración actualizada","Configuración",b.name);
+  localStorage.setItem(App.KEY,JSON.stringify(App.db));App.renderAll();App.toast("Configuración guardada");
 };
 
 App.exportBackup=function(){
@@ -318,11 +318,11 @@ App.importBackup=function(file){
   r.onload=()=>{
     try{
       const data=JSON.parse(r.result);
-      if(!data.users||!data.business||!data.clients)throw new Error("Formato invÃ¡lido");
-      App.confirmAction("Restaurar respaldo","Esto reemplazarÃ¡ la informaciÃ³n actual.",()=>{
+      if(!data.users||!data.business||!data.clients)throw new Error("Formato inválido");
+      App.confirmAction("Restaurar respaldo","Esto reemplazará la información actual.",()=>{
         App.db=data;App.ensurePermissionsData();App.logAction("Respaldo restaurado","Seguridad",file.name);localStorage.setItem(App.KEY,JSON.stringify(App.db));location.reload();
       });
-    }catch(e){App.toast("El archivo no es un respaldo vÃ¡lido")}
+    }catch(e){App.toast("El archivo no es un respaldo válido")}
   };r.readAsText(file);
 };
 
@@ -330,7 +330,7 @@ App.printReceipt=function(id){
   const s=App.db.sales.find(x=>x.id===id);if(!s)return;
   const b=App.db.business;
   const w=window.open("","_blank","width=480,height=720");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo ${s.number}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#171717}.brand{text-align:center;border-bottom:2px solid #171717;padding-bottom:14px}.brand h1{font-size:23px;margin:0}.muted{color:#666;font-size:12px}.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:800}.footer{text-align:center;margin-top:25px;font-size:12px}</style></head><body><div class="brand"><h1>${b.name}</h1><div class="muted">${b.address||""} ${b.whatsapp?("Â· "+b.whatsapp):""}</div></div><h3>Recibo #${s.number}</h3><div class="muted">${s.date} ${s.time}${s.paymentMethod?` Â· ${s.paymentMethod}`:""}</div><p><strong>Cliente:</strong> ${s.clientName}<br><strong>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}:</strong> ${s.barberName}</p>${s.items.map(i=>`<div class="row"><span>${i.qty} Ã— ${i.name}</span><strong>${s.currency}${Number(i.total).toFixed(2)}</strong></div>`).join("")}<div class="row total"><span>Total</span><span>${s.currency}${Number(s.total).toFixed(2)}</span></div><div class="footer">Gracias por preferirnos.</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Recibo ${s.number}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#171717}.brand{text-align:center;border-bottom:2px solid #171717;padding-bottom:14px}.brand h1{font-size:23px;margin:0}.muted{color:#666;font-size:12px}.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:800}.footer{text-align:center;margin-top:25px;font-size:12px}</style></head><body><div class="brand"><h1>${b.name}</h1><div class="muted">${b.address||""} ${b.whatsapp?("· "+b.whatsapp):""}</div></div><h3>Recibo #${s.number}</h3><div class="muted">${s.date} ${s.time}${s.paymentMethod?` · ${s.paymentMethod}`:""}</div><p><strong>Cliente:</strong> ${s.clientName}<br><strong>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}:</strong> ${s.barberName}</p>${s.items.map(i=>`<div class="row"><span>${i.qty} × ${i.name}</span><strong>${s.currency}${Number(i.total).toFixed(2)}</strong></div>`).join("")}<div class="row total"><span>Total</span><span>${s.currency}${Number(s.total).toFixed(2)}</span></div><div class="footer">Gracias por preferirnos.</div><script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
   App.logAction("Recibo impreso","Recibos",`#${s.number}`);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));
@@ -379,7 +379,7 @@ App.printReceipt=function(id){
     if(type==="service")return App.db.services.find(x=>x.id===id)?.name||"Servicio";
     if(type==="appointment"){
       const a=App.db.appointments.find(x=>x.id===id);
-      return a?`${App.clientName(a.clientId)} Â· ${a.date} ${a.time}`:"Cita";
+      return a?`${App.clientName(a.clientId)} · ${a.date} ${a.time}`:"Cita";
     }
     if(type==="user")return App.db.users.find(x=>x.id===id)?.login||"Usuario";
     if(type==="sale")return "Recibo #"+(App.db.sales.find(x=>x.id===id)?.number||"");
@@ -391,7 +391,7 @@ App.printReceipt=function(id){
     if(type==="appointment"){
       const a=(App.db.appointments||[]).find(x=>x.id===id);
       if(finalized(a)||(App.db.sales||[]).some(s=>s.appointmentId===id)||(App.db.cash||[]).some(c=>c.appointmentId===id))
-        return "Esta cita ya tiene cierre financiero. No se puede eliminar porque romperÃ­a la caja y el historial.";
+        return "Esta cita ya tiene cierre financiero. No se puede eliminar porque rompería la caja y el historial.";
     }
     if(type==="sale")return "Los recibos registrados son históricos. Solicita una corrección a soporte.";
     if(type==="sale"){
@@ -403,7 +403,7 @@ App.printReceipt=function(id){
     if(type==="client"){
       const protectedAppt=(App.db.appointments||[]).some(a=>a.clientId===id&&finalized(a));
       const protectedSale=(App.db.sales||[]).some(s=>s.clientId===id);
-      if(protectedAppt||protectedSale)return "Este cliente tiene servicios cobrados. Conserva el cliente para mantener Ã­ntegro el historial contable.";
+      if(protectedAppt||protectedSale)return "Este cliente tiene servicios cobrados. Conserva el cliente para mantener íntegro el historial contable.";
     }
     if(type==="barber"){
       const protectedAppt=(App.db.appointments||[]).some(a=>a.barberId===id&&finalized(a));
@@ -413,20 +413,20 @@ App.printReceipt=function(id){
     if(type==="service"){
       const protectedAppt=(App.db.appointments||[]).some(a=>a.serviceId===id&&finalized(a));
       const protectedSale=(App.db.sales||[]).some(s=>s.serviceId===id||(s.items||[]).some(i=>i.serviceId===id));
-      if(protectedAppt||protectedSale)return "Este servicio aparece en cobros histÃ³ricos. No se puede eliminar; puedes dejarlo inactivo sin alterar recibos anteriores.";
+      if(protectedAppt||protectedSale)return "Este servicio aparece en cobros históricos. No se puede eliminar; puedes dejarlo inactivo sin alterar recibos anteriores.";
     }
     return "";
   };
 
   App.requestDelete=function(type,id){
-    if(!canAccessEntity(type))return App.toast("No tienes permiso para modificar esta informaciÃ³n");
+    if(!canAccessEntity(type))return App.toast("No tienes permiso para modificar esta información");
     const blocked=App.financialDeleteBlockReason(type,id);
     if(blocked)return App.toast(blocked);
     if(deletionAdmin()){
-      App.confirmAction("Eliminar definitivamente",`Â¿Deseas eliminar ${App.entityLabel(type,id)}?`,()=>{
+      App.confirmAction("Eliminar definitivamente",`¿Deseas eliminar ${App.entityLabel(type,id)}?`,()=>{
         approvedDeletes.add(`${type}:${id}`);
         const deleted=App.executeDelete(type,id);
-        if(deleted!==true)App.toast("No se pudo completar la eliminaciÃ³n");
+        if(deleted!==true)App.toast("No se pudo completar la eliminación");
       });
       return;
     }
@@ -441,7 +441,7 @@ App.printReceipt=function(id){
     };
     App.db.approvalRequests.push(request);
     const auditBefore=(App.db.auditLog||[]).length;
-    App.logAction?.("Solicitud de eliminaciÃ³n","Seguridad",`${type}: ${App.entityLabel(type,id)}`);
+    App.logAction?.("Solicitud de eliminación","Seguridad",`${type}: ${App.entityLabel(type,id)}`);
     const persisted=App.persist();
     if(persisted===false){App.db.approvalRequests=App.db.approvalRequests.filter(r=>r.id!==request.id);if(App.db.auditLog)App.db.auditLog.splice(auditBefore);return App.toast("No se pudo enviar la solicitud")}
     App.toast("Solicitud enviada al administrador");
@@ -451,8 +451,8 @@ App.printReceipt=function(id){
     const key=`${type}:${id}`;
     const authorized=deletionAdmin()||approvedDeletes.has(key);
     approvedDeletes.delete(key);
-    if(!authorized)return App.toast("No tienes autorizaciÃ³n para eliminar definitivamente");
-    if(!canAccessEntity(type)&&saasRole()!=="superadmin")return App.toast("No tienes permiso para modificar esta informaciÃ³n");
+    if(!authorized)return App.toast("No tienes autorización para eliminar definitivamente");
+    if(!canAccessEntity(type)&&saasRole()!=="superadmin")return App.toast("No tienes permiso para modificar esta información");
     const blocked=App.financialDeleteBlockReason(type,id);
     if(blocked)return App.toast(blocked);
 
@@ -491,37 +491,37 @@ App.printReceipt=function(id){
   };
 
   App.approveRequest=function(id){
-    if(!deletionAdmin())return App.toast("Solo el dueÃ±o o administrador puede aprobar eliminaciones");
+    if(!deletionAdmin())return App.toast("Solo el dueño o administrador puede aprobar eliminaciones");
     const r=(App.db.approvalRequests||[]).find(x=>x.id===id);if(!r||r.status!=="Pendiente")return;
     const blocked=App.financialDeleteBlockReason(r.type,r.entityId);
     if(blocked){
       const reviewSnapshot={status:r.status,reviewedBy:r.reviewedBy,reviewedAt:r.reviewedAt};
       r.status="Rechazada";r.reviewedBy=reviewerName();r.reviewedAt=new Date().toISOString();
       const persisted=App.persist();
-      if(persisted===false){Object.assign(r,reviewSnapshot);App.renderAll?.();return App.toast("No se pudo guardar el rechazo automÃ¡tico")}
+      if(persisted===false){Object.assign(r,reviewSnapshot);App.renderAll?.();return App.toast("No se pudo guardar el rechazo automático")}
       App.toast(blocked);return;
     }
-    App.confirmAction("Aprobar eliminaciÃ³n",`Eliminar definitivamente: ${r.entityLabel}`,()=>{
+    App.confirmAction("Aprobar eliminación",`Eliminar definitivamente: ${r.entityLabel}`,()=>{
       approvedDeletes.add(`${r.type}:${r.entityId}`);
       const deletion=App.executeDelete(r.type,r.entityId,{persist:false});
-      if(!deletion?.rollback)return App.toast("No se pudo completar la eliminaciÃ³n");
+      if(!deletion?.rollback)return App.toast("No se pudo completar la eliminación");
       const stillExists=(App.db.approvalRequests||[]).includes(r);
-      if(!stillExists){deletion.rollback();return App.toast("No se pudo completar la aprobaciÃ³n")}
+      if(!stillExists){deletion.rollback();return App.toast("No se pudo completar la aprobación")}
       const reviewSnapshot={status:r.status,reviewedBy:r.reviewedBy,reviewedAt:r.reviewedAt},auditBefore=(App.db.auditLog||[]).length;
       r.status="Aprobada";r.reviewedBy=reviewerName();r.reviewedAt=new Date().toISOString();
-      App.logAction?.("EliminaciÃ³n aprobada","Seguridad",r.entityLabel);
+      App.logAction?.("Eliminación aprobada","Seguridad",r.entityLabel);
       const persisted=App.persist();
-      if(persisted===false){deletion.rollback();Object.assign(r,reviewSnapshot);if(App.db.auditLog)App.db.auditLog.splice(auditBefore);App.renderAll?.();return App.toast("No se pudo guardar la eliminaciÃ³n")}
+      if(persisted===false){deletion.rollback();Object.assign(r,reviewSnapshot);if(App.db.auditLog)App.db.auditLog.splice(auditBefore);App.renderAll?.();return App.toast("No se pudo guardar la eliminación")}
       App.toast("Solicitud aprobada");
     });
   };
 
   App.rejectRequest=function(id){
-    if(!deletionAdmin())return App.toast("Solo el dueÃ±o o administrador puede revisar eliminaciones");
+    if(!deletionAdmin())return App.toast("Solo el dueño o administrador puede revisar eliminaciones");
     const r=(App.db.approvalRequests||[]).find(x=>x.id===id);if(!r||r.status!=="Pendiente")return;
     const reviewSnapshot={status:r.status,reviewedBy:r.reviewedBy,reviewedAt:r.reviewedAt},auditBefore=(App.db.auditLog||[]).length;
     r.status="Rechazada";r.reviewedBy=reviewerName();r.reviewedAt=new Date().toISOString();
-    App.logAction?.("EliminaciÃ³n rechazada","Seguridad",r.entityLabel);
+    App.logAction?.("Eliminación rechazada","Seguridad",r.entityLabel);
     const persisted=App.persist();
     if(persisted===false){Object.assign(r,reviewSnapshot);if(App.db.auditLog)App.db.auditLog.splice(auditBefore);return App.toast("No se pudo guardar el rechazo")}
     App.toast("Solicitud rechazada");
@@ -535,11 +535,11 @@ App.printReceipt=function(id){
     App.byId("approvalRejectedCount").textContent=all.filter(r=>r.status==="Rechazada").length;
     App.byId("approvalTodayCount").textContent=all.filter(r=>r.requestedAt?.slice(0,10)===App.today()).length;
     const actions=deletionAdmin();
-    App.byId("approvalList").innerHTML=pending.map(r=>`<div class="row"><div><strong>${r.action}: ${r.entityLabel}</strong><small>${r.requestedBy} Â· ${r.requestedRole} Â· ${new Date(r.requestedAt).toLocaleString()}</small></div>${actions?`<div class="manage-actions"><button class="btn primary" onclick="App.approveRequest('${r.id}')">Aprobar</button><button class="btn danger" onclick="App.rejectRequest('${r.id}')">Rechazar</button></div>`:""}</div>`).join("")||'<div class="muted">No hay solicitudes pendientes.</div>';
-    App.byId("approvalHistory").innerHTML=all.filter(r=>r.status!=="Pendiente").slice().reverse().map(r=>`<div class="row"><div><strong>${r.entityLabel}</strong><small>${r.requestedBy} solicitÃ³ eliminar Â· revisÃ³ ${r.reviewedBy||"Administrador"}</small></div><span class="${r.status==="Aprobada"?"approval-approved":"approval-rejected"}">${r.status}</span></div>`).join("")||'<div class="muted">Sin historial.</div>';
+    App.byId("approvalList").innerHTML=pending.map(r=>`<div class="row"><div><strong>${r.action}: ${r.entityLabel}</strong><small>${r.requestedBy} · ${r.requestedRole} · ${new Date(r.requestedAt).toLocaleString()}</small></div>${actions?`<div class="manage-actions"><button class="btn primary" onclick="App.approveRequest('${r.id}')">Aprobar</button><button class="btn danger" onclick="App.rejectRequest('${r.id}')">Rechazar</button></div>`:""}</div>`).join("")||'<div class="muted">No hay solicitudes pendientes.</div>';
+    App.byId("approvalHistory").innerHTML=all.filter(r=>r.status!=="Pendiente").slice().reverse().map(r=>`<div class="row"><div><strong>${r.entityLabel}</strong><small>${r.requestedBy} solicitó eliminar · revisó ${r.reviewedBy||"Administrador"}</small></div><span class="${r.status==="Aprobada"?"approval-approved":"approval-rejected"}">${r.status}</span></div>`).join("")||'<div class="muted">Sin historial.</div>';
   };
 
-  App.deleteButtonLabel=function(){return deletionAdmin()?"Eliminar":"Solicitar eliminaciÃ³n"};
+  App.deleteButtonLabel=function(){return deletionAdmin()?"Eliminar":"Solicitar eliminación"};
 })();
 
 ;
@@ -554,7 +554,7 @@ App.requireClientAccess=function(){
 App.saveClient = function(){
   if(!App.requireClientAccess())return;
   if(!App.val("clientName"))return App.toast("Escribe el nombre");
-  if(App.val("clientPhone")&&!App.validPhone(App.val("clientPhone")))return App.toast("WhatsApp invÃ¡lido");
+  if(App.val("clientPhone")&&!App.validPhone(App.val("clientPhone")))return App.toast("WhatsApp inválido");
   if(App.hasDuplicateClient(App.val("clientPhone")))return App.toast("Ya existe un cliente con ese WhatsApp");
   App.db.clients.push({id:App.uid(),name:App.val("clientName"),phone:App.val("clientPhone"),birthday:App.val("clientBirthday"),frequency:Number(App.val("clientFrequency")||20),style:App.val("clientStyle"),points:0,visits:0,lastVisit:""});
   App.hide("clientForm");["clientName","clientPhone","clientBirthday","clientStyle"].forEach(id=>App.byId(id).value="");App.persist();
@@ -581,7 +581,7 @@ App.saveEditedClient=function(){
   const id=App.val("editClientId"),c=App.db.clients.find(x=>x.id===id);if(!c)return;
   const name=App.val("editClientName").trim(),phone=App.val("editClientPhone").trim();
   if(!name)return App.toast("Escribe el nombre");
-  if(phone&&!App.validPhone(phone))return App.toast("WhatsApp invÃ¡lido");
+  if(phone&&!App.validPhone(phone))return App.toast("WhatsApp inválido");
   const dup=App.db.clients.some(x=>x.id!==id&&phone&&String(x.phone||"").replace(/\D/g,"")===phone.replace(/\D/g,""));
   if(dup)return App.toast("Ya existe otro cliente con ese WhatsApp");
   if(c.firebaseUid&&String(c.phone||"").replace(/\D/g,"")!==phone.replace(/\D/g,""))return App.toast("El teléfono de una cuenta vinculada necesita verificación de identidad. Contacta a soporte antes de cambiarlo.");
@@ -599,7 +599,7 @@ App.renderClients = function(){
   const q=App.filters.clients||"";
   const data=App.db.clients.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.phone||"").includes(q));
   App.byId("clientList").innerHTML=data.map(c=>`<article class="card">
-    <h3>${c.name}</h3><div class="muted">${c.phone||"Sin telÃ©fono"}</div>
+    <h3>${c.name}</h3><div class="muted">${c.phone||"Sin teléfono"}</div>
     <div class="big">${c.points||0} pts</div><div class="muted">${c.visits||0} visitas</div><p>${c.style||""}</p>
     <div class="manage-actions">
       <button type="button" class="btn secondary" onclick="App.openClientHistory('${c.id}')">Historial</button>
@@ -617,13 +617,13 @@ App.openClientHistory=function(id){
  const c=App.db.clients.find(x=>x.id===id);if(!c)return;
  const appts=App.db.appointments.filter(a=>a.clientId===id).slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  const notes=App.db.clientHistory.filter(x=>x.clientId===id).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
- App.byId("clientHistoryTitle").textContent=`Historial Â· ${c.name}`;
- App.byId("clientRecordSummary").innerHTML=`<strong>${c.visits||0} visitas</strong> Â· ${c.points||0} puntos Â· ${c.phone||"Sin telÃ©fono"}${c.style?`<br>Notas: ${c.style}`:""}`;
+ App.byId("clientHistoryTitle").textContent=`Historial · ${c.name}`;
+ App.byId("clientRecordSummary").innerHTML=`<strong>${c.visits||0} visitas</strong> · ${c.points||0} puntos · ${c.phone||"Sin teléfono"}${c.style?`<br>Notas: ${c.style}`:""}`;
  const events=[
-   ...notes.map(n=>({sort:n.date||"",html:`<article class="history-event"><div><strong>${n.date||""} Â· Nota de atenciÃ³n</strong><p>${n.note||""}</p></div>${(n.photos||[]).length?`<div class="history-thumbs">${n.photos.map(p=>`<img src="${p}" alt="Foto del historial">`).join("")}</div>`:""}</article>`})),
-   ...appts.map(a=>({sort:(a.date||"")+" "+(a.time||""),html:`<article class="history-event"><div><strong>${a.date} ${a.time} Â· ${App.serviceName(a.serviceId)}</strong><small>${App.barberName(a.barberId)} Â· ${a.status}</small></div></article>`}))
+   ...notes.map(n=>({sort:n.date||"",html:`<article class="history-event"><div><strong>${n.date||""} · Nota de atención</strong><p>${n.note||""}</p></div>${(n.photos||[]).length?`<div class="history-thumbs">${n.photos.map(p=>`<img src="${p}" alt="Foto del historial">`).join("")}</div>`:""}</article>`})),
+   ...appts.map(a=>({sort:(a.date||"")+" "+(a.time||""),html:`<article class="history-event"><div><strong>${a.date} ${a.time} · ${App.serviceName(a.serviceId)}</strong><small>${App.barberName(a.barberId)} · ${a.status}</small></div></article>`}))
  ].sort((a,b)=>b.sort.localeCompare(a.sort));
- App.byId("clientHistoryTimeline").innerHTML=`<div class="actions"><button class="btn primary" onclick="App.addClientHistoryEntry('${id}')">+ Agregar nota y fotos</button></div>${events.map(x=>x.html).join("")||'<div class="muted">Este cliente todavÃ­a no tiene historial.</div>'}`;
+ App.byId("clientHistoryTimeline").innerHTML=`<div class="actions"><button class="btn primary" onclick="App.addClientHistoryEntry('${id}')">+ Agregar nota y fotos</button></div>${events.map(x=>x.html).join("")||'<div class="muted">Este cliente todavía no tiene historial.</div>'}`;
  App.byId("clientHistoryModal").classList.remove("hidden");App.byId("clientHistoryModal").setAttribute("aria-hidden","false");
 };
 App.closeClientHistory=function(){App.byId("clientHistoryModal")?.classList.add("hidden");App.byId("clientHistoryModal")?.setAttribute("aria-hidden","true")};
@@ -689,7 +689,7 @@ App.saveBarber = function(){
     App.hide("barberForm");App.toast(existing?"Profesional actualizado":"Profesional guardado");
   };
   const file=App.byId("barberPhoto")?.files?.[0];
-  if(file)App.compressImageLocal(file,360,.64).then(photo=>{if(!photo)throw new Error("Foto vacÃ­a");finish(photo)}).catch(e=>{console.error("[SAMBRIX foto profesional]",e);App.toast("No se pudo procesar la foto. Prueba otra imagen.");});
+  if(file)App.compressImageLocal(file,360,.64).then(photo=>{if(!photo)throw new Error("Foto vacía");finish(photo)}).catch(e=>{console.error("[SAMBRIX foto profesional]",e);App.toast("No se pudo procesar la foto. Prueba otra imagen.");});
   else finish("");
 };
 App.editBarber = function(id){
@@ -706,10 +706,10 @@ App.editBarber = function(id){
 };
 App.deleteBarber = function(id){App.requestDelete("barber",id);};
 App.renderBarbers = function(){
-  App.byId("barberList").innerHTML=App.db.barbers.map(b=>{const photo=b.photo||App.db.business.clientApp?.barberPhotos?.[b.id]||"";return `<article class="card professional-card" data-barber-id="${b.id}">${photo?`<img class="catalog-card-photo professional-photo" src="${photo}" alt="${b.name}">`:""}<h3>${b.name}</h3><div class="muted">${b.phone||"Sin telÃ©fono"}</div><div class="big">${b.commission}%</div><div class="muted">ComisiÃ³n</div><div class="manage-actions"><button class="btn edit" onclick="App.editBarber('${b.id}')">Editar</button><button class="btn danger" onclick="App.deleteBarber('${b.id}')">${App.deleteButtonLabel()}</button></div></article>`}).join("");
+  App.byId("barberList").innerHTML=App.db.barbers.map(b=>{const photo=b.photo||App.db.business.clientApp?.barberPhotos?.[b.id]||"";return `<article class="card professional-card" data-barber-id="${b.id}">${photo?`<img class="catalog-card-photo professional-photo" src="${photo}" alt="${b.name}">`:""}<h3>${b.name}</h3><div class="muted">${b.phone||"Sin teléfono"}</div><div class="big">${b.commission}%</div><div class="muted">Comisión</div><div class="manage-actions"><button class="btn edit" onclick="App.editBarber('${b.id}')">Editar</button><button class="btn danger" onclick="App.deleteBarber('${b.id}')">${App.deleteButtonLabel()}</button></div></article>`}).join("");
 };
 
-/* ===== FASE 20.22 â€” FOTO PROFESIONAL ===== */
+/* ===== FASE 20.22 — FOTO PROFESIONAL ===== */
 App.byId("barberPhoto")?.addEventListener("change",e=>{
  const file=e.target.files?.[0], preview=App.byId("barberPhotoPreview");if(!preview)return;
  if(!file){preview.src="";preview.classList.add("hidden");return}
@@ -726,7 +726,7 @@ App.requireAppointmentAccess=function(){
 App.fillAppointmentSelects = function(){
   App.byId("apptClient").innerHTML=App.db.clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
   App.byId("apptBarber").innerHTML=App.db.barbers.map(b=>`<option value="${b.id}">${b.name}</option>`).join("");
-  App.byId("apptService").innerHTML=App.db.services.map(s=>`<option value="${s.id}">${s.name} Â· ${App.money(s.price)}</option>`).join("");
+  App.byId("apptService").innerHTML=App.db.services.map(s=>`<option value="${s.id}">${s.name} · ${App.money(s.price)}</option>`).join("");
 };
 App.saveAppointment = function(){
   if(!App.requireAppointmentAccess())return;
@@ -734,7 +734,7 @@ App.saveAppointment = function(){
   const branchId=window.SaaS?.getContext?.()?.branchId||App.db?.meta?.branchId||"";
   const d={id:App.uid(),clientId:App.val("apptClient"),barberId:App.val("apptBarber"),serviceId:App.val("apptService"),date:App.val("apptDate"),time:App.val("apptTime"),status:App.val("apptStatus"),businessId,branchId};
   if(!d.clientId||!d.barberId||!d.serviceId||!d.date||!d.time)return App.toast("Completa la cita");
-  if(App.appointmentConflict(d))return App.toast(`Ese ${App.businessVocabulary?.().staffOne||"profesional"} no estÃ¡ disponible durante todo el servicio`);
+  if(App.appointmentConflict(d))return App.toast(`Ese ${App.businessVocabulary?.().staffOne||"profesional"} no está disponible durante todo el servicio`);
   App.db.appointments.push(d);App.hide("appointmentForm");App.persist();
 };
 App.editAppointment = function(id){
@@ -748,7 +748,7 @@ App.editAppointment = function(id){
     fields:[
       {name:"clientId",label:"Cliente",type:"select",value:missingClient?"":a.clientId,options:[{value:"",label:"Seleccionar cliente"},...App.db.clients.map(c=>({value:c.id,label:c.name}))]},
       {name:"barberId",label:(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase()),type:"select",value:a.barberId,options:App.db.barbers.map(b=>({value:b.id,label:b.name}))},
-      {name:"serviceId",label:"Servicio",type:"select",value:a.serviceId,options:App.db.services.map(s=>({value:s.id,label:`${s.name} Â· ${App.money(s.price)}`}))},
+      {name:"serviceId",label:"Servicio",type:"select",value:a.serviceId,options:App.db.services.map(s=>({value:s.id,label:`${s.name} · ${App.money(s.price)}`}))},
       {name:"date",label:"Fecha",type:"date",value:a.date},
       {name:"time",label:"Hora",type:"time",value:a.time},
       {name:"status",label:"Estado",type:"select",value:a.status,options:["Pendiente","Confirmada","Cancelada"].map(x=>({value:x,label:x}))}
@@ -774,12 +774,12 @@ App.finishAppointment = function(id){
   const c=App.db.clients.find(x=>x.id===a.clientId);
   if(c){c.lastVisit=a.date;c.points=(c.points||0)+Number(App.db.business.pointsPerService||10);c.visits=(c.visits||0)+1}
   App.db.cash.push({id:App.uid(),type:"Ingreso",concept:`${s?.name||"Servicio"} - ${App.clientName(a.clientId)}`,amount:Number(s?.price||0),method:"Efectivo",date:a.date,appointmentId:a.id,currency:App.db.business.currency});
-  App.logAction("Cita finalizada","Citas",`${App.clientName(a.clientId)} Â· ${a.date} ${a.time}`);App.db.sales.push({id:App.uid(),number:String(App.db.sales.length+1).padStart(6,"0"),date:a.date,time:a.time,clientName:App.clientName(a.clientId),barberName:App.barberName(a.barberId),currency:App.db.business.currency,total:Number(s?.price||0),items:[{name:s?.name||"Servicio",qty:1,unit:Number(s?.price||0),total:Number(s?.price||0)}]});
+  App.logAction("Cita finalizada","Citas",`${App.clientName(a.clientId)} · ${a.date} ${a.time}`);App.db.sales.push({id:App.uid(),number:String(App.db.sales.length+1).padStart(6,"0"),date:a.date,time:a.time,clientName:App.clientName(a.clientId),barberName:App.barberName(a.barberId),currency:App.db.business.currency,total:Number(s?.price||0),items:[{name:s?.name||"Servicio",qty:1,unit:Number(s?.price||0),total:Number(s?.price||0)}]});
   App.persist();
 };
 App.deleteAppointment = function(id){if(!App.requireAppointmentAccess())return;App.requestDelete("appointment",id)};
 App.renderAppointments = function(){
-  const q=App.filters.appointments||"";const data=App.db.appointments.slice().reverse().filter(a=>!q||App.clientName(a.clientId).toLowerCase().includes(q)||App.barberName(a.barberId).toLowerCase().includes(q)||App.serviceName(a.serviceId).toLowerCase().includes(q));App.byId("appointmentList").innerHTML=data.map(a=>`<div class="row"><div><strong>${a.date} ${a.time} Â· ${App.clientName(a.clientId)}</strong><small>${App.serviceName(a.serviceId)} Â· ${App.barberName(a.barberId)} Â· ${a.status}</small></div><div class="manage-actions">${a.status!=="Finalizada"&&a.status!=="Cancelada"?`<button class="btn secondary" onclick="App.finishAppointment('${a.id}')">Finalizar</button>`:""}<button class="btn edit" onclick="App.editAppointment('${a.id}')">Editar</button><button class="btn danger" onclick="App.deleteAppointment('${a.id}')">${App.deleteButtonLabel()}</button></div></div>`).join("")||'<div class="muted">Sin citas.</div>';
+  const q=App.filters.appointments||"";const data=App.db.appointments.slice().reverse().filter(a=>!q||App.clientName(a.clientId).toLowerCase().includes(q)||App.barberName(a.barberId).toLowerCase().includes(q)||App.serviceName(a.serviceId).toLowerCase().includes(q));App.byId("appointmentList").innerHTML=data.map(a=>`<div class="row"><div><strong>${a.date} ${a.time} · ${App.clientName(a.clientId)}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)} · ${a.status}</small></div><div class="manage-actions">${a.status!=="Finalizada"&&a.status!=="Cancelada"?`<button class="btn secondary" onclick="App.finishAppointment('${a.id}')">Finalizar</button>`:""}<button class="btn edit" onclick="App.editAppointment('${a.id}')">Editar</button><button class="btn danger" onclick="App.deleteAppointment('${a.id}')">${App.deleteButtonLabel()}</button></div></div>`).join("")||'<div class="muted">Sin citas.</div>';
 };
 
 const oldRenderAppointmentsTerminology=App.renderAppointments;
@@ -879,12 +879,12 @@ App.stockMove = function(id,type){
   if(!App.requireInventoryAccess())return;
   const p=App.db.products.find(x=>x.id===id);if(!p)return;
   App.openFormModal({
-    tag:"STOCK",title:`${type} de inventario`,note:`Producto: <strong>${p.name}</strong> Â· Stock actual: <strong>${p.stock}</strong>`,
-    fields:[{name:"qty",label:"Cantidad",type:"number",value:1},{name:"reason",label:"Motivo",value:type==="Entrada"?"Compra / reposiciÃ³n":"Uso / venta"}],
+    tag:"STOCK",title:`${type} de inventario`,note:`Producto: <strong>${p.name}</strong> · Stock actual: <strong>${p.stock}</strong>`,
+    fields:[{name:"qty",label:"Cantidad",type:"number",value:1},{name:"reason",label:"Motivo",value:type==="Entrada"?"Compra / reposición":"Uso / venta"}],
     saveText:`Registrar ${type.toLowerCase()}`,
     onSave:()=>{
       if(!App.requireInventoryAccess())return;
-      const q=Number(App.readModal("qty")||0);if(!Number.isFinite(q)||q<=0)return App.toast("Cantidad invÃ¡lida");
+      const q=Number(App.readModal("qty")||0);if(!Number.isFinite(q)||q<=0)return App.toast("Cantidad inválida");
       if(!String(App.readModal("reason")||"").trim())return App.toast("Escribe el motivo del movimiento.");
       if(type==="Salida"&&q>p.stock)return App.toast("Stock insuficiente");
       p.stock+=type==="Entrada"?q:-q;
@@ -899,8 +899,8 @@ App.renderInventory = function(){
   App.byId("invValue").textContent=App.money(App.db.products.reduce((s,p)=>s+p.stock*p.cost,0));
   App.byId("invMoves").textContent=App.db.stockMoves.length;
   const q=App.filters.products||"";const filtered=App.db.products.filter(p=>!p.archived&&(!q||p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)));
-  App.byId("productList").innerHTML=filtered.map(p=>`<article class="card product-card">${p.photo?`<img class="catalog-card-photo" src="${p.photo}" alt="${p.name}">`:""}<h3>${p.name}</h3><div class="muted">${p.category}</div><div class="big">${p.stock} u.</div><div class="muted">MÃ­n. ${p.min} Â· Precio ${App.money(p.price)}</div><div class="actions"><button class="btn secondary" onclick="App.stockMove('${p.id}','Entrada')">+ Entrada</button><button class="btn secondary" onclick="App.stockMove('${p.id}','Salida')">- Salida</button></div><div class="manage-actions"><button class="btn edit" onclick="App.editProduct('${p.id}')">Editar</button><button class="btn danger" onclick="App.deleteProduct('${p.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
-  App.byId("stockMoveList").innerHTML=App.db.stockMoves.slice().reverse().map(m=>`<div class="row"><div><strong>${App.db.products.find(p=>p.id===m.productId)?.name||"Producto"}</strong><small>${m.date} Â· ${m.type}${m.reason?` Â· ${m.reason}`:""}</small></div><strong>${m.qty}</strong></div>`).join("")||'<div class="muted">Sin movimientos.</div>';
+  App.byId("productList").innerHTML=filtered.map(p=>`<article class="card product-card">${p.photo?`<img class="catalog-card-photo" src="${p.photo}" alt="${p.name}">`:""}<h3>${p.name}</h3><div class="muted">${p.category}</div><div class="big">${p.stock} u.</div><div class="muted">Mín. ${p.min} · Precio ${App.money(p.price)}</div><div class="actions"><button class="btn secondary" onclick="App.stockMove('${p.id}','Entrada')">+ Entrada</button><button class="btn secondary" onclick="App.stockMove('${p.id}','Salida')">- Salida</button></div><div class="manage-actions"><button class="btn edit" onclick="App.editProduct('${p.id}')">Editar</button><button class="btn danger" onclick="App.deleteProduct('${p.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
+  App.byId("stockMoveList").innerHTML=App.db.stockMoves.slice().reverse().map(m=>`<div class="row"><div><strong>${App.db.products.find(p=>p.id===m.productId)?.name||"Producto"}</strong><small>${m.date} · ${m.type}${m.reason?` · ${m.reason}`:""}</small></div><strong>${m.qty}</strong></div>`).join("")||'<div class="muted">Sin movimientos.</div>';
 };
 
 App.byId("productPhoto")?.addEventListener("change",e=>{
@@ -919,14 +919,14 @@ App.saveCash = function(){
   App.hide("cashForm");App.byId("cashConcept").value="";App.byId("cashAmount").value="";App.persist();
 };
 App.renderCash = function(){
-  App.byId("cashList").innerHTML=App.db.cash.slice().reverse().map(c=>`<div class="row"><div><strong>${c.concept}</strong><small>${c.date} Â· ${c.method} Â· ${c.currency||"$"}</small></div><strong>${c.type==="Ingreso"?"+":"-"}${c.currency||"$"}${Number(c.amount).toFixed(2)}</strong></div>`).join("")||'<div class="muted">Sin movimientos.</div>';
+  App.byId("cashList").innerHTML=App.db.cash.slice().reverse().map(c=>`<div class="row"><div><strong>${c.concept}</strong><small>${c.date} · ${c.method} · ${c.currency||"$"}</small></div><strong>${c.type==="Ingreso"?"+":"-"}${c.currency||"$"}${Number(c.amount).toFixed(2)}</strong></div>`).join("")||'<div class="muted">Sin movimientos.</div>';
 };
 
 ;
 
 /* ---- js/users.js ---- */
 App.renderRolePreview = function(){
-  const r=App.val("userRole")||"RecepciÃ³n";
+  const r=App.val("userRole")||"Recepción";
   App.byId("rolePreview").innerHTML=`<strong>${r}</strong><div class="permission-grid">${(App.rolePermissions[r]||[]).map(x=>`<span>${x}</span>`).join("")}</div>`;
 };
 App.saveUser = function(){
@@ -941,7 +941,7 @@ App.editUser = function(id){
 };
 App.deleteUser = function(id){App.requestDelete("user",id)};
 App.renderUsers = function(){
-  App.byId("userList").innerHTML=App.db.users.map(u=>`<article class="card"><h3>${u.name}</h3><div class="muted">${u.login} Â· ${u.role}</div><div class="permission-box">${(App.rolePermissions[u.role]||[]).join(" Â· ")}</div><div class="manage-actions"><button class="btn edit" onclick="App.editUser('${u.id}')">Editar</button><button class="btn danger" onclick="App.deleteUser('${u.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
+  App.byId("userList").innerHTML=App.db.users.map(u=>`<article class="card"><h3>${u.name}</h3><div class="muted">${u.login} · ${u.role}</div><div class="permission-box">${(App.rolePermissions[u.role]||[]).join(" · ")}</div><div class="manage-actions"><button class="btn edit" onclick="App.editUser('${u.id}')">Editar</button><button class="btn danger" onclick="App.deleteUser('${u.id}')">${App.deleteButtonLabel()}</button></div></article>`).join("");
 };
 
 ;
@@ -949,7 +949,7 @@ App.renderUsers = function(){
 /* ---- js/receipts.js ---- */
 App.renderReceipts = function(){
   const f=App.val("receiptFrom")||"0000-01-01",t=App.val("receiptTo")||"9999-12-31";
-  App.byId("receiptList").innerHTML=App.db.sales.filter(s=>s.date>=f&&s.date<=t).slice().reverse().map(s=>`<div class="receipt"><div class="panel-head"><div><strong>Recibo #${s.number}</strong><div class="muted">${s.date} ${s.time}${s.paymentMethod?` Â· ${s.paymentMethod}`:""}</div></div><span class="currency-chip">${s.currency}</span></div><div class="row"><strong>Cliente</strong><strong>${s.clientName}</strong></div><div class="row"><strong>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}</strong><strong>${s.barberName}</strong></div><div class="receipt-items">${s.items.map(i=>`<div class="row"><div><strong>${i.name}</strong><small>${i.qty} Ã— ${s.currency}${i.unit.toFixed(2)}</small></div><strong>${s.currency}${i.total.toFixed(2)}</strong></div>`).join("")}</div><div class="row"><strong>Total</strong><strong>${s.currency}${s.total.toFixed(2)}</strong><div class="manage-actions"><button class="btn secondary" onclick="App.printReceipt('${s.id}')">Imprimir</button><button class="btn danger" onclick="App.requestDelete('sale','${s.id}')">${App.deleteButtonLabel()}</button></div></div>`).join("")||'<div class="muted">Sin recibos.</div>';
+  App.byId("receiptList").innerHTML=App.db.sales.filter(s=>s.date>=f&&s.date<=t).slice().reverse().map(s=>`<div class="receipt"><div class="panel-head"><div><strong>Recibo #${s.number}</strong><div class="muted">${s.date} ${s.time}${s.paymentMethod?` · ${s.paymentMethod}`:""}</div></div><span class="currency-chip">${s.currency}</span></div><div class="row"><strong>Cliente</strong><strong>${s.clientName}</strong></div><div class="row"><strong>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}</strong><strong>${s.barberName}</strong></div><div class="receipt-items">${s.items.map(i=>`<div class="row"><div><strong>${i.name}</strong><small>${i.qty} × ${s.currency}${i.unit.toFixed(2)}</small></div><strong>${s.currency}${i.total.toFixed(2)}</strong></div>`).join("")}</div><div class="row"><strong>Total</strong><strong>${s.currency}${s.total.toFixed(2)}</strong><div class="manage-actions"><button class="btn secondary" onclick="App.printReceipt('${s.id}')">Imprimir</button><button class="btn danger" onclick="App.requestDelete('sale','${s.id}')">${App.deleteButtonLabel()}</button></div></div>`).join("")||'<div class="muted">Sin recibos.</div>';
 };
 
 ;
@@ -957,7 +957,7 @@ App.renderReceipts = function(){
 /* ---- js/i18n.js ---- */
 App.I18N={
   en:{"Inicio":"Home","Citas":"Appointments","Clientes":"Clients","Barberos":"Barbers","Caja":"Cash","Stock":"Inventory","Servicios":"Services","Roles":"Roles","Recibos":"Receipts","Reservas":"Bookings","Tienda":"Shop"},
-  "pt-BR":{"Inicio":"InÃ­cio","Citas":"Agendamentos","Clientes":"Clientes","Barberos":"Barbeiros","Caja":"Caixa","Stock":"Estoque","Servicios":"ServiÃ§os","Roles":"FunÃ§Ãµes","Recibos":"Recibos","Reservas":"Reservas","Tienda":"Loja"}
+  "pt-BR":{"Inicio":"Início","Citas":"Agendamentos","Clientes":"Clientes","Barberos":"Barbeiros","Caja":"Caixa","Stock":"Estoque","Servicios":"Serviços","Roles":"Funções","Recibos":"Recibos","Reservas":"Reservas","Tienda":"Loja"}
 };
 App.setLanguage = function(lang){App.db.business.language=lang;localStorage.setItem(App.KEY,JSON.stringify(App.db));location.reload()};
 App.applyLanguage = function(){
@@ -1170,16 +1170,16 @@ App.requestAppointmentChange=function(appointmentId,action){
   const a=App.db.appointments.find(x=>x.id===appointmentId);if(!a)return;
   const client=App.db.clients.find(c=>c.id===a.clientId);
   if(action==="cancel"){
-    App.confirmAction("Solicitar cancelaciÃ³n",`Cita ${a.date} ${a.time}`,()=>{
+    App.confirmAction("Solicitar cancelación",`Cita ${a.date} ${a.time}`,()=>{
       App.db.clientRequests.push({id:App.uid(),type:"cancel",appointmentId,status:"Pendiente",clientId:a.clientId,clientName:client?.name||"Cliente",phone:client?.phone||"",oldDate:a.date,oldTime:a.time,createdAt:new Date().toISOString()});
-      App.addClientActivity("Solicitud de cancelaciÃ³n",`${client?.name||"Cliente"} Â· ${a.date} ${a.time}`,client?.phone||"");
+      App.addClientActivity("Solicitud de cancelación",`${client?.name||"Cliente"} · ${a.date} ${a.time}`,client?.phone||"");
       localStorage.setItem(App.KEY,JSON.stringify(App.db));App.renderAll();App.toast("Solicitud enviada al administrador");
     });
   }else{
     const date=prompt("Nueva fecha YYYY-MM-DD",a.date);if(!date)return;
     const time=prompt("Nueva hora HH:MM",a.time);if(!time)return;
     App.db.clientRequests.push({id:App.uid(),type:"reschedule",appointmentId,status:"Pendiente",clientId:a.clientId,clientName:client?.name||"Cliente",phone:client?.phone||"",oldDate:a.date,oldTime:a.time,newDate:date,newTime:time,createdAt:new Date().toISOString()});
-    App.addClientActivity("Solicitud de reprogramaciÃ³n",`${client?.name||"Cliente"} Â· ${a.date} ${a.time} â†’ ${date} ${time}`,client?.phone||"");
+    App.addClientActivity("Solicitud de reprogramación",`${client?.name||"Cliente"} · ${a.date} ${a.time} → ${date} ${time}`,client?.phone||"");
     localStorage.setItem(App.KEY,JSON.stringify(App.db));App.renderAll();App.toast("Solicitud enviada al administrador");
   }
 };
@@ -1191,19 +1191,19 @@ App.approveClientRequest=function(id){
   if(r.type==="cancel")a.status="Cancelada";
   else{
     const candidate={...a,date:r.newDate,time:r.newTime};
-    if(App.appointmentConflict(candidate,a.id))return App.toast("El nuevo horario estÃ¡ ocupado");
+    if(App.appointmentConflict(candidate,a.id))return App.toast("El nuevo horario está ocupado");
     a.date=r.newDate;a.time=r.newTime;a.status="Confirmada";
   }
   r.status="Aprobada";r.reviewedAt=new Date().toISOString();
-  App.addClientActivity(r.type==="cancel"?"CancelaciÃ³n aprobada":"ReprogramaciÃ³n aprobada",r.clientName,r.phone);
-  App.logAction("Solicitud cliente aprobada","App Cliente",`${r.clientName} Â· ${r.type}`);
+  App.addClientActivity(r.type==="cancel"?"Cancelación aprobada":"Reprogramación aprobada",r.clientName,r.phone);
+  App.logAction("Solicitud cliente aprobada","App Cliente",`${r.clientName} · ${r.type}`);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));App.renderAll();App.toast("Solicitud aprobada");
 };
 App.rejectClientRequest=function(id){
   const r=App.db.clientRequests.find(x=>x.id===id);if(!r||r.status!=="Pendiente")return;
   r.status="Rechazada";r.reviewedAt=new Date().toISOString();
-  App.addClientActivity("Solicitud rechazada",`${r.clientName} Â· ${r.type}`,r.phone);
-  App.logAction("Solicitud cliente rechazada","App Cliente",`${r.clientName} Â· ${r.type}`);
+  App.addClientActivity("Solicitud rechazada",`${r.clientName} · ${r.type}`,r.phone);
+  App.logAction("Solicitud cliente rechazada","App Cliente",`${r.clientName} · ${r.type}`);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));App.renderAll();App.toast("Solicitud rechazada");
 };
 
@@ -1216,9 +1216,9 @@ App.renderClientRequestAdmin=function(){
   App.byId("metricCancellations").textContent=App.db.clientRequests.filter(x=>x.type==="cancel").length;
   App.byId("metricShopOrders").textContent=App.db.shopOrders.length;
   const reqHtml=pending.map(r=>`
-    <div class="row"><div><strong>${r.type==="cancel"?"Cancelar cita":"Reprogramar cita"} Â· ${r.clientName}</strong><small>${r.oldDate} ${r.oldTime}${r.type==="reschedule"?` â†’ ${r.newDate} ${r.newTime}`:""}</small></div><div class="request-actions"><button class="btn primary" onclick="App.approveClientRequest('${r.id}')">Aprobar</button><button class="btn danger" onclick="App.rejectClientRequest('${r.id}')">Rechazar</button></div></div>`).join("");
+    <div class="row"><div><strong>${r.type==="cancel"?"Cancelar cita":"Reprogramar cita"} · ${r.clientName}</strong><small>${r.oldDate} ${r.oldTime}${r.type==="reschedule"?` → ${r.newDate} ${r.newTime}`:""}</small></div><div class="request-actions"><button class="btn primary" onclick="App.approveClientRequest('${r.id}')">Aprobar</button><button class="btn danger" onclick="App.rejectClientRequest('${r.id}')">Rechazar</button></div></div>`).join("");
   const shopHtml=shopPending.map(o=>`
-    <div class="row shop-order-card"><div><strong>Compra Â· ${o.phone}</strong><small>${o.items.map(i=>`${i.qty}Ã— ${i.name}`).join(", ")} Â· ${o.currency}${o.total.toFixed(2)} Â· ${o.status}${o.note?` Â· ${o.note}`:""}</small></div><div class="request-actions">${o.status==="Pendiente"?`<button class="btn primary" onclick="App.approveShopOrder('${o.id}')">Reservar</button><button class="btn danger" onclick="App.rejectShopOrder('${o.id}')">Rechazar</button>`:`<button class="btn danger" onclick="App.cancelShopOrder('${o.id}')">Cancelar reserva</button>`}</div></div>`).join("");
+    <div class="row shop-order-card"><div><strong>Compra · ${o.phone}</strong><small>${o.items.map(i=>`${i.qty}× ${i.name}`).join(", ")} · ${o.currency}${o.total.toFixed(2)} · ${o.status}${o.note?` · ${o.note}`:""}</small></div><div class="request-actions">${o.status==="Pendiente"?`<button class="btn primary" onclick="App.approveShopOrder('${o.id}')">Reservar</button><button class="btn danger" onclick="App.rejectShopOrder('${o.id}')">Rechazar</button>`:`<button class="btn danger" onclick="App.cancelShopOrder('${o.id}')">Cancelar reserva</button>`}</div></div>`).join("");
   App.byId("clientRequestAdminList").innerHTML=reqHtml+shopHtml||'<div class="muted">No hay solicitudes pendientes.</div>';
   const activity=[...(App.db.clientActivity||[])].slice().reverse().slice(0,100);
   App.byId("clientActivityAdminList").innerHTML=activity.map(x=>`<div class="row"><div><strong>${x.type}</strong><small>${x.detail}</small></div><span class="audit-chip">${new Date(x.at).toLocaleString()}</span></div>`).join("")||'<div class="muted">Sin actividad.</div>';
@@ -1246,7 +1246,7 @@ App.createShopOrder=function(){
     saleId:""
   };
   App.db.shopOrders.push(order);
-  App.addClientActivity("Solicitud de compra",`${phone} Â· ${order.currency}${order.total.toFixed(2)}`,phone);
+  App.addClientActivity("Solicitud de compra",`${phone} · ${order.currency}${order.total.toFixed(2)}`,phone);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));
   App.clientCart=[];
   App.renderClientShop();
@@ -1268,11 +1268,11 @@ App.approveShopOrder=function(id){
 
   o.status="Reservado";
   o.reservedAt=new Date().toISOString();
-  App.logAction("Pedido reservado","App Cliente",`${o.phone} Â· ${o.currency}${o.total.toFixed(2)}`);
-  App.addClientActivity("Pedido reservado",`${o.phone} Â· pendiente de pago`,o.phone);
+  App.logAction("Pedido reservado","App Cliente",`${o.phone} · ${o.currency}${o.total.toFixed(2)}`);
+  App.addClientActivity("Pedido reservado",`${o.phone} · pendiente de pago`,o.phone);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));
   App.renderAll();
-  App.toast("Pedido reservado. Stock aÃºn no descontado.");
+  App.toast("Pedido reservado. Stock aún no descontado.");
 };
 
 App.rejectShopOrder=function(id){
@@ -1288,25 +1288,25 @@ App.rejectShopOrder=function(id){
 
 App.cancelShopOrder=function(id){
   const o=App.db.shopOrders.find(x=>x.id===id);if(!o)return;
-  if(o.status==="Pagado/Entregado")return App.toast("El pedido ya fue cobrado. Usa devoluciÃ³n.");
+  if(o.status==="Pagado/Entregado")return App.toast("El pedido ya fue cobrado. Usa devolución.");
   o.status="Cancelado";
   o.cancelledAt=new Date().toISOString();
-  App.logAction("Pedido cancelado","App Cliente",`${o.phone} Â· sin movimiento de stock`);
-  App.addClientActivity("Pedido cancelado",`${o.phone} Â· stock sin cambios`,o.phone);
+  App.logAction("Pedido cancelado","App Cliente",`${o.phone} · sin movimiento de stock`);
+  App.addClientActivity("Pedido cancelado",`${o.phone} · stock sin cambios`,o.phone);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));
   App.renderAll();
-  App.toast("Pedido cancelado. El stock no cambiÃ³.");
+  App.toast("Pedido cancelado. El stock no cambió.");
 };
 
 App.canCheckoutOrder=function(){
-  return ["Administrador","RecepciÃ³n"].includes(App.currentUser()?.role);
+  return ["Administrador","Recepción"].includes(App.currentUser()?.role);
 };
 
 /* CASHIER/ADMIN: real sale happens here */
 App.checkoutAndDeliverOrder=function(id){
-  if(!App.canCheckoutOrder())return App.toast("Solo Administrador o RecepciÃ³n/Caja puede cobrar");
+  if(!App.canCheckoutOrder())return App.toast("Solo Administrador o Recepción/Caja puede cobrar");
   const o=App.db.shopOrders.find(x=>x.id===id);
-  if(!o||o.status!=="Reservado")return App.toast("El pedido no estÃ¡ reservado");
+  if(!o||o.status!=="Reservado")return App.toast("El pedido no está reservado");
 
   for(const item of o.items){
     const p=App.db.products.find(x=>x.id===item.id);
@@ -1315,7 +1315,7 @@ App.checkoutAndDeliverOrder=function(id){
     }
   }
 
-  const method=prompt("MÃ©todo de pago: Efectivo / Pago mÃ³vil / Transferencia / Divisa","Efectivo")||"Efectivo";
+  const method=prompt("Método de pago: Efectivo / Pago móvil / Transferencia / Divisa","Efectivo")||"Efectivo";
   const client=App.db.clients.find(c=>App.normalizePhone(c.phone)===App.normalizePhone(o.phone));
   const sale={
     id:App.uid(),
@@ -1361,8 +1361,8 @@ App.checkoutAndDeliverOrder=function(id){
   o.saleId=sale.id;
   o.paymentMethod=method;
 
-  App.logAction("Pedido cobrado y entregado","Caja",`${o.phone} Â· ${sale.currency}${sale.total.toFixed(2)} Â· ${method}`);
-  App.addClientActivity("Compra completada",`${o.phone} Â· ${sale.currency}${sale.total.toFixed(2)}`,o.phone);
+  App.logAction("Pedido cobrado y entregado","Caja",`${o.phone} · ${sale.currency}${sale.total.toFixed(2)} · ${method}`);
+  App.addClientActivity("Compra completada",`${o.phone} · ${sale.currency}${sale.total.toFixed(2)}`,o.phone);
 
   localStorage.setItem(App.KEY,JSON.stringify(App.db));
   App.renderAll();
@@ -1373,16 +1373,16 @@ App.checkoutAndDeliverOrder=function(id){
 App.returnShopOrder=function(id){
   if(!App.isAdmin())return App.toast("Solo el administrador puede procesar devoluciones");
   const o=App.db.shopOrders.find(x=>x.id===id);
-  if(!o||o.status!=="Pagado/Entregado")return App.toast("Este pedido no estÃ¡ pagado");
+  if(!o||o.status!=="Pagado/Entregado")return App.toast("Este pedido no está pagado");
 
-  App.confirmAction("Procesar devoluciÃ³n","Se devolverÃ¡ el producto al inventario y se registrarÃ¡ la salida de dinero.",()=>{
+  App.confirmAction("Procesar devolución","Se devolverá el producto al inventario y se registrará la salida de dinero.",()=>{
     const sale=App.db.sales.find(s=>s.id===o.saleId);
     for(const item of o.items){
       const p=App.db.products.find(x=>x.id===item.id);
       if(p){
         p.stock=Number(p.stock)+Number(item.qty);
         App.db.stockMoves.push({
-          id:App.uid(),productId:p.id,type:"Entrada",qty:Number(item.qty),date:App.today(),reason:`DevoluciÃ³n pedido ${sale?.number||o.id}`
+          id:App.uid(),productId:p.id,type:"Entrada",qty:Number(item.qty),date:App.today(),reason:`Devolución pedido ${sale?.number||o.id}`
         });
       }
     }
@@ -1390,9 +1390,9 @@ App.returnShopOrder=function(id){
     App.db.cash.push({
       id:App.uid(),
       type:"Gasto",
-      concept:`DevoluciÃ³n pedido #${sale?.number||""}`,
+      concept:`Devolución pedido #${sale?.number||""}`,
       amount:Number(o.total||0),
-      method:o.paymentMethod||"DevoluciÃ³n",
+      method:o.paymentMethod||"Devolución",
       date:App.today(),
       currency:o.currency,
       orderId:o.id,
@@ -1402,11 +1402,11 @@ App.returnShopOrder=function(id){
     o.status="Devuelto";
     o.refundedAt=new Date().toISOString();
 
-    App.logAction("Pedido devuelto","Caja",`${o.phone} Â· ${o.currency}${Number(o.total).toFixed(2)}`);
-    App.addClientActivity("Compra devuelta",`${o.phone} Â· stock reintegrado`,o.phone);
+    App.logAction("Pedido devuelto","Caja",`${o.phone} · ${o.currency}${Number(o.total).toFixed(2)}`);
+    App.addClientActivity("Compra devuelta",`${o.phone} · stock reintegrado`,o.phone);
     localStorage.setItem(App.KEY,JSON.stringify(App.db));
     App.renderAll();
-    App.toast("DevoluciÃ³n completada y stock reintegrado");
+    App.toast("Devolución completada y stock reintegrado");
   });
 };
 
@@ -1416,13 +1416,13 @@ App.renderCashShopOrders=function(){
   box.innerHTML=list.map(o=>`
     <div class="row ${o.status==="Reservado"?"order-reserved":"order-paid"}">
       <div>
-        <strong>${o.phone} Â· ${o.currency}${Number(o.total).toFixed(2)}</strong>
-        <small>${o.items.map(i=>`${i.qty}Ã— ${i.name}`).join(", ")} Â· ${o.status}${o.paymentMethod?` Â· ${o.paymentMethod}`:""}</small>
+        <strong>${o.phone} · ${o.currency}${Number(o.total).toFixed(2)}</strong>
+        <small>${o.items.map(i=>`${i.qty}× ${i.name}`).join(", ")} · ${o.status}${o.paymentMethod?` · ${o.paymentMethod}`:""}</small>
       </div>
       <div class="request-actions">
         ${o.status==="Reservado"&&App.canCheckoutOrder()?`<button class="btn primary" onclick="App.checkoutAndDeliverOrder('${o.id}')">Cobrar y entregar</button>`:""}
         ${o.status==="Reservado"?`<button class="btn danger" onclick="App.cancelShopOrder('${o.id}')">Cancelar pedido</button>`:""}
-        ${o.status==="Pagado/Entregado"&&App.isAdmin()?`<button class="btn secondary" onclick="App.returnShopOrder('${o.id}')">DevoluciÃ³n</button>`:""}
+        ${o.status==="Pagado/Entregado"&&App.isAdmin()?`<button class="btn secondary" onclick="App.returnShopOrder('${o.id}')">Devolución</button>`:""}
       </div>
     </div>`).join("")||'<div class="muted">No hay pedidos reservados o cobrados.</div>';
 };
@@ -1485,7 +1485,7 @@ App.renderClientBooking=function(){
   if(App.clientSelection.time)summary.push(`Hora: <strong>${App.clientSelection.time}</strong>`);
   const existing=document.getElementById("clientSelectionSummary");
   if(existing)existing.remove();
-  App.byId("clientBarberPicker").insertAdjacentHTML("afterend",`<div id="clientSelectionSummary" class="selection-summary">${summary.join(" Â· ")}</div>`);
+  App.byId("clientBarberPicker").insertAdjacentHTML("afterend",`<div id="clientSelectionSummary" class="selection-summary">${summary.join(" · ")}</div>`);
 
   App.renderClientSlots();
   App.renderClientBookingSummary();
@@ -1504,7 +1504,7 @@ App.submitClientReservation=function(){
   let c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone.replace(/\D/g,""));if(!c){c={id:App.uid(),name,phone,birthday:"",frequency:20,style:App.val("clientBookNote"),points:0,visits:0,lastVisit:""};App.db.clients.push(c)}
   App.db.appointments.push({id:App.uid(),clientId:c.id,barberId,serviceId:s.id,date,time,status:"Confirmada"});App.persist();App.clientSelection={serviceId:"",barberId:"",time:""};App.clientGo("clientAppointments");App.byId("clientLookupPhone").value=phone;App.lookupClientAppointments();
 };
-App.lookupClientAppointments=function(){const phone=App.val("clientLookupPhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);App.byId("clientAppointmentsList").innerHTML=c?App.db.appointments.filter(a=>a.clientId===c.id).map(a=>`<div class="row"><strong>${a.date} ${a.time}</strong><small>${App.serviceName(a.serviceId)} Â· ${App.barberName(a.barberId)}</small></div>`).join(""):'<div class="muted">No encontrado.</div>'};
+App.lookupClientAppointments=function(){const phone=App.val("clientLookupPhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);App.byId("clientAppointmentsList").innerHTML=c?App.db.appointments.filter(a=>a.clientId===c.id).map(a=>`<div class="row"><strong>${a.date} ${a.time}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)}</small></div>`).join(""):'<div class="muted">No encontrado.</div>'};
 App.lookupClientProfile=function(){const phone=App.val("clientProfilePhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);App.byId("clientProfileData").innerHTML=c?`<div class="stats"><article><span>Visitas</span><b>${c.visits||0}</b></article><article><span>Puntos</span><b>${c.points||0}</b></article></div>`:'<div class="muted">No encontrado.</div>'};
 App.renderClientShop=function(){App.byId("clientShopList").innerHTML=App.db.products.filter(p=>!p.archived&&p.stock>0&&p.price>0).map(p=>`<article class="shop-card">${p.photo?`<img class="client-catalog-photo product" src="${p.photo}" alt="${p.name}">`:""}<h3>${p.name}</h3><div class="muted">${p.stock} disponibles</div><div class="big">${App.money(p.price)}</div></article>`).join("")||'<div class="muted">No hay productos disponibles.</div>'};
 
@@ -1513,18 +1513,18 @@ App.renderClientBookingSummary=function(){
   if(!App.byId("clientBookingSummary"))return;
   const s=App.db.services.find(x=>x.id===App.clientSelection.serviceId);
   const b=App.db.barbers.find(x=>x.id===App.clientSelection.barberId);
-  const date=App.val("clientBookDate")||"â€”";
+  const date=App.val("clientBookDate")||"—";
   App.byId("clientBookingSummary").innerHTML=`
     <div class="summary-line"><span>Servicio</span><strong>${s?.name||"Sin seleccionar"}</strong></div>
     <div class="summary-line"><span>${(App.businessVocabulary?.().staffOne||"profesional").replace(/^./,c=>c.toUpperCase())}</span><strong>${App.clientSelection.barberId===""?"Cualquiera disponible":(b?.name||"Sin seleccionar")}</strong></div>
     <div class="summary-line"><span>Fecha</span><strong>${date}</strong></div>
     <div class="summary-line"><span>Hora</span><strong>${App.clientSelection.time||"Sin seleccionar"}</strong></div>
-    <div class="summary-line"><span>Total</span><strong>${s?App.money(s.price):"â€”"}</strong></div>`;
+    <div class="summary-line"><span>Total</span><strong>${s?App.money(s.price):"—"}</strong></div>`;
 };
 App.addShopItem=function(id){
   const p=App.db.products.find(x=>x.id===id);if(!p)return;
   const item=App.clientCart.find(x=>x.id===id);
-  if(item){if(item.qty>=p.stock)return App.toast("No hay mÃ¡s stock");item.qty++}
+  if(item){if(item.qty>=p.stock)return App.toast("No hay más stock");item.qty++}
   else App.clientCart.push({id:p.id,name:p.name,price:Number(p.price),qty:1});
   App.renderClientShop();
 };
@@ -1541,7 +1541,7 @@ App.renderClientShop=function(){
 App.clientCheckout=function(){
   if(App.PRODUCTION_MODE)return App.toast("Compras en línea todavía no disponibles.");
   if(!App.clientCart.length)return;
-  const lines=App.clientCart.map(x=>`${x.qty} Ã— ${x.name} = ${App.money(x.qty*x.price)}`).join("\n");
+  const lines=App.clientCart.map(x=>`${x.qty} × ${x.name} = ${App.money(x.qty*x.price)}`).join("\n");
   const total=App.clientCart.reduce((s,x)=>s+x.qty*x.price,0);
   App.confirmAction("Solicitar compra",`${lines}\nTotal: ${App.money(total)}`,()=>{App.toast("Solicitud de compra preparada");App.clientCart=[];App.renderClientShop()});
 };
@@ -1552,14 +1552,14 @@ App.lookupClientAppointments=function(){
   if(!c){App.byId("clientAppointmentsList").innerHTML='<div class="muted">No encontrado.</div>';return}
   const data=App.db.appointments.filter(a=>a.clientId===c.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   App.byId("clientAppointmentsList").innerHTML=data.map(a=>`
-    <div class="row"><div><strong>${a.date} ${a.time}</strong><small>${App.serviceName(a.serviceId)} Â· ${App.barberName(a.barberId)} Â· ${a.status}</small></div>${["Pendiente","Confirmada"].includes(a.status)?`<div class="request-actions"><button class="btn secondary" onclick="App.requestAppointmentChange('${a.id}','reschedule')">Reprogramar</button><button class="btn danger" onclick="App.requestAppointmentChange('${a.id}','cancel')">Cancelar</button></div>`:""}</div>`).join("")||'<div class="muted">No tienes citas registradas.</div>';
+    <div class="row"><div><strong>${a.date} ${a.time}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)} · ${a.status}</small></div>${["Pendiente","Confirmada"].includes(a.status)?`<div class="request-actions"><button class="btn secondary" onclick="App.requestAppointmentChange('${a.id}','reschedule')">Reprogramar</button><button class="btn danger" onclick="App.requestAppointmentChange('${a.id}','cancel')">Cancelar</button></div>`:""}</div>`).join("")||'<div class="muted">No tienes citas registradas.</div>';
 };
 
 App.lookupClientProfile=function(){
   const phone=App.val("clientProfilePhone").replace(/\D/g,""),c=App.db.clients.find(x=>(x.phone||"").replace(/\D/g,"")===phone);
   if(!c){App.byId("clientProfileData").innerHTML='<div class="muted">No encontrado.</div>';App.byId("clientPersonalPromos").innerHTML="";return}
   const progress=Math.min(100,(Number(c.points||0)/100)*100);
-  App.byId("clientProfileData").innerHTML=`<div class="loyalty-card"><span>PROGRAMA DE FIDELIDAD</span><h2 style="color:#fff;margin:8px 0">${c.name}</h2><div><strong>${c.points||0} puntos</strong> Â· ${c.visits||0} visitas</div><div class="loyalty-progress"><span style="width:${progress}%"></span></div><small>${progress>=100?"Cliente VIP":"Avanza hacia nivel VIP"}</small></div>`;
+  App.byId("clientProfileData").innerHTML=`<div class="loyalty-card"><span>PROGRAMA DE FIDELIDAD</span><h2 style="color:#fff;margin:8px 0">${c.name}</h2><div><strong>${c.points||0} puntos</strong> · ${c.visits||0} visitas</div><div class="loyalty-progress"><span style="width:${progress}%"></span></div><small>${progress>=100?"Cliente VIP":"Avanza hacia nivel VIP"}</small></div>`;
   const promos=[];if((c.visits||0)>=5)promos.push({title:"Cliente frecuente",text:"Pregunta por tu beneficio especial"});if((c.points||0)>=100)promos.push({title:"Beneficio VIP",text:"Tienes beneficios exclusivos disponibles"});
   App.byId("clientPersonalPromos").innerHTML=`<h3>Promociones para ti</h3>${promos.map(p=>`<div class="personal-promo"><h3>${p.title}</h3><div>${p.text}</div></div>`).join("")||'<div class="muted">Sigue acumulando visitas y puntos para desbloquear beneficios.</div>'}`;
 };
@@ -1569,8 +1569,8 @@ App.lookupClientHistory=function(){
   if(!c){App.byId("clientHistorySummary").innerHTML="";App.byId("clientHistoryList").innerHTML='<div class="muted">No encontrado.</div>';return}
   const visits=App.db.appointments.filter(a=>a.clientId===c.id&&a.status==="Finalizada").sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
   const spent=App.db.sales.filter(s=>(s.clientId&&s.clientId===c.id)||(!s.clientId&&s.clientName===c.name)).reduce((sum,s)=>sum+Number(s.total||0),0);
-  App.byId("clientHistorySummary").innerHTML=`<article><span>Visitas</span><b>${visits.length}</b></article><article><span>Puntos</span><b>${c.points||0}</b></article><article><span>Gastado</span><b>${App.money(spent)}</b></article><article><span>Ãšltima visita</span><b style="font-size:14px">${c.lastVisit||"â€”"}</b></article>`;
-  App.byId("clientHistoryList").innerHTML=`<div class="client-timeline">${visits.map(a=>`<div class="timeline-item"><strong>${a.date} Â· ${App.serviceName(a.serviceId)}</strong><div class="muted">${App.barberName(a.barberId)} Â· ${a.time}</div></div>`).join("")||'<div class="muted">AÃºn no tienes visitas finalizadas.</div>'}</div>`;
+  App.byId("clientHistorySummary").innerHTML=`<article><span>Visitas</span><b>${visits.length}</b></article><article><span>Puntos</span><b>${c.points||0}</b></article><article><span>Gastado</span><b>${App.money(spent)}</b></article><article><span>Última visita</span><b style="font-size:14px">${c.lastVisit||"—"}</b></article>`;
+  App.byId("clientHistoryList").innerHTML=`<div class="client-timeline">${visits.map(a=>`<div class="timeline-item"><strong>${a.date} · ${App.serviceName(a.serviceId)}</strong><div class="muted">${App.barberName(a.barberId)} · ${a.time}</div></div>`).join("")||'<div class="muted">Aún no tienes visitas finalizadas.</div>'}</div>`;
 };
 
 const App_submitClientReservation_109=App.submitClientReservation;
@@ -1579,7 +1579,7 @@ App.submitClientReservation=function(){
   App_submitClientReservation_109();
   if(App.db.appointments.length>before){
     const a=App.db.appointments[App.db.appointments.length-1],c=App.db.clients.find(x=>x.id===a.clientId);
-    App.addClientActivity("Reserva online",`${c?.name||"Cliente"} Â· ${a.date} ${a.time}`,c?.phone||"");
+    App.addClientActivity("Reserva online",`${c?.name||"Cliente"} · ${a.date} ${a.time}`,c?.phone||"");
     localStorage.setItem(App.KEY,JSON.stringify(App.db));
   }
 };
@@ -1590,7 +1590,7 @@ App.clientCheckout=function(){
   App.confirmAction("Enviar solicitud de compra",`Total: ${App.money(App.clientCart.reduce((s,x)=>s+x.qty*x.price,0))}`,()=>App.createShopOrder());
 };
 
-/* ===== FASE 20.24 â€” APP CLIENTE SEGÃšN PLAN ===== */
+/* ===== FASE 20.24 — APP CLIENTE SEGÚN PLAN ===== */
 App.applyClientPlanUI=function(){
   const canHistory=window.SaaS?.planCapability?.("clientHistory")??false;
   const canShop=window.SaaS?.planCapability?.("clientShop")??false;
@@ -1611,10 +1611,10 @@ App.applyClientPlanUI=function(){
 const _clientGo2024=App.clientGo;
 App.clientGo=function(page){
   if(page==="clientHistory" && !(window.SaaS?.planCapability?.("clientHistory")??false)){
-    return App.toast("Historial del cliente estÃ¡ disponible desde Pro");
+    return App.toast("Historial del cliente está disponible desde Pro");
   }
   if(page==="clientShop" && !(window.SaaS?.planCapability?.("clientShop")??false)){
-    return App.toast("Tienda estÃ¡ disponible desde Pro");
+    return App.toast("Tienda está disponible desde Pro");
   }
   return _clientGo2024(page);
 };
@@ -1626,7 +1626,7 @@ App.renderClientApp=function(){
   return r;
 };
 
-/* ===== FASE 20.25 â€” PORTADA BÃSICA ===== */
+/* ===== FASE 20.25 — PORTADA BÁSICA ===== */
 App.applyBasicClientCover=function(){
   const c=App.db.business.clientApp||{},hero=document.querySelector("#clientHome .client-hero");
   if(!hero)return;
@@ -1654,14 +1654,14 @@ App.renderHome=function(){
   App.byId("statFinished").textContent=a.filter(x=>x.status==="Finalizada").length;
   App.byId("statSales").textContent=App.money(App.db.cash.filter(x=>x.date===App.today()&&x.type==="Ingreso").reduce((s,x)=>s+Number(x.amount),0));
   App.byId("statLowStock").textContent=App.db.products.filter(p=>p.stock<=p.min).length;
-  App.byId("homeAppointments").innerHTML=a.map(x=>{const b=App.db.barbers.find(z=>z.id===x.barberId),photo=b?.photo||App.db.business.clientApp?.barberPhotos?.[x.barberId]||"";return `<div class="row home-appt-row">${photo?`<img class="mini-avatar" src="${photo}" alt="${b?.name||"Profesional"}">`:""}<div><strong>${x.time} Â· ${App.clientName(x.clientId)}</strong><small>${App.serviceName(x.serviceId)} Â· ${App.barberName(x.barberId)}</small></div></div>`}).join("")||'<div class="muted">Sin citas hoy.</div>';
+  App.byId("homeAppointments").innerHTML=a.map(x=>{const b=App.db.barbers.find(z=>z.id===x.barberId),photo=b?.photo||App.db.business.clientApp?.barberPhotos?.[x.barberId]||"";return `<div class="row home-appt-row">${photo?`<img class="mini-avatar" src="${photo}" alt="${b?.name||"Profesional"}">`:""}<div><strong>${x.time} · ${App.clientName(x.clientId)}</strong><small>${App.serviceName(x.serviceId)} · ${App.barberName(x.barberId)}</small></div></div>`}).join("")||'<div class="muted">Sin citas hoy.</div>';
   const team=App.db.barbers.slice(0,6).map(b=>{const photo=b.photo||App.db.business.clientApp?.barberPhotos?.[b.id]||"";return `<div class="home-team-person">${photo?`<img class="mini-avatar" src="${photo}" alt="${b.name}">`:""}<small>${b.name}</small></div>`}).join("");
   const hasInventory=window.SaaS?.featureAllowed?.("inventario")??true;
   App.byId("homeSummary").innerHTML=`<div class="row"><strong>Clientes</strong><strong>${App.db.clients.length}</strong></div><div class="row"><strong>${App.businessVocabulary?.().staff||"Profesionales"}</strong><strong>${App.db.barbers.length}</strong></div>${team?`<div class="home-team-strip">${team}</div>`:""}${hasInventory?`<div class="row"><strong>Productos</strong><strong>${App.db.products.length}</strong></div>`:""}`;
 };
 
 
-/* ===== FASE 20.13 â€” IDENTIDAD DINÃMICA DEL NEGOCIO ===== */
+/* ===== FASE 20.13 — IDENTIDAD DINÁMICA DEL NEGOCIO ===== */
 const oldRenderHome_2013=App.renderHome;
 App.renderHome=function(){
   oldRenderHome_2013();
@@ -1672,12 +1672,12 @@ App.renderHome=function(){
   }
   const subtitle=document.querySelector("#inicio .owner-hero p, #inicio .hero p");
   if(subtitle && b){
-    subtitle.textContent=`Panel principal Â· ${b.type||"Negocio"}`;
+    subtitle.textContent=`Panel principal · ${b.type||"Negocio"}`;
   }
 };
 App.sambrixBusinessHomeIdentity=true;
 
-/* ===== FASE 20.25 â€” INICIO COHERENTE POR PLAN ===== */
+/* ===== FASE 20.25 — INICIO COHERENTE POR PLAN ===== */
 App.openBasicReceipt=function(){
   const today=App.today();
   const completed=App.db.appointments.filter(a=>a.date===today&&["Completada","Completado","Finalizada","Finalizado"].includes(a.status));
@@ -1709,7 +1709,7 @@ App.renderOwnerDashboard=function(){
   App.byId("ownerMonthSales").textContent=App.money(monthSales);
   App.byId("ownerMonthServices").textContent=`${monthServices} servicios realizados`;
   App.byId("ownerTodayAppointments").textContent=todayAppts.length;
-  App.byId("ownerNextAppointment").textContent=next?`${next.time} Â· ${App.clientName(next.clientId)}`:"Sin prÃ³ximas citas";
+  App.byId("ownerNextAppointment").textContent=next?`${next.time} · ${App.clientName(next.clientId)}`:"Sin próximas citas";
   App.byId("ownerTodayRevenue").textContent=App.money(todayRevenue);
   App.byId("ownerTodayTransactions").textContent=`${App.db.cash.filter(c=>c.date===App.today()).length} movimientos`;
   App.byId("ownerClients").textContent=App.db.clients.length;
@@ -1717,7 +1717,7 @@ App.renderOwnerDashboard=function(){
   App.byId("ownerLowStock").textContent=App.db.products.filter(p=>Number(p.stock)<=Number(p.min)).length;
 
   App.byId("ownerUpcomingAppointments").innerHTML=todayAppts.slice(0,6).map(a=>`
-    <div class="row"><div><strong>${a.time} Â· ${App.clientName(a.clientId)}</strong><small>${App.serviceName(a.serviceId)} Â· ${App.barberName(a.barberId)}</small></div><span class="client-badge">${a.status}</span></div>`).join("")||'<div class="muted">Sin citas para hoy.</div>';
+    <div class="row"><div><strong>${a.time} · ${App.clientName(a.clientId)}</strong><small>${App.serviceName(a.serviceId)} · ${App.barberName(a.barberId)}</small></div><span class="client-badge">${a.status}</span></div>`).join("")||'<div class="muted">Sin citas para hoy.</div>';
 
   const perf=App.db.barbers.map(b=>{
     const sales=App.db.sales.filter(s=>s.date.startsWith(month)&&s.barberName===b.name).reduce((sum,s)=>sum+Number(s.total||0),0);
@@ -1730,11 +1730,11 @@ App.renderOwnerDashboard=function(){
   const svc={};
   App.db.sales.filter(s=>s.date.startsWith(month)).forEach(s=>(s.items||[]).forEach(i=>svc[i.name]=(svc[i.name]||0)+Number(i.qty||1)));
   App.byId("ownerTopServices").innerHTML=Object.entries(svc).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name,count],i)=>`
-    <div class="row"><div><strong>${i+1}. ${name}</strong><small>${count} vendidos</small></div><strong>${count}</strong></div>`).join("")||'<div class="muted">AÃºn no hay ventas este mes.</div>';
+    <div class="row"><div><strong>${i+1}. ${name}</strong><small>${count} vendidos</small></div><strong>${count}</strong></div>`).join("")||'<div class="muted">Aún no hay ventas este mes.</div>';
 
   const alerts=[];
   App.db.products.filter(p=>Number(p.stock)<=Number(p.min)).forEach(p=>alerts.push({critical:Number(p.stock)<=0,text:`${p.name}: ${p.stock} unidades`}));
-  App.db.appointments.filter(a=>a.date===App.today()&&a.status==="Pendiente").forEach(a=>alerts.push({critical:false,text:`Cita pendiente ${a.time} Â· ${App.clientName(a.clientId)}`}));
+  App.db.appointments.filter(a=>a.date===App.today()&&a.status==="Pendiente").forEach(a=>alerts.push({critical:false,text:`Cita pendiente ${a.time} · ${App.clientName(a.clientId)}`}));
   App.byId("ownerAlerts").innerHTML=alerts.map(a=>`<div class="row alert-row ${a.critical?"critical":""}"><strong>${a.text}</strong></div>`).join("")||'<div class="muted">Todo bajo control.</div>';
 };
 
@@ -1746,10 +1746,10 @@ App.defaultSchedule=function(){
     {day:0,name:"Domingo",active:false,start:"09:00",end:"19:00"},
     {day:1,name:"Lunes",active:true,start:"09:00",end:"19:00"},
     {day:2,name:"Martes",active:true,start:"09:00",end:"19:00"},
-    {day:3,name:"MiÃ©rcoles",active:true,start:"09:00",end:"19:00"},
+    {day:3,name:"Miércoles",active:true,start:"09:00",end:"19:00"},
     {day:4,name:"Jueves",active:true,start:"09:00",end:"19:00"},
     {day:5,name:"Viernes",active:true,start:"09:00",end:"19:00"},
-    {day:6,name:"SÃ¡bado",active:true,start:"09:00",end:"19:00"}
+    {day:6,name:"Sábado",active:true,start:"09:00",end:"19:00"}
   ];
 };
 
@@ -1849,10 +1849,10 @@ App.renderEmployees=function(){
       <div class="inside">
         <span class="staff-badge">${e.role}</span>
         <h3>${e.name}</h3>
-        <div class="muted">${e.phone||"Sin telÃ©fono"}</div>
+        <div class="muted">${e.phone||"Sin teléfono"}</div>
         <div class="big">${App.money(p.totalSales)}</div>
         <div class="goal-bar"><span style="width:${pct}%"></span></div>
-        <div class="muted">${pct.toFixed(0)}% de meta Â· ComisiÃ³n ${App.money(p.commission)}</div>
+        <div class="muted">${pct.toFixed(0)}% de meta · Comisión ${App.money(p.commission)}</div>
         <div class="manage-actions"><button class="btn edit" onclick="App.editEmployee('${e.id}')">Editar</button><button class="btn danger" onclick="App.deleteEmployee('${e.id}')">Eliminar</button></div>
       </div>
     </article>`;
@@ -1860,7 +1860,7 @@ App.renderEmployees=function(){
 };
 
 App.fillStaffSelects=function(){
-  const opts=App.db.employees.filter(e=>e.active!==false).map(e=>`<option value="${e.id}">${e.name} Â· ${e.role}</option>`).join("");
+  const opts=App.db.employees.filter(e=>e.active!==false).map(e=>`<option value="${e.id}">${e.name} · ${e.role}</option>`).join("");
   ["attendanceEmployee","scheduleEmployee","historyEmployee"].forEach(id=>{const el=App.byId(id);if(el)el.innerHTML=opts});
 };
 
@@ -1882,7 +1882,7 @@ App.clockIn=function(){
   const time=new Date().toTimeString().slice(0,5),sch=App.scheduleForDate(e,App.today());
   const late=!!(sch?.active && App.parseHours(time)>App.parseHours(sch.start)+5);
   App.db.attendance.push({id:App.uid(),employeeId:e.id,date:App.today(),in:time,out:"",late});
-  App.logAction("Entrada marcada","Asistencia",`${e.name} Â· ${time}`);
+  App.logAction("Entrada marcada","Asistencia",`${e.name} · ${time}`);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));App.renderAll();App.toast(late?"Entrada registrada con retardo":"Entrada registrada");
 };
 App.clockOut=function(){
@@ -1891,7 +1891,7 @@ App.clockOut=function(){
   const a=[...App.db.attendance].reverse().find(x=>x.employeeId===e.id&&x.date===App.today()&&!x.out);
   if(!a)return App.toast("No hay entrada abierta");
   a.out=new Date().toTimeString().slice(0,5);
-  App.logAction("Salida marcada","Asistencia",`${e.name} Â· ${a.out}`);
+  App.logAction("Salida marcada","Asistencia",`${e.name} · ${a.out}`);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));App.renderAll();App.toast("Salida registrada");
 };
 
@@ -1905,7 +1905,7 @@ App.renderAttendance=function(){
   App.byId("attendanceHours").textContent=arr.reduce((s,a)=>s+App.workedHours(a),0).toFixed(1);
   App.byId("attendanceTodayList").innerHTML=arr.map(a=>{
     const e=App.db.employees.find(x=>x.id===a.employeeId);
-    return `<div class="row"><div><strong>${e?.name||"Empleado"}</strong><small>Entrada ${a.in} Â· Salida ${a.out||"Trabajando"} Â· ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":a.out?"attendance-good":"attendance-open"}">${a.late?"Retardo":a.out?"Completo":"Activo"}</span></div>`;
+    return `<div class="row"><div><strong>${e?.name||"Empleado"}</strong><small>Entrada ${a.in} · Salida ${a.out||"Trabajando"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":a.out?"attendance-good":"attendance-open"}">${a.late?"Retardo":a.out?"Completo":"Activo"}</span></div>`;
   }).join("")||'<div class="muted">Sin marcaciones hoy.</div>';
 };
 
@@ -1933,9 +1933,9 @@ App.renderStaffPerformance=function(){
   if(!App.byId("staffRanking"))return;
   const from=App.val("staffReportFrom")||App.today().slice(0,8)+"01",to=App.val("staffReportTo")||App.today();
   const data=App.db.employees.filter(e=>e.active!==false).map(e=>({e,p:App.staffPeriodPerformance(e.id,from,to)})).sort((a,b)=>b.p.totalSales-a.p.totalSales);
-  App.byId("staffRanking").innerHTML=data.map((x,i)=>`<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="rank-number">${i+1}</span><div><strong>${x.e.name}</strong><small>${x.p.services} servicios Â· ${x.p.products} productos</small></div></div><strong>${App.money(x.p.totalSales)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
-  App.byId("staffCommissions").innerHTML=data.map(x=>`<div class="row"><div><strong>${x.e.name}</strong><small>Servicios ${App.money(x.p.serviceSales)} Â· Productos ${App.money(x.p.productSales)}</small></div><strong>${App.money(x.p.commission)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
-  App.byId("staffPerformanceCards").innerHTML=data.map(x=>{const goal=Number(x.e.monthlyGoal||0),pct=goal?Math.min(100,x.p.totalSales/goal*100):0;return `<article class="card employee-card"><img src="${x.e.photo||""}"><div class="inside"><h3>${x.e.name}</h3><div class="big">${App.money(x.p.totalSales)}</div><div class="goal-bar"><span style="width:${pct}%"></span></div><div class="muted">${pct.toFixed(0)}% de meta Â· ComisiÃ³n ${App.money(x.p.commission)}</div></div></article>`}).join("");
+  App.byId("staffRanking").innerHTML=data.map((x,i)=>`<div class="row"><div style="display:flex;align-items:center;gap:10px"><span class="rank-number">${i+1}</span><div><strong>${x.e.name}</strong><small>${x.p.services} servicios · ${x.p.products} productos</small></div></div><strong>${App.money(x.p.totalSales)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
+  App.byId("staffCommissions").innerHTML=data.map(x=>`<div class="row"><div><strong>${x.e.name}</strong><small>Servicios ${App.money(x.p.serviceSales)} · Productos ${App.money(x.p.productSales)}</small></div><strong>${App.money(x.p.commission)}</strong></div>`).join("")||'<div class="muted">Sin datos.</div>';
+  App.byId("staffPerformanceCards").innerHTML=data.map(x=>{const goal=Number(x.e.monthlyGoal||0),pct=goal?Math.min(100,x.p.totalSales/goal*100):0;return `<article class="card employee-card"><img src="${x.e.photo||""}"><div class="inside"><h3>${x.e.name}</h3><div class="big">${App.money(x.p.totalSales)}</div><div class="goal-bar"><span style="width:${pct}%"></span></div><div class="muted">${pct.toFixed(0)}% de meta · Comisión ${App.money(x.p.commission)}</div></div></article>`}).join("");
 };
 
 App.renderEmployeeHistory=function(){
@@ -1945,12 +1945,12 @@ App.renderEmployeeHistory=function(){
   if(!e)return;
   const from=App.val("historyFrom")||App.today().slice(0,8)+"01",to=App.val("historyTo")||App.today();
   const att=App.db.attendance.filter(a=>a.employeeId===e.id&&a.date>=from&&a.date<=to);
-  App.byId("employeeAttendanceHistory").innerHTML=att.map(a=>`<div class="row"><div><strong>${a.date}</strong><small>${a.in} - ${a.out||"Abierto"} Â· ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":"attendance-good"}">${a.late?"Retardo":"Puntual"}</span></div>`).join("")||'<div class="muted">Sin asistencia.</div>';
+  App.byId("employeeAttendanceHistory").innerHTML=att.map(a=>`<div class="row"><div><strong>${a.date}</strong><small>${a.in} - ${a.out||"Abierto"} · ${App.workedHours(a).toFixed(1)} h</small></div><span class="${a.late?"attendance-late":"attendance-good"}">${a.late?"Retardo":"Puntual"}</span></div>`).join("")||'<div class="muted">Sin asistencia.</div>';
 
   const p=App.staffPeriodPerformance(e.id,from,to);
   App.byId("employeeSalesHistory").innerHTML=`<div class="row"><strong>Servicios</strong><strong>${App.money(p.serviceSales)}</strong></div><div class="row"><strong>Productos</strong><strong>${App.money(p.productSales)}</strong></div><div class="row"><strong>Servicios realizados</strong><strong>${p.services}</strong></div><div class="row"><strong>Productos vendidos</strong><strong>${p.products}</strong></div>`;
   const hours=att.reduce((s,a)=>s+App.workedHours(a),0);
-  App.byId("employeePaySummary").innerHTML=`<h2>${e.name}</h2><p>${e.role}</p><div class="row"><strong>Periodo</strong><strong>${from} a ${to}</strong></div><div class="row"><strong>Horas trabajadas</strong><strong>${hours.toFixed(1)} h</strong></div><div class="row"><strong>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div><div class="row"><strong>ComisiÃ³n a pagar</strong><strong>${App.money(p.commission)}</strong></div>`;
+  App.byId("employeePaySummary").innerHTML=`<h2>${e.name}</h2><p>${e.role}</p><div class="row"><strong>Periodo</strong><strong>${from} a ${to}</strong></div><div class="row"><strong>Horas trabajadas</strong><strong>${hours.toFixed(1)} h</strong></div><div class="row"><strong>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div><div class="row"><strong>Comisión a pagar</strong><strong>${App.money(p.commission)}</strong></div>`;
 };
 
 App.printEmployeePay=function(){
@@ -1973,13 +1973,13 @@ App.saveAbsence=function(){
   App.db.absences.push({
     id:App.uid(),employeeId,type:App.val("absenceType"),from,to,note:App.val("absenceNote"),createdAt:new Date().toISOString()
   });
-  App.logAction("Ausencia registrada","Personal",`${e?.name||"Empleado"} Â· ${App.val("absenceType")} Â· ${from} a ${to}`);
+  App.logAction("Ausencia registrada","Personal",`${e?.name||"Empleado"} · ${App.val("absenceType")} · ${from} a ${to}`);
   localStorage.setItem(App.KEY,JSON.stringify(App.db));
   App.renderAll();App.toast("Ausencia guardada");
 };
 App.deleteAbsence=function(id){
   if(!App.isAdmin())return App.toast("Solo administrador");
-  App.confirmAction("Eliminar ausencia","Â¿Eliminar este registro?",()=>{
+  App.confirmAction("Eliminar ausencia","¿Eliminar este registro?",()=>{
     App.db.absences=App.db.absences.filter(x=>x.id!==id);App.persist();
   });
 };
@@ -1990,7 +1990,7 @@ App.renderAbsences=function(){
   App.byId("absenceList").innerHTML=list.map(a=>{
     const e=App.db.employees.find(x=>x.id===a.employeeId);
     const cls=a.type==="Ausencia no justificada"?"unjustified":a.type==="Vacaciones"?"vacation":"";
-    return `<div class="row absence-card ${cls}"><div><strong>${e?.name||"Empleado"} Â· ${a.type}</strong><small>${a.from}${a.to!==a.from?` a ${a.to}`:""}${a.note?` Â· ${a.note}`:""}</small></div><button class="btn danger" onclick="App.deleteAbsence('${a.id}')">Eliminar</button></div>`;
+    return `<div class="row absence-card ${cls}"><div><strong>${e?.name||"Empleado"} · ${a.type}</strong><small>${a.from}${a.to!==a.from?` a ${a.to}`:""}${a.note?` · ${a.note}`:""}</small></div><button class="btn danger" onclick="App.deleteAbsence('${a.id}')">Eliminar</button></div>`;
   }).join("")||'<div class="muted">Sin ausencias registradas.</div>';
 };
 
@@ -2023,21 +2023,21 @@ App.renderPayroll=function(){
     <div class="row"><strong>Servicios realizados</strong><strong>${p.services}</strong></div>
     <div class="row"><strong>Productos vendidos</strong><strong>${p.products}</strong></div>
     <div class="row"><strong>Retardos</strong><strong>${att.filter(a=>a.late).length}</strong></div>
-    <div class="row"><strong>DÃ­as de ausencia</strong><strong>${abs}</strong></div>`;
+    <div class="row"><strong>Días de ausencia</strong><strong>${abs}</strong></div>`;
   App.byId("payrollReceipt").innerHTML=`
     <h2>${e.name}</h2><p>${e.role}</p>
     <div class="row"><strong>Periodo</strong><strong>${from} a ${to}</strong></div>
     <div class="row"><strong>Horas</strong><strong>${hours.toFixed(1)} h</strong></div>
     <div class="row"><strong>Ventas generadas</strong><strong>${App.money(p.totalSales)}</strong></div>
-    <div class="row"><strong>ComisiÃ³n servicios (${e.serviceCommission||0}%)</strong><strong>${App.money(p.serviceSales*(e.serviceCommission||0)/100)}</strong></div>
-    <div class="row"><strong>ComisiÃ³n productos (${e.productCommission||0}%)</strong><strong>${App.money(p.productSales*(e.productCommission||0)/100)}</strong></div>
-    <div class="row"><strong>Total comisiÃ³n</strong><strong class="payroll-total">${App.money(p.commission)}</strong></div>`;
+    <div class="row"><strong>Comisión servicios (${e.serviceCommission||0}%)</strong><strong>${App.money(p.serviceSales*(e.serviceCommission||0)/100)}</strong></div>
+    <div class="row"><strong>Comisión productos (${e.productCommission||0}%)</strong><strong>${App.money(p.productSales*(e.productCommission||0)/100)}</strong></div>
+    <div class="row"><strong>Total comisión</strong><strong class="payroll-total">${App.money(p.commission)}</strong></div>`;
 };
 
 App.printPayroll=function(){
   const box=App.byId("payrollReceipt");if(!box)return;
   const w=window.open("","_blank","width=620,height=800");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>NÃ³mina</title><style>body{font-family:Arial;padding:30px}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Nómina</title><style>body{font-family:Arial;padding:30px}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd}</style></head><body>${box.innerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);
   w.document.close();
 };
 
@@ -2050,7 +2050,7 @@ App.renderStaffPerformance=function(){
       const p=App.staffPeriodPerformance(e.id,from,to),mg=Number(e.monthlyGoal||0),wg=Number(e.weeklyGoal||mg/4||0);
       const monthlyPct=mg?Math.min(100,p.totalSales/mg*100):0;
       const weeklyPct=wg?Math.min(100,p.totalSales/wg*100):0;
-      return `<article class="card employee-card"><img src="${e.photo||""}"><div class="inside"><h3>${e.name}</h3><div class="big">${App.money(p.totalSales)}</div><div class="goal-split"><div class="goal-mini"><small>Meta semanal</small><strong>${App.money(wg)}</strong><div class="goal-bar"><span style="width:${weeklyPct}%"></span></div></div><div class="goal-mini"><small>Meta mensual</small><strong>${App.money(mg)}</strong><div class="goal-bar"><span style="width:${monthlyPct}%"></span></div></div></div><div class="muted">ComisiÃ³n ${App.money(p.commission)}</div></div></article>`;
+      return `<article class="card employee-card"><img src="${e.photo||""}"><div class="inside"><h3>${e.name}</h3><div class="big">${App.money(p.totalSales)}</div><div class="goal-split"><div class="goal-mini"><small>Meta semanal</small><strong>${App.money(wg)}</strong><div class="goal-bar"><span style="width:${weeklyPct}%"></span></div></div><div class="goal-mini"><small>Meta mensual</small><strong>${App.money(mg)}</strong><div class="goal-bar"><span style="width:${monthlyPct}%"></span></div></div></div><div class="muted">Comisión ${App.money(p.commission)}</div></div></article>`;
     }).join("");
   }
 };

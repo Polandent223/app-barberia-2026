@@ -8,8 +8,8 @@ SaaS.CONTEXT_KEY="hc_saas_context";
 SaaS.seed={
   superAdmin:{id:"superadmin-1",name:"Super Administrador",email:"",role:"SuperAdmin"},
   plans:[
-    {id:"plan-basic",name:"BÃ¡sico",price:19,active:true,features:["Citas","Clientes","Barberos","App Cliente"]},
-    {id:"plan-pro",name:"Pro",price:39,active:true,features:["Todo BÃ¡sico","Caja","Inventario","Personal","Reportes"]},
+    {id:"plan-basic",name:"Básico",price:19,active:true,features:["Citas","Clientes","Barberos","App Cliente"]},
+    {id:"plan-pro",name:"Pro",price:39,active:true,features:["Todo Básico","Caja","Inventario","Personal","Reportes"]},
     {id:"plan-premium",name:"Premium",price:69,active:true,features:["Todo Pro","Marca blanca","Sucursales","Soporte prioritario"]}
   ],
   businesses:[],supportAudit:[]
@@ -24,10 +24,10 @@ SaaS.ensureCurrentBusiness=function(){
       localStorage.removeItem(SaaS.CONTEXT_KEY);
       return;
     }
-    const app=window.App,name=app?.db?.business?.name||"BarberÃ­a Los Hermanos Camejo";
+    const app=window.App,name=app?.db?.business?.name||"Barbería Los Hermanos Camejo";
     const createdAt=new Date().toISOString();
     const nextPayment=new Date();nextPayment.setMonth(nextPayment.getMonth()+1);
-    SaaS.db.businesses.push({id:"business-main",name,type:"BarberÃ­a",owner:"Propietario",ownerEmail:"",city:"",planId:"plan-pro",status:"Activo",nextPayment:nextPayment.toISOString().slice(0,10),createdAt,branches:[{id:"branch-main",name:"Principal",city:"",active:true}]});
+    SaaS.db.businesses.push({id:"business-main",name,type:"Barbería",owner:"Propietario",ownerEmail:"",city:"",planId:"plan-pro",status:"Activo",nextPayment:nextPayment.toISOString().slice(0,10),createdAt,branches:[{id:"branch-main",name:"Principal",city:"",active:true}]});
     SaaS.save();
   }
   if(!localStorage.getItem(SaaS.CONTEXT_KEY)){
@@ -47,7 +47,7 @@ SaaS.applyTenantContext=function(){const A=window.App;if(!A?.db)return;const b=S
 SaaS.startSupport=function(id){const b=SaaS.db.businesses.find(x=>x.id===id);if(!b)return;const old=SaaS.getContext();SaaS.db.supportAudit.push({id:SaaS.uid(),businessId:b.id,businessName:b.name,action:"ENTER",at:new Date().toISOString()});SaaS.save();SaaS.setContext({businessId:b.id,branchId:b.branches?.[0]?.id||"",support:true,previous:old});SaaS.applyTenantContext();SaaS.renderSupportBanner();window.App?.toast?.(`Modo soporte: ${b.name}`)};
 SaaS.exitSupport=function(){const c=SaaS.getContext(),b=SaaS.currentBusiness();if(c.support){SaaS.db.supportAudit.push({id:SaaS.uid(),businessId:b?.id||"",businessName:b?.name||"",action:"EXIT",at:new Date().toISOString()});SaaS.save();const p=c.previous||{businessId:SaaS.db.businesses[0]?.id,branchId:SaaS.db.businesses[0]?.branches?.[0]?.id,support:false};p.support=false;SaaS.setContext(p);SaaS.applyTenantContext()}SaaS.renderSupportBanner()};
 SaaS.renderSupportBanner=function(){const b=document.getElementById("supportModeBanner");if(!b)return;const c=SaaS.getContext(),biz=SaaS.currentBusiness();b.classList.toggle("hidden",!c.support);const n=document.getElementById("supportModeBusinessName");if(n)n.textContent=biz?.name||""};
-SaaS.guardSubscription=function(){const b=SaaS.currentBusiness();if(b&&["Suspendido","Vencido"].includes(b.status)){window.App?.toast?.("SuscripciÃ³n no activa");return false}return true};
+SaaS.guardSubscription=function(){const b=SaaS.currentBusiness();if(b&&["Suspendido","Vencido"].includes(b.status)){window.App?.toast?.("Suscripción no activa");return false}return true};
 
 const SaaS_startSupport_original=SaaS.startSupport;
 SaaS.startSupport=function(id){
@@ -83,18 +83,18 @@ SaaS.renderBusinesses=function(){
   document.getElementById("saasActiveCount").textContent=SaaS.db.businesses.filter(b=>b.status==="Activo").length;
   document.getElementById("saasTrialCount").textContent=SaaS.db.businesses.filter(b=>b.status==="Prueba").length;
   document.getElementById("saasExpiredCount").textContent=SaaS.db.businesses.filter(b=>["Vencido","Suspendido"].includes(b.status)).length;
-  box.innerHTML=list.map(b=>{const p=SaaS.getPlan(b.planId);return `<article class="card saas-card"><span class="status status-${b.status}">${b.status}</span><span class="tag">${b.type}</span><h3>${b.name}</h3><div class="muted">${b.owner||"Sin dueÃ±o"} Â· ${b.city||"Sin ciudad"}</div><div class="saas-meta"><div><small>Plan</small><strong>${p?.name||"Sin plan"}</strong></div><div><small>PrÃ³ximo pago</small><strong>${b.nextPayment||"â€”"}</strong></div><div><small>Sucursales</small><strong>${b.branches?.length||0}</strong></div><div><small>ID</small><strong>${b.id}</strong></div></div><div class="manage-actions"><button class="btn secondary" onclick="SaaS.enterBusiness('${b.id}')">Abrir</button><button class="btn edit" onclick="SaaS.startSupport('${b.id}')">Soporte</button><button class="btn secondary" onclick="SaaS.openMembers('${b.id}')">Usuarios</button><button class="btn secondary" onclick="SaaS.toggleBusinessStatus('${b.id}')">${b.status==="Activo"?"Suspender":"Activar"}</button></div></article>`}).join("")||'<div class="muted">No hay negocios.</div>';
+  box.innerHTML=list.map(b=>{const p=SaaS.getPlan(b.planId);return `<article class="card saas-card"><span class="status status-${b.status}">${b.status}</span><span class="tag">${b.type}</span><h3>${b.name}</h3><div class="muted">${b.owner||"Sin dueño"} · ${b.city||"Sin ciudad"}</div><div class="saas-meta"><div><small>Plan</small><strong>${p?.name||"Sin plan"}</strong></div><div><small>Próximo pago</small><strong>${b.nextPayment||"—"}</strong></div><div><small>Sucursales</small><strong>${b.branches?.length||0}</strong></div><div><small>ID</small><strong>${b.id}</strong></div></div><div class="manage-actions"><button class="btn secondary" onclick="SaaS.enterBusiness('${b.id}')">Abrir</button><button class="btn edit" onclick="SaaS.startSupport('${b.id}')">Soporte</button><button class="btn secondary" onclick="SaaS.openMembers('${b.id}')">Usuarios</button><button class="btn secondary" onclick="SaaS.toggleBusinessStatus('${b.id}')">${b.status==="Activo"?"Suspender":"Activar"}</button></div></article>`}).join("")||'<div class="muted">No hay negocios.</div>';
 };
-SaaS.renderPlans=function(){const box=document.getElementById("saasPlanList");if(!box)return;box.innerHTML=SaaS.db.plans.map(p=>`<article class="card plan-card ${p.id==="plan-pro"?"featured":""}"><span class="tag">PLAN</span><h3>${p.name}</h3><div class="big">$${Number(p.price).toFixed(2)}/mes</div><div class="permission-box">${(p.features||[]).join(" Â· ")}</div><div class="manage-actions"><button class="btn edit" onclick="SaaS.editPlan('${p.id}')">Editar</button></div></article>`).join("")};
-SaaS.renderSupportList=function(){const box=document.getElementById("supportBusinessList");if(!box)return;box.innerHTML=SaaS.db.businesses.map(b=>`<div class="row"><div><strong>${b.name}</strong><small>${b.type} Â· ${b.status}</small></div><button class="btn primary" onclick="SaaS.startSupport('${b.id}')">Entrar como soporte</button></div>`).join("")};
-SaaS.openBusinessModal=function(){document.getElementById("businessModal")?.classList.remove("hidden");document.getElementById("newBusinessPlan").innerHTML=SaaS.db.plans.filter(p=>p.active!==false).map(p=>`<option value="${p.id}">${p.name} Â· $${p.price}/mes</option>`).join("");document.getElementById("newBusinessNextPayment").value=new Date(Date.now()+30*86400000).toISOString().slice(0,10)};
+SaaS.renderPlans=function(){const box=document.getElementById("saasPlanList");if(!box)return;box.innerHTML=SaaS.db.plans.map(p=>`<article class="card plan-card ${p.id==="plan-pro"?"featured":""}"><span class="tag">PLAN</span><h3>${p.name}</h3><div class="big">$${Number(p.price).toFixed(2)}/mes</div><div class="permission-box">${(p.features||[]).join(" · ")}</div><div class="manage-actions"><button class="btn edit" onclick="SaaS.editPlan('${p.id}')">Editar</button></div></article>`).join("")};
+SaaS.renderSupportList=function(){const box=document.getElementById("supportBusinessList");if(!box)return;box.innerHTML=SaaS.db.businesses.map(b=>`<div class="row"><div><strong>${b.name}</strong><small>${b.type} · ${b.status}</small></div><button class="btn primary" onclick="SaaS.startSupport('${b.id}')">Entrar como soporte</button></div>`).join("")};
+SaaS.openBusinessModal=function(){document.getElementById("businessModal")?.classList.remove("hidden");document.getElementById("newBusinessPlan").innerHTML=SaaS.db.plans.filter(p=>p.active!==false).map(p=>`<option value="${p.id}">${p.name} · $${p.price}/mes</option>`).join("");document.getElementById("newBusinessNextPayment").value=new Date(Date.now()+30*86400000).toISOString().slice(0,10)};
 SaaS.closeBusinessModal=()=>document.getElementById("businessModal")?.classList.add("hidden");
-SaaS.saveBusiness=function(){const name=document.getElementById("newBusinessName")?.value.trim();if(!name)return window.App?.toast?.("Escribe el nombre del negocio");const b={id:SaaS.uid(),name,type:document.getElementById("newBusinessType")?.value||"BarberÃ­a",owner:document.getElementById("newBusinessOwner")?.value||"",ownerEmail:document.getElementById("newBusinessEmail")?.value||"",city:document.getElementById("newBusinessCity")?.value||"",planId:document.getElementById("newBusinessPlan")?.value||"plan-basic",status:document.getElementById("newBusinessStatus")?.value||"Prueba",nextPayment:document.getElementById("newBusinessNextPayment")?.value||"",createdAt:new Date().toISOString(),branches:[{id:SaaS.uid(),name:"Principal",city:document.getElementById("newBusinessCity")?.value||"",active:true}]};SaaS.db.businesses.push(b);SaaS.save();SaaS.closeBusinessModal();SaaS.renderAll();
+SaaS.saveBusiness=function(){const name=document.getElementById("newBusinessName")?.value.trim();if(!name)return window.App?.toast?.("Escribe el nombre del negocio");const b={id:SaaS.uid(),name,type:document.getElementById("newBusinessType")?.value||"Barbería",owner:document.getElementById("newBusinessOwner")?.value||"",ownerEmail:document.getElementById("newBusinessEmail")?.value||"",city:document.getElementById("newBusinessCity")?.value||"",planId:document.getElementById("newBusinessPlan")?.value||"plan-basic",status:document.getElementById("newBusinessStatus")?.value||"Prueba",nextPayment:document.getElementById("newBusinessNextPayment")?.value||"",createdAt:new Date().toISOString(),branches:[{id:SaaS.uid(),name:"Principal",city:document.getElementById("newBusinessCity")?.value||"",active:true}]};SaaS.db.businesses.push(b);SaaS.save();SaaS.closeBusinessModal();SaaS.renderAll();
   const pw=document.getElementById("newBusinessPassword")?.value||"";
   if(b.ownerEmail&&pw&&window.SaaSAuthAdmin){
     SaaSAuthAdmin.createBusinessMember({businessId:b.id,name:b.owner,email:b.ownerEmail,password:pw,role:"owner"})
-      .then(()=>window.App?.toast?.("Negocio y dueÃ±o creados"))
-      .catch(e=>window.App?.toast?.("Negocio creado; acceso dueÃ±o pendiente: "+e.message));
+      .then(()=>window.App?.toast?.("Negocio y dueño creados"))
+      .catch(e=>window.App?.toast?.("Negocio creado; acceso dueño pendiente: "+e.message));
   }else window.App?.toast?.("Negocio creado")};
 SaaS.enterBusiness=function(id){const b=SaaS.db.businesses.find(x=>x.id===id);if(!b)return;SaaS.switchTenant(id,{support:false});window.App?.toast?.(`Negocio activo: ${b.name}`)};
 SaaS.toggleBusinessStatus=function(id){const b=SaaS.db.businesses.find(x=>x.id===id);if(!b)return;b.status=b.status==="Activo"?"Suspendido":"Activo";SaaS.save();SaaS.renderAll()};
@@ -113,7 +113,7 @@ SaaS.renderExecutive=function(){
       .filter(b=>b.nextPayment)
       .sort((a,b)=>a.nextPayment.localeCompare(b.nextPayment))
       .slice(0,8);
-    pay.innerHTML=data.map(b=>`<div class="row"><div><strong>${b.name}</strong><small>${SaaS.getPlan(b.planId)?.name||"Plan"} Â· ${b.status}</small></div><strong>${b.nextPayment}</strong></div>`).join("")||'<div class="muted">Sin vencimientos registrados.</div>';
+    pay.innerHTML=data.map(b=>`<div class="row"><div><strong>${b.name}</strong><small>${SaaS.getPlan(b.planId)?.name||"Plan"} · ${b.status}</small></div><strong>${b.nextPayment}</strong></div>`).join("")||'<div class="muted">Sin vencimientos registrados.</div>';
   }
 
   const support=document.getElementById("saasRecentSupport");
@@ -140,9 +140,9 @@ SaaS.renderBusinessTable=function(){
       &&(!status||label===status||b.status===status)
       &&(!plan||b.planId===plan);
   });
-  box.innerHTML=`<table class="sambrix-table"><thead><tr><th>Negocio</th><th>DueÃ±o</th><th>Plan</th><th>Estado</th><th>PrÃ³ximo pago</th><th>Sucursales</th><th>Acciones</th></tr></thead><tbody>${list.map(b=>{
+  box.innerHTML=`<table class="sambrix-table"><thead><tr><th>Negocio</th><th>Dueño</th><th>Plan</th><th>Estado</th><th>Próximo pago</th><th>Sucursales</th><th>Acciones</th></tr></thead><tbody>${list.map(b=>{
     const p=SaaS.getPlan(b.planId),label=SaaS.subscriptionLabel?.(b)||b.status;
-    return `<tr><td><div class="business-cell"><div class="business-avatar">${(b.name||"N").slice(0,1).toUpperCase()}</div><div><strong>${b.name}</strong><small>${b.type||""} Â· ${b.city||"Sin ciudad"}</small></div></div></td><td><strong>${b.owner||"â€”"}</strong><small>${b.ownerEmail||""}</small></td><td>${p?.name||"â€”"}</td><td><span class="status-pill ${label}">${label}</span></td><td>${b.nextPayment||"â€”"}</td><td>${b.branches?.length||0}</td><td><div class="manage-actions"><button class="btn secondary tiny" onclick="SaaS.enterBusiness('${b.id}')">Abrir</button><button class="btn edit tiny" onclick="SaaS.startSupport('${b.id}')">Soporte</button><button class="btn secondary tiny" onclick="SaaS.openMembers('${b.id}')">Usuarios</button></div></td></tr>`;
+    return `<tr><td><div class="business-cell"><div class="business-avatar">${(b.name||"N").slice(0,1).toUpperCase()}</div><div><strong>${b.name}</strong><small>${b.type||""} · ${b.city||"Sin ciudad"}</small></div></div></td><td><strong>${b.owner||"—"}</strong><small>${b.ownerEmail||""}</small></td><td>${p?.name||"—"}</td><td><span class="status-pill ${label}">${label}</span></td><td>${b.nextPayment||"—"}</td><td>${b.branches?.length||0}</td><td><div class="manage-actions"><button class="btn secondary tiny" onclick="SaaS.enterBusiness('${b.id}')">Abrir</button><button class="btn edit tiny" onclick="SaaS.startSupport('${b.id}')">Soporte</button><button class="btn secondary tiny" onclick="SaaS.openMembers('${b.id}')">Usuarios</button></div></td></tr>`;
   }).join("")}</tbody></table>`;
 };
 
@@ -214,7 +214,7 @@ SaaS.blankBusinessState=function(business){
   const A=window.App;
   const base=A?.clone?A.clone(A.seed):JSON.parse(JSON.stringify(A?.seed||{}));
 
-  // A tenant nuevo NO hereda datos operativos de la barberÃ­a original.
+  // A tenant nuevo NO hereda datos operativos de la barbería original.
   base.users=Array.isArray(base.users)?base.users:[];
   base.business=base.business||{};
   base.business.name=business?.name||"Nuevo negocio";
@@ -243,7 +243,7 @@ SaaS.blankBusinessState=function(business){
     barberPhotos:{}
   };
 
-  // Todos los datos de operaciÃ³n nacen vacÃ­os por negocio.
+  // Todos los datos de operación nacen vacíos por negocio.
   base.barbers=[];
   base.services=[];
   base.clients=[];
@@ -322,7 +322,7 @@ SaaS.reconcileTenantIsolation=function(businessId){
   // This keeps real tenant data intact while preventing a new business from
   // inheriting services, products or staff from Los Hermanos Camejo.
   if(state.meta.tenantTemplate!=="clean-20.14") {
-    const legacyServices=new Set(["s1|Corte clÃ¡sico","s2|Degradado","s3|Corte + barba"]);
+    const legacyServices=new Set(["s1|Corte clásico","s2|Degradado","s3|Corte + barba"]);
     const legacyProducts=new Set(["p1|Gel fijador","p2|Hojillas"]);
     const legacyBarbers=new Set(["b1|Barbero 1","b2|Barbero 2"]);
     const legacyClients=new Set(["c1|Cliente demo"]);
@@ -335,7 +335,7 @@ SaaS.reconcileTenantIsolation=function(businessId){
 
   // Detect only unmistakable contamination from the legacy seed.
   const legacyBrand=String(state.business?.clientApp?.brandName||"")==="Los Hermanos Camejo";
-  const legacyName=String(state.business?.name||"")==="BarberÃ­a Los Hermanos Camejo";
+  const legacyName=String(state.business?.name||"")==="Barbería Los Hermanos Camejo";
   const hasRealActivity=
     (state.appointments||[]).length>0 ||
     (state.cash||[]).length>0 ||
@@ -423,7 +423,7 @@ SaaS.installTenantPersistence=function(){
 ;
 
 /* ---- js/business-terminology.js ---- */
-/* ===== FASE 20.14 â€” IDENTIDAD + TERMINOLOGÃA MULTINEGOCIO ===== */
+/* ===== FASE 20.14 — IDENTIDAD + TERMINOLOGÍA MULTINEGOCIO ===== */
 (function(){
   const A=window.App;
   if(!A)return;
@@ -442,12 +442,12 @@ SaaS.installTenantPersistence=function(){
       staffRole:"Profesional",
       staffPhoto:"Fotos de profesionales"
     };
-    if(type.includes("barber")) return {...generic,staff:"Barberos",staffOne:"barbero",staffMany:"barberos",business:"barberÃ­a",bookingPerson:"barbero",staffRole:"Barbero",staffPhoto:"Fotos de barberos"};
-    if(type.includes("salon")||type.includes("belleza")||type.includes("peluquer")) return {...generic,staff:"Estilistas",staffOne:"estilista",staffMany:"estilistas",business:"salÃ³n",bookingPerson:"estilista",staffRole:"Estilista",staffPhoto:"Fotos de estilistas"};
-    if(type.includes("una")||type.includes("nail")) return {...generic,staff:"Profesionales",staffOne:"profesional",staffMany:"profesionales",business:"estudio de uÃ±as",bookingPerson:"profesional",staffRole:"Profesional",staffPhoto:"Fotos de profesionales"};
+    if(type.includes("barber")) return {...generic,staff:"Barberos",staffOne:"barbero",staffMany:"barberos",business:"barbería",bookingPerson:"barbero",staffRole:"Barbero",staffPhoto:"Fotos de barberos"};
+    if(type.includes("salon")||type.includes("belleza")||type.includes("peluquer")) return {...generic,staff:"Estilistas",staffOne:"estilista",staffMany:"estilistas",business:"salón",bookingPerson:"estilista",staffRole:"Estilista",staffPhoto:"Fotos de estilistas"};
+    if(type.includes("una")||type.includes("nail")) return {...generic,staff:"Profesionales",staffOne:"profesional",staffMany:"profesionales",business:"estudio de uñas",bookingPerson:"profesional",staffRole:"Profesional",staffPhoto:"Fotos de profesionales"};
     if(type.includes("spa")) return {...generic,staff:"Profesionales",staffOne:"profesional",staffMany:"profesionales",business:"spa"};
-    if(type.includes("clin")||type.includes("medic")||type.includes("dental")) return {...generic,staff:"Profesionales",staffOne:"profesional",staffMany:"profesionales",business:"clÃ­nica"};
-    if(type.includes("taller")||type.includes("mecanic")) return {...generic,staff:"TÃ©cnicos",staffOne:"tÃ©cnico",staffMany:"tÃ©cnicos",business:"taller",bookingPerson:"tÃ©cnico",staffRole:"TÃ©cnico",staffPhoto:"Fotos de tÃ©cnicos"};
+    if(type.includes("clin")||type.includes("medic")||type.includes("dental")) return {...generic,staff:"Profesionales",staffOne:"profesional",staffMany:"profesionales",business:"clínica"};
+    if(type.includes("taller")||type.includes("mecanic")) return {...generic,staff:"Técnicos",staffOne:"técnico",staffMany:"técnicos",business:"taller",bookingPerson:"técnico",staffRole:"Técnico",staffPhoto:"Fotos de técnicos"};
     if(type.includes("consult")) return {...generic,staff:"Profesionales",business:"consultorio"};
     return generic;
   };
@@ -463,20 +463,20 @@ SaaS.installTenantPersistence=function(){
     const context=document.getElementById("activeBusinessContext");
     if(brand) brand.textContent="SAMBRIX";
 
-    // FASE 20.17: el encabezado global nunca debe filtrar el Ãºltimo tenant
+    // FASE 20.17: el encabezado global nunca debe filtrar el último tenant
     // seleccionado dentro del SuperAdmin. El negocio solo se identifica
-    // cuando la sesiÃ³n pertenece realmente a Business.
+    // cuando la sesión pertenece realmente a Business.
     if(context){
       context.textContent=role==="superadmin"
-        ? "SuperAdmin Â· AdministraciÃ³n de plataforma"
-        : `${name} Â· ${type}`;
+        ? "SuperAdmin · Administración de plataforma"
+        : `${name} · ${type}`;
     }
 
     const sessionBusiness=document.getElementById("sessionBusinessName");
     if(sessionBusiness){
       sessionBusiness.textContent=role==="superadmin"
         ? "Plataforma SAMBRIX"
-        : `${name} Â· ${type}`;
+        : `${name} · ${type}`;
     }
 
     window.SaaS?.renderCurrentPlanBadge?.();
@@ -556,7 +556,7 @@ SaaS.installTenantPersistence=function(){
       if(txt==="Barberos")el.textContent=v.staff;
       if(txt==="2. Barbero")el.textContent=`2. ${v.staffOne.charAt(0).toUpperCase()+v.staffOne.slice(1)}`;
       if(txt==="Barbero")el.textContent=v.staffOne.charAt(0).toUpperCase()+v.staffOne.slice(1);
-      if(/Productos disponibles para comprar en la barberÃ­a\./i.test(txt))el.textContent="Productos disponibles para comprar en este negocio.";
+      if(/Productos disponibles para comprar en la barbería\./i.test(txt))el.textContent="Productos disponibles para comprar en este negocio.";
       if(/Asignaremos un barbero libre\./i.test(txt))el.textContent=`Asignaremos ${v.staffOne==="profesional"?"un profesional disponible":`un ${v.staffOne} disponible`}.`;
     });
   };
@@ -649,10 +649,10 @@ SaaS.subscriptionLabel=function(b){
 };
 
 
-/* ===== FASE 20.6 â€” SUSCRIPCIONES UNIFICADAS ===== */
+/* ===== FASE 20.6 — SUSCRIPCIONES UNIFICADAS ===== */
 
 
-/* ===== FASE 20.7 â€” CICLO DE RENOVACIÃ“N ===== */
+/* ===== FASE 20.7 — CICLO DE RENOVACIÓN ===== */
 
 SaaS.isFreeOrSpecialPlan=function(plan){
   if(!plan)return false;
@@ -829,11 +829,11 @@ SaaS.renderSubscriptions=function(){
       <div class="subscription-main">
         <strong>${b.name}</strong>
         <small>
-          ${plan?.name||sub?.planName||"Sin plan"} Â·
-          $${price.toFixed(2)}/mes Â·
-          ${status} Â·
+          ${plan?.name||sub?.planName||"Sin plan"} ·
+          $${price.toFixed(2)}/mes ·
+          ${status} ·
           ${SaaS.isFreeOrSpecialPlan(plan)?"Cuenta gratuita":(due||"Fecha pendiente")}
-          ${days!==null?` Â· ${days>=0?days+" dÃ­a(s)":"vencido hace "+Math.abs(days)+" dÃ­a(s)"}`:""}
+          ${days!==null?` · ${days>=0?days+" día(s)":"vencido hace "+Math.abs(days)+" día(s)"}`:""}
         </small>
         <span class="subscription-owner">${b.ownerEmail||"Propietario sin correo"}</span>
       </div>
@@ -847,13 +847,13 @@ SaaS.renderSubscriptions=function(){
   `).join("")||`
     <div class="empty-state">
       <strong>No hay suscripciones</strong>
-      <small>Las suscripciones aparecerÃ¡n automÃ¡ticamente al crear un negocio.</small>
+      <small>Las suscripciones aparecerán automáticamente al crear un negocio.</small>
     </div>`;
 };
 
 
 
-/* ===== FASE 20.18 â€” CAMBIO DE PLAN POR NEGOCIO ===== */
+/* ===== FASE 20.18 — CAMBIO DE PLAN POR NEGOCIO ===== */
 
 SaaS.planFeaturePages=function(plan){
   if(!plan)return [];
@@ -867,7 +867,7 @@ SaaS.planFeaturePages=function(plan){
 
 SaaS.planTrialDays=function(plan){
   const name=String(plan?.name||"");
-  const m=name.match(/(\d+)\s*d[iÃ­]as?/i);
+  const m=name.match(/(\d+)\s*d[ií]as?/i);
   return m?Math.max(1,Number(m[1])):15;
 };
 
@@ -876,15 +876,15 @@ SaaS.openPlanChange=function(businessId){
   const current=SaaS.getPlan(b.planId);
 
   document.getElementById("planChangeBusinessId").value=b.id;
-  document.getElementById("planChangeTitle").textContent=`Plan Â· ${b.name}`;
+  document.getElementById("planChangeTitle").textContent=`Plan · ${b.name}`;
   document.getElementById("planChangeCurrent").innerHTML=`
     <strong>${current?.name||"Sin plan"}</strong>
-    <span>$${Number(current?.price||0).toFixed(2)}/mes Â· ${b.status||"Activo"}</span>`;
+    <span>$${Number(current?.price||0).toFixed(2)}/mes · ${b.status||"Activo"}</span>`;
 
   const select=document.getElementById("planChangeSelect");
   select.innerHTML=(SaaS.db.plans||[])
     .filter(p=>p.active!==false)
-    .map(p=>`<option value="${p.id}" ${p.id===b.planId?"selected":""}>${p.name} â€” $${Number(p.price||0).toFixed(2)}/mes</option>`)
+    .map(p=>`<option value="${p.id}" ${p.id===b.planId?"selected":""}>${p.name} — $${Number(p.price||0).toFixed(2)}/mes</option>`)
     .join("");
 
   SaaS.renderPlanChangePreview();
@@ -907,7 +907,7 @@ SaaS.renderPlanChangePreview=function(){
   if(!box||!plan)return;
 
   const pages=SaaS.planFeaturePages(plan);
-  const named=(plan.features||[]).join(" Â· ");
+  const named=(plan.features||[]).join(" · ");
   const isTrial=Number(plan.price||0)<=0 || /prueba|trial/i.test(plan.name||"");
 
   box.innerHTML=`
@@ -915,8 +915,8 @@ SaaS.renderPlanChangePreview=function(){
       <div><strong>${plan.name}</strong><span>$${Number(plan.price||0).toFixed(2)}/mes</span></div>
       <span class="status ${isTrial?"trial":"ok"}">${isTrial?"Prueba":"Plan activo"}</span>
     </div>
-    <p>${named||"ConfiguraciÃ³n comercial del plan."}</p>
-    <small>${pages.includes("*")?"Acceso completo a mÃ³dulos Business.":`MÃ³dulos incluidos segÃºn la matriz ${plan.name}.`}</small>`;
+    <p>${named||"Configuración comercial del plan."}</p>
+    <small>${pages.includes("*")?"Acceso completo a módulos Business.":`Módulos incluidos según la matriz ${plan.name}.`}</small>`;
 };
 
 SaaS.savePlanChange=function(){
@@ -1002,7 +1002,7 @@ SaaS.savePlanChange=function(){
   SaaS.renderAll?.();
   SaaS.applyPlanUI?.();
 
-  window.App?.toast?.(`${b.name}: ${oldPlanName} â†’ ${nextPlan.name}`);
+  window.App?.toast?.(`${b.name}: ${oldPlanName} → ${nextPlan.name}`);
 };
 
 SaaS.applyPlanUI=function(){
@@ -1062,9 +1062,9 @@ SaaS.renewBusiness=function(id,months=1){
   });
 
   SaaS.save();
-  SaaS.audit?.("SUBSCRIPTION","SuscripciÃ³n renovada",{months,next},id);
+  SaaS.audit?.("SUBSCRIPTION","Suscripción renovada",{months,next},id);
   SaaS.renderAll();
-  window.App?.toast?.(`SuscripciÃ³n renovada ${months} mes(es)`);
+  window.App?.toast?.(`Suscripción renovada ${months} mes(es)`);
 };
 
 SaaS.suspendBusiness=function(id){
@@ -1076,7 +1076,7 @@ SaaS.suspendBusiness=function(id){
   if(sub)sub.status=suspending?"Suspended":"Active";
 
   SaaS.save();
-  SaaS.audit?.("SUBSCRIPTION",suspending?"SuscripciÃ³n suspendida":"SuscripciÃ³n reactivada",{},id);
+  SaaS.audit?.("SUBSCRIPTION",suspending?"Suscripción suspendida":"Suscripción reactivada",{},id);
   SaaS.renderAll();
 };
 
@@ -1095,7 +1095,7 @@ SaaS.installPlanGuard=function(){
     ]);
 
     if(businessPages.has(page) && !SaaS.featureAllowed(page)){
-      A.toast?.("Esta funciÃ³n no estÃ¡ incluida en tu plan actual");
+      A.toast?.("Esta función no está incluida en tu plan actual");
       return old("inicio");
     }
     return old(page);
@@ -1114,7 +1114,7 @@ SaaS.renderAll=function(){
 };
 
 
-/* ===== FASE 20.20 â€” PLAN VISIBLE EN BUSINESS ===== */
+/* ===== FASE 20.20 — PLAN VISIBLE EN BUSINESS ===== */
 SaaS.renderCurrentPlanBadge=function(){
   const badge=document.getElementById("currentBusinessPlanBadge");
   if(!badge)return;
@@ -1152,7 +1152,7 @@ SaaS.planMenuSummary=function(){
 SaaS.renderBranches=function(){
   const box=document.getElementById("branchList");if(!box)return;
   const b=SaaS.currentBusiness(),ctx=SaaS.getContext();
-  document.getElementById("branchBusinessLabel").innerHTML=`<strong>${b?.name||""}</strong> Â· ${b?.type||""}`;
+  document.getElementById("branchBusinessLabel").innerHTML=`<strong>${b?.name||""}</strong> · ${b?.type||""}`;
   box.innerHTML=(b?.branches||[]).map(br=>`<article class="card branch-card ${ctx.branchId===br.id?"active-branch":""}">
     <span class="tag">${br.active===false?"INACTIVA":"SUCURSAL"}</span><h3>${br.name}</h3><div class="muted">${br.city||""}</div><p>${br.address||""}</p><div class="manage-actions"><button class="btn primary" onclick="SaaS.selectBranch('${br.id}')">Entrar</button><button class="btn edit" onclick="SaaS.editBranch('${br.id}')">Editar</button>${(b.branches||[]).length>1?`<button class="btn danger" onclick="SaaS.deleteBranch('${br.id}')">Eliminar</button>`:""}</div>
   </article>`).join("");
@@ -1168,13 +1168,13 @@ SaaS.saveBranch=function(){
 };
 SaaS.editBranch=function(id){const b=SaaS.currentBusiness(),br=b?.branches?.find(x=>x.id===id);if(!br)return;SaaS.openBranchModal();document.getElementById("branchModal").dataset.edit=id;document.getElementById("branchName").value=br.name||"";document.getElementById("branchCity").value=br.city||"";document.getElementById("branchAddress").value=br.address||"";document.getElementById("branchWhatsapp").value=br.whatsapp||""};
 SaaS.selectBranch=function(id){const b=SaaS.currentBusiness();if(!b?.branches?.some(x=>x.id===id))return;const c=SaaS.getContext();SaaS.setContext({...c,branchId:id});SaaS.applyTenantContext();SaaS.renderAll();window.App?.toast?.("Sucursal seleccionada")};
-SaaS.deleteBranch=function(id){const b=SaaS.currentBusiness();if(!b||b.branches.length<=1)return; if(!confirm("Â¿Eliminar sucursal?"))return;b.branches=b.branches.filter(x=>x.id!==id);SaaS.save();SaaS.renderAll()};
+SaaS.deleteBranch=function(id){const b=SaaS.currentBusiness();if(!b||b.branches.length<=1)return; if(!confirm("¿Eliminar sucursal?"))return;b.branches=b.branches.filter(x=>x.id!==id);SaaS.save();SaaS.renderAll()};
 
 ;
 
 /* ---- js/saas/saas-branding.js ---- */
 
-SaaS.platformSettings=SaaS.platformSettings||{name:"SAMBRIX",tagline:"TecnologÃ­a para negocios de belleza",supportEmail:"",supportWhatsapp:""};
+SaaS.platformSettings=SaaS.platformSettings||{name:"SAMBRIX",tagline:"Tecnología para negocios de belleza",supportEmail:"",supportWhatsapp:""};
 
 SaaS.loadPlatformSettings=function(){
   try{
@@ -1221,12 +1221,12 @@ SaaS.renderWhiteLabel=function(){
 SaaS.saveWhiteLabel=function(){
   const b=SaaS.currentBusiness();if(!b)return;
   if(!SaaS.planCapability?.("whiteLabel",b)){
-    return window.App?.toast?.("Marca blanca estÃ¡ disponible en Premium");
+    return window.App?.toast?.("Marca blanca está disponible en Premium");
   }
 
   const slug=SaaS.normalizeSlug(document.getElementById("businessSlug")?.value||b.name);
   if(SaaS.db.businesses.some(x=>x.id!==b.id&&x.slug===slug)){
-    return window.App?.toast?.("Ese slug ya estÃ¡ en uso");
+    return window.App?.toast?.("Ese slug ya está en uso");
   }
 
   b.slug=slug||b.id;
@@ -1249,7 +1249,7 @@ SaaS.publicBusinessUrl=function(){
   return u.toString();
 };
 
-/* ===== FASE 20.21 â€” PERSONALIZACIÃ“N POR PLAN ===== */
+/* ===== FASE 20.21 — PERSONALIZACIÓN POR PLAN ===== */
 SaaS.renderBrandingPlanAccess=function(){
   const b=SaaS.currentBusiness?.();if(!b)return;
   const p=SaaS.getPlan?.(b.planId);
@@ -1266,7 +1266,7 @@ SaaS.renderBrandingPlanAccess=function(){
       ["Marca blanca / ocultar SAMBRIX",SaaS.planCapability("whiteLabel",b)]
     ];
     box.innerHTML=`<div><span class="tag">PLAN ACTUAL</span><h3>${SaaS.planDisplayName(p)||tier}</h3></div>
-      <div class="branding-plan-pills">${rows.map(([t,on])=>`<span class="${on?"included":"upgrade"}">${on?"âœ“":"â†‘"} ${t}</span>`).join("")}</div>`;
+      <div class="branding-plan-pills">${rows.map(([t,on])=>`<span class="${on?"included":"upgrade"}">${on?"✓":"↑"} ${t}</span>`).join("")}</div>`;
   }
 
   document.querySelectorAll("[data-plan-control]").forEach(w=>{
@@ -1353,7 +1353,7 @@ SaaS.renderBookingInbox=function(){
   box.innerHTML=filtered.map(r=>`<div class="row booking-request ${r.status==="Aprobada"?"approved":r.status==="Rechazada"?"rejected":""}">
     <div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>${r.name||"Cliente"}</strong><span class="booking-status ${r.status||"Pendiente"}">${r.status||"Pendiente"}</span></div>
-      <div class="booking-meta"><span>${r.phone||"Sin telÃ©fono"}</span><span>${SaaS.serviceName(r.serviceId)}</span><span>${SaaS.barberName(r.barberId)}</span><span>${r.date||"â€”"} Â· ${r.time||"â€”"}</span></div>
+      <div class="booking-meta"><span>${r.phone||"Sin teléfono"}</span><span>${SaaS.serviceName(r.serviceId)}</span><span>${SaaS.barberName(r.barberId)}</span><span>${r.date||"—"} · ${r.time||"—"}</span></div>
       ${r.note?`<small>${r.note}</small>`:""}
     </div>
     <div class="manage-actions">
@@ -1402,7 +1402,7 @@ SaaS.approvePublicBooking=async function(id){
   if(!SaaS.canManageBookingInbox())return window.App?.toast?.("No tienes permiso para gestionar solicitudes");
   const req=SaaS.bookingInbox.find(x=>x.id===id);if(!req)return;
   if(req.status!=="Pendiente"&&req.status!=="Aprobada")return window.App?.toast?.("Esta solicitud ya fue resuelta");
-  if(req.status==="Pendiente"&&SaaS.publicBookingConflict(req))return window.App?.toast?.("Ese horario ya no estÃ¡ disponible");
+  if(req.status==="Pendiente"&&SaaS.publicBookingConflict(req))return window.App?.toast?.("Ese horario ya no está disponible");
   try{
     const businessId=SaaS.getContext().businessId,actor=window.FirebaseBridge?.user?.uid;
     const appt=SaaS.createAppointmentFromRequest(req);
@@ -1411,7 +1411,7 @@ SaaS.approvePublicBooking=async function(id){
     await window.SaaSCloudProduction.waitForTenantCommit(businessId);
     if(SaaS.getContext().businessId!==businessId||window.FirebaseBridge?.user?.uid!==actor)throw Error("La sesión cambió. Revisa la reserva.");
     await window.NexoPublicCloud.updateBookingRequest(businessId,id,{status:"Aprobada",appointmentId:appt.id,resolvedAt:new Date().toISOString()});
-    SaaS.audit?.("BUSINESS","Reserva pÃºblica aprobada",{requestId:id,appointmentId:appt.id},SaaS.getContext().businessId);
+    SaaS.audit?.("BUSINESS","Reserva pública aprobada",{requestId:id,appointmentId:appt.id},SaaS.getContext().businessId);
     window.App?.toast?.("Reserva aprobada y cita creada");
   }catch(e){window.App?.toast?.(e.message||"No se pudo aprobar")}
 };
@@ -1424,7 +1424,7 @@ SaaS.rejectPublicBooking=async function(id){
     const businessId=SaaS.getContext().businessId;
     await window.NexoPublicCloud?.updateBookingRequest?.(businessId,id,{status:"Rechazada",reason:reason||"",resolvedAt:new Date().toISOString()});
     if(req.slotId)await window.NexoPublicCloud?.releaseBookingSlot?.(businessId,req.slotId);else await window.NexoPublicCloud?.releaseBookingSlotFor?.(businessId,req.barberId,req.date,req.time);
-    SaaS.audit?.("BUSINESS","Reserva pÃºblica rechazada",{requestId:id,reason:reason||""},SaaS.getContext().businessId);
+    SaaS.audit?.("BUSINESS","Reserva pública rechazada",{requestId:id,reason:reason||""},SaaS.getContext().businessId);
     window.App?.toast?.("Solicitud rechazada");
   }catch(e){window.App?.toast?.(e.message||"No se pudo rechazar")}
 };
@@ -1479,7 +1479,7 @@ SaaS.renderBookingChangeInbox=function(){
   const canManage=SaaS.canManageBookingInbox();
   const html=`<div class="permission-note"><strong>Solicitudes sobre citas confirmadas</strong></div>`+pending.map(r=>{
     const b=SaaS.bookingInbox.find(x=>x.id===r.bookingRequestId)||{};
-    return `<div class="row booking-request"><div><strong>${r.type==="cancel"?"Cancelar":"Reprogramar"} Â· ${b.name||"Cliente"}</strong><small>${r.oldDate||b.date||""} ${r.oldTime||b.time||""}${r.type==="reschedule"?` â†’ ${r.newDate} ${r.newTime}`:""}</small></div><div class="manage-actions">${canManage?`<button class="btn primary tiny" onclick="SaaS.approveBookingChange('${r.id}')">Aprobar</button><button class="btn danger tiny" onclick="SaaS.rejectBookingChange('${r.id}')">Rechazar</button>`:""}</div></div>`;
+    return `<div class="row booking-request"><div><strong>${r.type==="cancel"?"Cancelar":"Reprogramar"} · ${b.name||"Cliente"}</strong><small>${r.oldDate||b.date||""} ${r.oldTime||b.time||""}${r.type==="reschedule"?` → ${r.newDate} ${r.newTime}`:""}</small></div><div class="manage-actions">${canManage?`<button class="btn primary tiny" onclick="SaaS.approveBookingChange('${r.id}')">Aprobar</button><button class="btn danger tiny" onclick="SaaS.rejectBookingChange('${r.id}')">Rechazar</button>`:""}</div></div>`;
   }).join("");
   box.insertAdjacentHTML("beforeend",html);
 };
@@ -1488,9 +1488,9 @@ SaaS.approveBookingChange=async function(id){
   if(!SaaS.canManageBookingInbox())return window.App?.toast?.("No tienes permiso para gestionar solicitudes");
   if(changeProcessing.has(id))return;
   const r=SaaS.bookingChangeInbox.find(x=>x.id===id);if(!r||r.status!=="Pendiente")return;
-  const booking=SaaS.bookingInbox.find(x=>x.id===r.bookingRequestId);if(!booking)return window.App?.toast?.("No se encontrÃ³ la reserva original");
+  const booking=SaaS.bookingInbox.find(x=>x.id===r.bookingRequestId);if(!booking)return window.App?.toast?.("No se encontró la reserva original");
   const A=window.App,businessId=SaaS.getContext().businessId,appt=(A.db.appointments||[]).find(x=>x.publicRequestId===booking.id);
-  if(!appt)return window.App?.toast?.("No se encontrÃ³ la cita vinculada");
+  if(!appt)return window.App?.toast?.("No se encontró la cita vinculada");
   if(appt.status==="Finalizada")return A.toast("Una cita finalizada ya no puede modificarse");
   changeProcessing.add(id);
   try{
@@ -1499,7 +1499,7 @@ SaaS.approveBookingChange=async function(id){
       if(!alreadyApplied){
         const duration=Number(A.db.services?.find(s=>s.id===appt.serviceId)?.duration||appt.duration||40);
         const available=typeof A.slotAvailable==="function"?A.slotAvailable(appt.barberId,r.newDate,r.newTime,duration,appt.id):!A.appointmentConflict?.({...appt,date:r.newDate,time:r.newTime},appt.id);
-        if(!available)return A.toast("El nuevo horario estÃ¡ ocupado o fuera de la disponibilidad del profesional");
+        if(!available)return A.toast("El nuevo horario está ocupado o fuera de la disponibilidad del profesional");
         await NexoPublicCloud.updateBookingRequest(businessId,booking.id,{date:r.newDate,time:r.newTime,status:"Aprobada",slotId:r.newSlotId||booking.slotId||"",resolvedAt:new Date().toISOString()});
       }
       appt.date=r.newDate;appt.time=r.newTime;appt.status="Confirmada";
@@ -1548,10 +1548,10 @@ SaaS.renderBookingInbox=function(){const r=oldRenderBookingInbox_10?.();SaaS.ren
 SaaS.notifications=SaaS.notifications||[];
 
 SaaS.messageTemplates=[
-  {id:"appt_confirm",name:"ConfirmaciÃ³n de cita",text:"Hola {cliente}, tu cita en {negocio} estÃ¡ confirmada para el {fecha} a las {hora} con {profesional}."},
-  {id:"appt_reminder",name:"Recordatorio de cita",text:"Hola {cliente}, te recordamos tu cita en {negocio} maÃ±ana a las {hora}. Si necesitas cambiarla, contÃ¡ctanos."},
-  {id:"booking_rejected",name:"Reserva no disponible",text:"Hola {cliente}, el horario solicitado en {negocio} ya no estÃ¡ disponible. Podemos ayudarte a elegir otro horario."},
-  {id:"payment_due",name:"SuscripciÃ³n SAMBRIX",text:"Tu suscripciÃ³n SAMBRIX vence el {fecha}. MantÃ©n tu cuenta activa para continuar usando todos los servicios."},
+  {id:"appt_confirm",name:"Confirmación de cita",text:"Hola {cliente}, tu cita en {negocio} está confirmada para el {fecha} a las {hora} con {profesional}."},
+  {id:"appt_reminder",name:"Recordatorio de cita",text:"Hola {cliente}, te recordamos tu cita en {negocio} mañana a las {hora}. Si necesitas cambiarla, contáctanos."},
+  {id:"booking_rejected",name:"Reserva no disponible",text:"Hola {cliente}, el horario solicitado en {negocio} ya no está disponible. Podemos ayudarte a elegir otro horario."},
+  {id:"payment_due",name:"Suscripción SAMBRIX",text:"Tu suscripción SAMBRIX vence el {fecha}. Mantén tu cuenta activa para continuar usando todos los servicios."},
   {id:"stock_low",name:"Stock bajo",text:"Aviso interno: {producto} tiene stock bajo ({stock} unidades)."}
 ];
 
@@ -1594,10 +1594,10 @@ SaaS.generateNotifications=function(){
   (SaaS.db.businesses||[]).forEach(b=>{
     const days=SaaS.daysUntil?.(b.nextPayment);
     if(days!==null&&days>=0&&days<=7){
-      SaaS.pushNotification({type:"subscription",businessId:b.id,entityId:b.id,key:`subscription:${b.id}:${b.nextPayment}`,title:`${b.name}: suscripciÃ³n prÃ³xima a vencer`,message:`Vence ${b.nextPayment} (${days} dÃ­a(s)).`,action:"saasSubscriptions"});
+      SaaS.pushNotification({type:"subscription",businessId:b.id,entityId:b.id,key:`subscription:${b.id}:${b.nextPayment}`,title:`${b.name}: suscripción próxima a vencer`,message:`Vence ${b.nextPayment} (${days} día(s)).`,action:"saasSubscriptions"});
     }
     if(["Suspendido","Vencido"].includes(SaaS.subscriptionLabel?.(b)||b.status)){
-      SaaS.pushNotification({type:"subscription",businessId:b.id,entityId:b.id,key:`subscription-critical:${b.id}`,title:`${b.name}: cuenta no activa`,message:"Revisa pago, renovaciÃ³n o reactivaciÃ³n.",action:"saasSubscriptions"});
+      SaaS.pushNotification({type:"subscription",businessId:b.id,entityId:b.id,key:`subscription-critical:${b.id}`,title:`${b.name}: cuenta no activa`,message:"Revisa pago, renovación o reactivación.",action:"saasSubscriptions"});
     }
   });
 
@@ -1612,8 +1612,8 @@ SaaS.generateNotifications=function(){
       SaaS.pushNotification({
         type:"appointment",businessId:currentId,entityId:a.id,
         key:`appt:${currentId}:${a.id}:${a.date}`,
-        title:`Cita maÃ±ana Â· ${a.time||""}`,
-        message:`${client?.name||"Cliente"} Â· ${SaaS.serviceName?.(a.serviceId)||a.serviceId||"Servicio"}`,
+        title:`Cita mañana · ${a.time||""}`,
+        message:`${client?.name||"Cliente"} · ${SaaS.serviceName?.(a.serviceId)||a.serviceId||"Servicio"}`,
         action:"citas"
       });
     });
@@ -1635,7 +1635,7 @@ SaaS.generateNotifications=function(){
       type:"booking",businessId:currentId,entityId:r.id,
       key:`booking:${currentId}:${r.id}`,
       title:`Nueva solicitud de ${r.name||"cliente"}`,
-      message:`${r.date||""} Â· ${r.time||""}`,
+      message:`${r.date||""} · ${r.time||""}`,
       action:"bookingInbox"
     });
   });
@@ -1663,16 +1663,16 @@ SaaS.renderNotifications=function(){
   document.getElementById("notifSubscriptionCount")&&(document.getElementById("notifSubscriptionCount").textContent=subs);
   document.getElementById("notifTopBadge")&&(document.getElementById("notifTopBadge").textContent=unread);
 
-  const icons={appointment:"â—·",booking:"âœ‰",stock:"â–£",subscription:"$",system:"!"};
+  const icons={appointment:"◷",booking:"✉",stock:"▣",subscription:"$",system:"!"};
   box.innerHTML=rows.map(n=>`<div class="row notification-row ${n.type} ${n.read?"":"unread"}">
     <div class="notification-icon">${icons[n.type]||"!"}</div>
     <div class="notification-body">
       <strong>${n.title}</strong><small>${n.message}</small>
-      <div class="notification-meta">${n.businessName||"SAMBRIX"} Â· ${new Date(n.createdAt).toLocaleString()}</div>
+      <div class="notification-meta">${n.businessName||"SAMBRIX"} · ${new Date(n.createdAt).toLocaleString()}</div>
     </div>
     <div class="manage-actions">
       ${n.action?`<button class="btn secondary tiny" onclick="SaaS.openNotification('${n.id}')">Abrir</button>`:""}
-      <button class="btn secondary tiny" onclick="SaaS.toggleNotificationRead('${n.id}')">${n.read?"No leÃ­da":"LeÃ­da"}</button>
+      <button class="btn secondary tiny" onclick="SaaS.toggleNotificationRead('${n.id}')">${n.read?"No leída":"Leída"}</button>
     </div>
   </div>`).join("")||'<div class="muted">No hay notificaciones con este filtro.</div>';
 
@@ -1713,7 +1713,7 @@ if(oldApprove_146){
     const req=SaaS.bookingInbox.find(x=>x.id===id);
     const result=await oldApprove_146(id);
     if(req){
-      SaaS.pushNotification({type:"booking",businessId:SaaS.getContext()?.businessId||"",entityId:id,key:`booking-approved:${id}`,title:`Reserva aprobada: ${req.name||"Cliente"}`,message:`${req.date||""} Â· ${req.time||""}`,action:"citas"});
+      SaaS.pushNotification({type:"booking",businessId:SaaS.getContext()?.businessId||"",entityId:id,key:`booking-approved:${id}`,title:`Reserva aprobada: ${req.name||"Cliente"}`,message:`${req.date||""} · ${req.time||""}`,action:"citas"});
       SaaS.saveNotifications();SaaS.renderNotifications();
     }
     return result;
@@ -1726,7 +1726,7 @@ if(oldReject_146){
     const req=SaaS.bookingInbox.find(x=>x.id===id);
     const result=await oldReject_146(id);
     if(req){
-      SaaS.pushNotification({type:"booking",businessId:SaaS.getContext()?.businessId||"",entityId:id,key:`booking-rejected:${id}`,title:`Reserva rechazada: ${req.name||"Cliente"}`,message:`${req.date||""} Â· ${req.time||""}`,action:"bookingInbox"});
+      SaaS.pushNotification({type:"booking",businessId:SaaS.getContext()?.businessId||"",entityId:id,key:`booking-rejected:${id}`,title:`Reserva rechazada: ${req.name||"Cliente"}`,message:`${req.date||""} · ${req.time||""}`,action:"bookingInbox"});
       SaaS.saveNotifications();SaaS.renderNotifications();
     }
     return result;
@@ -1786,7 +1786,7 @@ SaaS.renderBilling=function(){
   box.innerHTML=bs.map(b=>{
     const state=SaaS.billingState(b),plan=SaaS.getPlan(b.planId), cls=state==="Por vencer"?"due":state==="Vencida"?"overdue":state==="Suspendida"?"suspended":"";
     return `<div class="row billing-row ${cls}">
-      <div><strong>${b.name}</strong><small>${b.owner||"Sin dueÃ±o"} Â· ${plan?.name||"Sin plan"} Â· PrÃ³ximo pago: ${b.nextPayment||"â€”"}</small></div>
+      <div><strong>${b.name}</strong><small>${b.owner||"Sin dueño"} · ${plan?.name||"Sin plan"} · Próximo pago: ${b.nextPayment||"—"}</small></div>
       <div class="billing-actions">
         <span class="billing-money">${SaaS.money?.(Number(plan?.price||0))||("$"+Number(plan?.price||0).toFixed(2))}</span>
         <span class="billing-status ${cls}">${state}</span>
@@ -1798,7 +1798,7 @@ SaaS.renderBilling=function(){
 
   const payments=document.getElementById("billingPaymentsList");
   if(payments){
-    payments.innerHTML=[...SaaS.billingPayments].reverse().slice(0,20).map(p=>`<div class="row"><div><strong>${p.businessName}</strong><small>${p.method} Â· ${p.reference||"Sin referencia"} Â· ${new Date(p.createdAt).toLocaleString()}</small></div><strong>${SaaS.money?.(p.amount)||("$"+Number(p.amount).toFixed(2))}</strong></div>`).join("")||'<div class="muted">TodavÃ­a no hay pagos registrados.</div>';
+    payments.innerHTML=[...SaaS.billingPayments].reverse().slice(0,20).map(p=>`<div class="row"><div><strong>${p.businessName}</strong><small>${p.method} · ${p.reference||"Sin referencia"} · ${new Date(p.createdAt).toLocaleString()}</small></div><strong>${SaaS.money?.(p.amount)||("$"+Number(p.amount).toFixed(2))}</strong></div>`).join("")||'<div class="muted">Todavía no hay pagos registrados.</div>';
   }
 };
 
@@ -1818,7 +1818,7 @@ SaaS.registerBillingPayment=function(){
   const id=document.getElementById("billingPaymentBusinessId").value;
   const b=SaaS.db.businesses.find(x=>x.id===id);if(!b)return;
   const amount=Number(document.getElementById("billingPaymentAmount").value||0);
-  if(amount<=0)return alert("Escribe un monto vÃ¡lido.");
+  if(amount<=0)return alert("Escribe un monto válido.");
 
   const from=b.nextPayment&&new Date(b.nextPayment)>new Date()?new Date(b.nextPayment):new Date();
   from.setMonth(from.getMonth()+1);
@@ -1834,13 +1834,13 @@ SaaS.registerBillingPayment=function(){
     nextPayment:b.nextPayment
   };
   SaaS.billingPayments.push(payment);SaaS.saveBilling();SaaS.save();
-  SaaS.audit?.("BILLING","Pago de suscripciÃ³n registrado",{amount,method:payment.method,nextPayment:b.nextPayment},b.id);
+  SaaS.audit?.("BILLING","Pago de suscripción registrado",{amount,method:payment.method,nextPayment:b.nextPayment},b.id);
   SaaS.closeBillingPayment();SaaS.renderAll();window.App?.toast?.("Pago registrado y cuenta renovada");
 };
 
 SaaS.suspendBilling=function(id){
   const b=SaaS.db.businesses.find(x=>x.id===id);if(!b)return;
-  if(!confirm(`Â¿Suspender el acceso de ${b.name}? Sus datos no serÃ¡n eliminados.`))return;
+  if(!confirm(`¿Suspender el acceso de ${b.name}? Sus datos no serán eliminados.`))return;
   b.status="Suspendido";b.billingStatus="Suspendida";SaaS.save();
   SaaS.audit?.("BILLING","Negocio suspendido",{reason:"billing"},id);SaaS.renderAll();
 };
@@ -1931,7 +1931,7 @@ SaaS.exportBackup=function(){
 
 SaaS.restoreBackup=function(id){
   const item=SaaS.backups.find(x=>x.id===id);if(!item)return;
-  if(!confirm(`Â¿Restaurar "${item.label}"? SAMBRIX crearÃ¡ primero un respaldo del estado actual.`))return;
+  if(!confirm(`¿Restaurar "${item.label}"? SAMBRIX creará primero un respaldo del estado actual.`))return;
   SaaS.createBackup("");
   try{
     const p=item.payload;
@@ -1979,10 +1979,10 @@ SaaS.moveToTrash=function(type,item,businessId="",source=""){
 SaaS.restoreTrash=function(id){
   const entry=SaaS.trash.find(x=>x.id===id);if(!entry)return;
   const state=SaaS.loadTenantState?.(entry.businessId);
-  if(!state)return window.App?.toast?.("No se encontrÃ³ el negocio");
+  if(!state)return window.App?.toast?.("No se encontró el negocio");
   const map={client:"clients",appointment:"appointments",product:"products",employee:"employees",sale:"sales"};
   const collection=map[entry.type];
-  if(!collection)return window.App?.toast?.("Tipo no compatible con restauraciÃ³n");
+  if(!collection)return window.App?.toast?.("Tipo no compatible con restauración");
   state[collection]=state[collection]||[];
   if(!state[collection].some(x=>x.id===entry.data.id))state[collection].push(entry.data);
   SaaS.saveTenantState?.(entry.businessId,state);
@@ -1996,7 +1996,7 @@ SaaS.restoreTrash=function(id){
 
 SaaS.deleteTrashForever=function(id){
   const entry=SaaS.trash.find(x=>x.id===id);if(!entry)return;
-  if(!confirm("Â¿Eliminar definitivamente? Esta acciÃ³n no se puede deshacer."))return;
+  if(!confirm("¿Eliminar definitivamente? Esta acción no se puede deshacer."))return;
   SaaS.trash=SaaS.trash.filter(x=>x.id!==id);SaaS.saveBackupSystem();
   SaaS.audit?.("SECURITY","Elemento eliminado definitivamente",{type:entry.type,originalId:entry.originalId},entry.businessId);
   SaaS.renderBackupCenter();
@@ -2023,13 +2023,13 @@ SaaS.renderBackupCenter=function(){
 
   const tf=document.getElementById("trashTypeFilter")?.value||"";
   const trash=[...SaaS.trash].reverse().filter(x=>!tf||x.type===tf);
-  document.getElementById("trashList").innerHTML=trash.map(t=>`<div class="row trash-row"><div><strong>${t.data?.name||t.data?.title||t.originalId||"Elemento"}</strong><small>${t.businessName||"Negocio"} Â· ${t.type}</small><div class="trash-meta">Eliminado ${new Date(t.deletedAt).toLocaleString()} por ${t.deletedBy}</div></div><div class="manage-actions"><button class="btn primary tiny" onclick="SaaS.restoreTrash('${t.id}')">Recuperar</button><button class="btn danger tiny" onclick="SaaS.deleteTrashForever('${t.id}')">Eliminar definitivo</button></div></div>`).join("")||'<div class="muted">La papelera estÃ¡ vacÃ­a.</div>';
+  document.getElementById("trashList").innerHTML=trash.map(t=>`<div class="row trash-row"><div><strong>${t.data?.name||t.data?.title||t.originalId||"Elemento"}</strong><small>${t.businessName||"Negocio"} · ${t.type}</small><div class="trash-meta">Eliminado ${new Date(t.deletedAt).toLocaleString()} por ${t.deletedBy}</div></div><div class="manage-actions"><button class="btn primary tiny" onclick="SaaS.restoreTrash('${t.id}')">Recuperar</button><button class="btn danger tiny" onclick="SaaS.deleteTrashForever('${t.id}')">Eliminar definitivo</button></div></div>`).join("")||'<div class="muted">La papelera está vacía.</div>';
 
   document.getElementById("backupCount")&&(document.getElementById("backupCount").textContent=SaaS.backups.length);
   document.getElementById("trashCount")&&(document.getElementById("trashCount").textContent=SaaS.trash.length);
   document.getElementById("retentionDays")&&(document.getElementById("retentionDays").textContent=SaaS.TRASH_RETENTION_DAYS);
   const last=SaaS.backups.at(-1);
-  document.getElementById("lastBackupDate")&&(document.getElementById("lastBackupDate").textContent=last?new Date(last.createdAt).toLocaleDateString():"â€”");
+  document.getElementById("lastBackupDate")&&(document.getElementById("lastBackupDate").textContent=last?new Date(last.createdAt).toLocaleDateString():"—");
 };
 
 const oldRenderAll_148=SaaS.renderAll;
@@ -2069,7 +2069,7 @@ SaaS.createSupportTicket=function(){
 
   const subject=document.getElementById("supportTicketSubject").value.trim();
   const description=document.getElementById("supportTicketDescription").value.trim();
-  if(!subject||!description)return alert("Completa asunto y descripciÃ³n.");
+  if(!subject||!description)return alert("Completa asunto y descripción.");
   const ctx=SaaS.getContext(),b=SaaS.db.businesses.find(x=>x.id===ctx.businessId);
   const t={id:"ticket_"+SaaS.uid(),businessId:ctx.businessId,businessName:b?.name||"",subject,description,priority:document.getElementById("supportTicketPriority").value,status:"Abierto",createdAt:new Date().toISOString(),createdBy:window.FirebaseBridge?.user?.email||SaaS.session?.role||"usuario",notes:[]};
   SaaS.supportTickets.push(t);SaaS.saveSupport();SaaS.audit?.("SUPPORT","Ticket creado",{ticketId:t.id,priority:t.priority},ctx.businessId);
@@ -2089,14 +2089,14 @@ SaaS.enterSupportMode=function(businessId){
   const reason=prompt(`Motivo para entrar a ${b.name}:`,"Soporte solicitado por el negocio");
   if(!reason)return;
   SaaS.supportSession={businessId,businessName:b.name,reason,startedAt:new Date().toISOString(),superAdmin:window.FirebaseBridge?.user?.email||"SuperAdmin"};
-  SaaS.saveSupport();SaaS.audit?.("SUPPORT","SuperAdmin entrÃ³ en modo soporte",{reason},businessId);
+  SaaS.saveSupport();SaaS.audit?.("SUPPORT","SuperAdmin entró en modo soporte",{reason},businessId);
   SaaS.switchTenant?.(businessId,{support:true});
   SaaS.renderSupportModeBanner();window.App?.go?.("inicio");
 };
 
 SaaS.exitSupportMode=function(){
   const s=SaaS.supportSession;if(!s)return;
-  SaaS.audit?.("SUPPORT","SuperAdmin saliÃ³ del modo soporte",{durationMs:Date.now()-new Date(s.startedAt).getTime()},s.businessId);
+  SaaS.audit?.("SUPPORT","SuperAdmin salió del modo soporte",{durationMs:Date.now()-new Date(s.startedAt).getTime()},s.businessId);
   SaaS.supportSession=null;SaaS.saveSupport();
   try{SaaS.exitBusiness?.()}catch{}
   SaaS.renderSupportModeBanner();window.App?.go?.("supportCenter");
@@ -2106,7 +2106,7 @@ SaaS.renderSupportModeBanner=function(){
   const banner=document.getElementById("supportModeBanner");if(!banner)return;
   banner.classList.toggle("hidden",!SaaS.supportSession);
   if(SaaS.supportSession){
-    (document.getElementById("supportBannerText")||document.getElementById("supportModeBusinessName")).textContent=`${SaaS.supportSession.businessName} Â· ${SaaS.supportSession.reason}`;
+    (document.getElementById("supportBannerText")||document.getElementById("supportModeBusinessName")).textContent=`${SaaS.supportSession.businessName} · ${SaaS.supportSession.reason}`;
   }
 };
 
@@ -2121,11 +2121,11 @@ SaaS.renderSupport=function(){
   document.getElementById("supportModeBusiness").textContent=SaaS.supportSession?.businessName||"Sin negocio";
 
   list.innerHTML=rows.map(t=>`<div class="row support-ticket ${t.priority==="Urgente"?"urgent":""} ${t.status==="Resuelto"?"resolved":""}">
-    <div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><strong>${t.subject}</strong><span class="support-priority ${t.priority}">${t.priority}</span></div><small>${t.businessName} Â· ${t.status} Â· ${new Date(t.createdAt).toLocaleString()}</small><div class="notification-meta">${t.description}</div></div>
+    <div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><strong>${t.subject}</strong><span class="support-priority ${t.priority}">${t.priority}</span></div><small>${t.businessName} · ${t.status} · ${new Date(t.createdAt).toLocaleString()}</small><div class="notification-meta">${t.description}</div></div>
     <div class="manage-actions">${t.status==="Abierto"?`<button class="btn primary tiny" onclick="SaaS.updateSupportTicket('${t.id}','En progreso')">Atender</button>`:""}${t.status!=="Resuelto"?`<button class="btn secondary tiny" onclick="SaaS.updateSupportTicket('${t.id}','Resuelto')">Resolver</button>`:""}<button class="btn secondary tiny" onclick="SaaS.enterSupportMode('${t.businessId}')">Entrar</button></div>
   </div>`).join("")||'<div class="muted">No hay tickets con este filtro.</div>';
 
-  document.getElementById("supportBusinessList149").innerHTML=(SaaS.db.businesses||[]).map(b=>`<div class="row"><div><strong>${b.name}</strong><small>${b.owner||"Sin dueÃ±o"} Â· ${b.status||"Activo"}</small></div><button class="btn secondary tiny" onclick="SaaS.enterSupportMode('${b.id}')">Asistencia</button></div>`).join("");
+  document.getElementById("supportBusinessList149").innerHTML=(SaaS.db.businesses||[]).map(b=>`<div class="row"><div><strong>${b.name}</strong><small>${b.owner||"Sin dueño"} · ${b.status||"Activo"}</small></div><button class="btn secondary tiny" onclick="SaaS.enterSupportMode('${b.id}')">Asistencia</button></div>`).join("");
   SaaS.renderSupportModeBanner();
 };
 
@@ -2189,7 +2189,7 @@ SaaS.guardBusinessLicense=function(){
  const b=SaaS.db.businesses.find(x=>x.id===id);if(!b)return true;
  const l=SaaS.licenseFor(b);
  if(l.blocked && SaaS.session?.role!=="superadmin"){
-   document.getElementById("accessDeniedMessage")&&(document.getElementById("accessDeniedMessage").textContent=`La suscripciÃ³n de ${b.name} estÃ¡ ${l.state.toLowerCase()}. ComunÃ­cate con SAMBRIX para reactivar el servicio.`);
+   document.getElementById("accessDeniedMessage")&&(document.getElementById("accessDeniedMessage").textContent=`La suscripción de ${b.name} está ${l.state.toLowerCase()}. Comunícate con SAMBRIX para reactivar el servicio.`);
    window.App?.go?.("accessDenied");return false;
  }
  return true;
@@ -2203,9 +2203,9 @@ SaaS.renderLicenses=function(){
  document.getElementById("licenseBlockedCount").textContent=licenses.filter(x=>x[1].blocked).length;
  document.getElementById("licenseBranchCount").textContent=licenses.reduce((s,x)=>s+x[1].usage.branches,0);
  document.getElementById("licenseUserCount").textContent=licenses.reduce((s,x)=>s+x[1].usage.users,0);
- box.innerHTML=licenses.map(([b,l])=>`<div class="row license-row ${l.blocked?"blocked":""}"><div><strong>${b.name}</strong><small>${l.plan?.name||"Sin plan"} Â· ${l.state}</small><div class="license-usage"><span class="license-chip ${l.usage.branches>=l.limits.branches?"limit":""}">Sucursales ${l.usage.branches}/${l.limits.branches>=999?"âˆž":l.limits.branches}</span><span class="license-chip ${l.usage.staff>=l.limits.staff?"limit":""}">Personal ${l.usage.staff}/${l.limits.staff>=999?"âˆž":l.limits.staff}</span><span class="license-chip ${l.usage.users>=l.limits.users?"limit":""}">Usuarios ${l.usage.users}/${l.limits.users>=999?"âˆž":l.limits.users}</span></div></div><span class="billing-status ${l.blocked?"overdue":""}">${l.blocked?"Bloqueada":"Habilitada"}</span></div>`).join("");
+ box.innerHTML=licenses.map(([b,l])=>`<div class="row license-row ${l.blocked?"blocked":""}"><div><strong>${b.name}</strong><small>${l.plan?.name||"Sin plan"} · ${l.state}</small><div class="license-usage"><span class="license-chip ${l.usage.branches>=l.limits.branches?"limit":""}">Sucursales ${l.usage.branches}/${l.limits.branches>=999?"∞":l.limits.branches}</span><span class="license-chip ${l.usage.staff>=l.limits.staff?"limit":""}">Personal ${l.usage.staff}/${l.limits.staff>=999?"∞":l.limits.staff}</span><span class="license-chip ${l.usage.users>=l.limits.users?"limit":""}">Usuarios ${l.usage.users}/${l.limits.users>=999?"∞":l.limits.users}</span></div></div><span class="billing-status ${l.blocked?"overdue":""}">${l.blocked?"Bloqueada":"Habilitada"}</span></div>`).join("");
  const plans=document.getElementById("licensePlansList");
- plans.innerHTML=(SaaS.db.plans||[]).map(p=>{const l=SaaS.PLAN_LIMITS[SaaS.planTier(p)];return `<article class="addon-card"><strong>${p.name}</strong><div class="addon-price">${SaaS.money?.(Number(p.price||0))||"$"+p.price}<small>/ mes</small></div><small>${l.branches>=999?"Sucursales ilimitadas":l.branches+" sucursal(es)"} Â· ${l.staff>=999?"Personal ilimitado":l.staff+" empleados"} Â· Marca blanca: ${l.whiteLabel?"SÃ­":"No"}</small></article>`}).join("");
+ plans.innerHTML=(SaaS.db.plans||[]).map(p=>{const l=SaaS.PLAN_LIMITS[SaaS.planTier(p)];return `<article class="addon-card"><strong>${p.name}</strong><div class="addon-price">${SaaS.money?.(Number(p.price||0))||"$"+p.price}<small>/ mes</small></div><small>${l.branches>=999?"Sucursales ilimitadas":l.branches+" sucursal(es)"} · ${l.staff>=999?"Personal ilimitado":l.staff+" empleados"} · Marca blanca: ${l.whiteLabel?"Sí":"No"}</small></article>`}).join("");
 };
 const oldRoute_150=SaaS.routeSession;
 if(oldRoute_150)SaaS.routeSession=function(){oldRoute_150();setTimeout(()=>SaaS.guardBusinessLicense(),100)};
@@ -2258,15 +2258,15 @@ SaaS.renderAnalytics=function(){
 
  const q=(document.getElementById("analyticsSearch")?.value||"").toLowerCase();
  const ranked=s.licenses.filter(x=>!q||`${x.b.name} ${x.b.owner||""}`.toLowerCase().includes(q)).sort((x,y)=>y.a.score-x.a.score);
- root.innerHTML=ranked.map((x,i)=>`<div class="row"><div class="analytics-rank">${i+1}</div><div style="flex:1"><strong>${x.b.name}</strong><small>${x.a.appointments} citas Â· ${x.a.clients} clientes Â· ${x.a.sales} ventas Â· ${x.a.staff} personal</small></div><strong>${x.a.score} pts</strong></div>`).join("");
+ root.innerHTML=ranked.map((x,i)=>`<div class="row"><div class="analytics-rank">${i+1}</div><div style="flex:1"><strong>${x.b.name}</strong><small>${x.a.appointments} citas · ${x.a.clients} clientes · ${x.a.sales} ventas · ${x.a.staff} personal</small></div><strong>${x.a.score} pts</strong></div>`).join("");
 
  const recent=[...s.licenses].sort((x,y)=>new Date(y.b.createdAt||0)-new Date(x.b.createdAt||0)).slice(0,8);
- document.getElementById("analyticsGrowth").innerHTML=recent.map(x=>`<div class="row"><div><strong>${x.b.name}</strong><small>${x.b.createdAt?new Date(x.b.createdAt).toLocaleDateString():"Sin fecha"} Â· ${x.l?.plan?.name||"Sin plan"}</small></div><span class="status ok">Alta</span></div>`).join("");
+ document.getElementById("analyticsGrowth").innerHTML=recent.map(x=>`<div class="row"><div><strong>${x.b.name}</strong><small>${x.b.createdAt?new Date(x.b.createdAt).toLocaleDateString():"Sin fecha"} · ${x.l?.plan?.name||"Sin plan"}</small></div><span class="status ok">Alta</span></div>`).join("");
 
  const risks=[];
  s.licenses.forEach(x=>{
    if(x.l?.state==="Vencida"||x.l?.state==="Suspendida")risks.push({b:x.b,msg:`Cuenta ${x.l.state.toLowerCase()}`,critical:true});
-   else if(x.l?.state==="Por vencer")risks.push({b:x.b,msg:"SuscripciÃ³n vence en 7 dÃ­as o menos",critical:false});
+   else if(x.l?.state==="Por vencer")risks.push({b:x.b,msg:"Suscripción vence en 7 días o menos",critical:false});
    if(x.a.score===0)risks.push({b:x.b,msg:"Sin actividad registrada",critical:false});
  });
  document.getElementById("analyticsRisks").innerHTML=risks.slice(0,12).map(r=>`<div class="row analytics-risk ${r.critical?"critical":""}"><div><strong>${r.b.name}</strong><small>${r.msg}</small></div><button class="btn secondary tiny" onclick="SaaS.enterSupportMode?.('${r.b.id}')">Revisar</button></div>`).join("")||'<div class="muted">No se detectan riesgos importantes.</div>';
@@ -2278,7 +2278,7 @@ SaaS.renderAll=function(){oldRenderAll_151();SaaS.renderAnalytics()};
 
 /* ---- js/saas/sambrix-activation.js ---- */
 
-/* ===== FASE 20.8 â€” ACTIVACIÃ“N Y ENTREGA SEGURA ===== */
+/* ===== FASE 20.8 — ACTIVACIÓN Y ENTREGA SEGURA ===== */
 
 SaaS.ownerAccessState=function(business){
   const member=(business?.members||[]).find(m=>String(m.role||"").toLowerCase()==="owner");
@@ -2293,7 +2293,7 @@ SaaS.ownerAccessState=function(business){
   if(["blocked","bloqueado","disabled","deshabilitado"].includes(raw)){
     return {active:false,status:"blocked",label:"Acceso bloqueado"};
   }
-  return {active:false,status:"pending",label:"Pendiente de activaciÃ³n"};
+  return {active:false,status:"pending",label:"Pendiente de activación"};
 };
 
 SaaS.trainingForBusiness=function(businessId){
@@ -2328,10 +2328,10 @@ SaaS.reconcileDeliveryStates=function(){
       b.legacyDeliveredAt=b.legacyDeliveredAt||b.deliveredAt;
       b.deliveryReviewReason=!access.active
         ?"El propietario no tiene acceso activo."
-        :"La capacitaciÃ³n/aceptaciÃ³n no estÃ¡ completa.";
+        :"La capacitación/aceptación no está completa.";
       b.deliveredAt="";
       b.deliveredBy="";
-      b.deliveryStatus="Requiere revisiÃ³n";
+      b.deliveryStatus="Requiere revisión";
       changed=true;
     }
   });
@@ -2349,7 +2349,7 @@ SaaS.activationStatus=function(b){
 
  const checks=[
   {id:"business",label:"Datos del negocio",ok:!!(b.name&&b.type)},
-  {id:"owner",label:"DueÃ±o y correo",ok:!!(b.owner&&b.ownerEmail)},
+  {id:"owner",label:"Dueño y correo",ok:!!(b.owner&&b.ownerEmail)},
   {id:"ownerAccess",label:"Acceso real del propietario",ok:access.active,critical:true,detail:access.label},
   {id:"branch",label:"Sucursal principal",ok:!!b.branches?.length},
   {id:"plan",label:"Plan SAMBRIX",ok:!!b.planId},
@@ -2357,7 +2357,7 @@ SaaS.activationStatus=function(b){
   {id:"services",label:"Servicios configurados",ok:(tenant.services||[]).length>0},
   {id:"staff",label:"Profesional/personal configurado",ok:(tenant.barbers||tenant.employees||[]).length>0},
   {id:"license",label:"Licencia habilitada",ok:!!license&&!license.blocked},
-  {id:"training",label:"CapacitaciÃ³n y aceptaciÃ³n",ok:training.complete,critical:true,detail:training.started?`${training.pct}% completado`:"No iniciada"}
+  {id:"training",label:"Capacitación y aceptación",ok:training.complete,critical:true,detail:training.started?`${training.pct}% completado`:"No iniciada"}
  ];
 
  const pct=Math.round(checks.filter(x=>x.ok).length/checks.length*100);
@@ -2369,7 +2369,7 @@ SaaS.activationStatus=function(b){
    delivered:!!b.deliveredAt&&ready,
    access,
    training,
-   reviewRequired:b.deliveryStatus==="Requiere revisiÃ³n"
+   reviewRequired:b.deliveryStatus==="Requiere revisión"
  };
 };
 SaaS.renderActivation=function(){
@@ -2387,18 +2387,18 @@ SaaS.renderActivation=function(){
  document.getElementById("activationAverage").textContent=(all.length?Math.round(all.reduce((s,x)=>s+x.pct,0)/all.length):0)+"%";
 
  box.innerHTML=states.map(([b,s])=>{
-   const state=s.reviewRequired?"Requiere revisiÃ³n":
+   const state=s.reviewRequired?"Requiere revisión":
      s.delivered?"Entregado":
      !s.access.active?"Acceso del propietario pendiente":
-     !s.training.complete?"CapacitaciÃ³n pendiente":
-     s.ready?"Listo para entregar":"ConfiguraciÃ³n pendiente";
+     !s.training.complete?"Capacitación pendiente":
+     s.ready?"Listo para entregar":"Configuración pendiente";
 
    const action=s.delivered?"Ver entrega":s.ready?"Entregar":"Revisar";
 
    return `<div class="row activation-row ${s.delivered?"delivered":s.ready?"ready":s.reviewRequired?"review":""}">
      <div style="flex:1">
        <strong>${b.name}</strong>
-       <small>${b.owner||"Sin dueÃ±o"} Â· ${state}</small>
+       <small>${b.owner||"Sin dueño"} · ${state}</small>
        <div class="activation-progress"><i style="width:${s.pct}%"></i></div>
      </div>
      <strong>${s.pct}%</strong>
@@ -2415,22 +2415,22 @@ SaaS.openActivation=function(id){
  document.getElementById("activationChecklist").innerHTML=s.checks.map(c=>`
    <div class="row">
      <div class="activation-check ${c.ok?"ok":"pending"}">
-       <i>${c.ok?"âœ“":"!"}</i>
+       <i>${c.ok?"✓":"!"}</i>
        <div>
-         <strong>${c.label}${c.critical?" Â· crÃ­tico":""}</strong>
+         <strong>${c.label}${c.critical?" · crítico":""}</strong>
          <small>${c.ok?"Completado":(c.detail||"Pendiente")}</small>
        </div>
      </div>
    </div>`).join("");
 
  document.getElementById("activationOwnerAccess").innerHTML=`
-   <div class="row"><span>DueÃ±o</span><strong>${b.owner||"â€”"}</strong></div>
-   <div class="row"><span>Correo</span><strong>${b.ownerEmail||"â€”"}</strong></div>
+   <div class="row"><span>Dueño</span><strong>${b.owner||"—"}</strong></div>
+   <div class="row"><span>Correo</span><strong>${b.ownerEmail||"—"}</strong></div>
    <div class="row"><span>Acceso</span><strong>${s.access.label}</strong></div>
-   <div class="row"><span>CapacitaciÃ³n</span><strong>${s.training.complete?"Completa":s.training.started?s.training.pct+"%":"No iniciada"}</strong></div>
-   <div class="row"><span>Plan</span><strong>${SaaS.getPlan(b.planId)?.name||"â€”"}</strong></div>
+   <div class="row"><span>Capacitación</span><strong>${s.training.complete?"Completa":s.training.started?s.training.pct+"%":"No iniciada"}</strong></div>
+   <div class="row"><span>Plan</span><strong>${SaaS.getPlan(b.planId)?.name||"—"}</strong></div>
    <div class="row"><span>Estado</span><strong>${s.delivered?"Entregado":s.ready?"Listo":"Pendiente"}</strong></div>
-   <div class="row"><span>GestiÃ³n de acceso</span><button class="btn secondary tiny" type="button" onclick="SaaS.openOwnerAccessSetup('${b.id}')">${s.access.active?"Restablecer acceso":"Configurar acceso"}</button></div>`;
+   <div class="row"><span>Gestión de acceso</span><button class="btn secondary tiny" type="button" onclick="SaaS.openOwnerAccessSetup('${b.id}')">${s.access.active?"Restablecer acceso":"Configurar acceso"}</button></div>`;
 
  document.getElementById("activationDeliverBtn").disabled=!s.ready||s.delivered;
  document.getElementById("activationDeliverBtn").textContent=s.delivered?"Ya entregado":s.ready?"Marcar como entregado":"Entrega bloqueada";
@@ -2446,16 +2446,16 @@ SaaS.deliverActivation=function(){
  const s=SaaS.activationStatus(b);
 
  if(!s.access.active){
-   return alert("No se puede entregar: el propietario todavÃ­a no tiene un acceso activo.");
+   return alert("No se puede entregar: el propietario todavía no tiene un acceso activo.");
  }
  if(!s.training.complete){
-   return alert("No se puede entregar: la capacitaciÃ³n y aceptaciÃ³n del propietario no estÃ¡n completas.");
+   return alert("No se puede entregar: la capacitación y aceptación del propietario no están completas.");
  }
  if(!s.ready){
    const pending=s.checks.filter(x=>!x.ok).map(x=>x.label).join(", ");
-   return alert(`TodavÃ­a faltan configuraciones: ${pending}`);
+   return alert(`Todavía faltan configuraciones: ${pending}`);
  }
- if(!confirm(`Â¿Confirmar que ${b.name} fue probado, capacitado y entregado al propietario?`))return;
+ if(!confirm(`¿Confirmar que ${b.name} fue probado, capacitado y entregado al propietario?`))return;
 
  b.deliveredAt=new Date().toISOString();
  b.deliveredBy=window.FirebaseBridge?.user?.email||SaaS.session?.user?.email||"SuperAdmin";
@@ -2464,7 +2464,7 @@ SaaS.deliverActivation=function(){
  b.status="Activo";
 
  SaaS.save();
- SaaS.audit?.("BUSINESS","Negocio entregado al dueÃ±o",{
+ SaaS.audit?.("BUSINESS","Negocio entregado al dueño",{
    owner:b.owner,
    ownerEmail:b.ownerEmail,
    ownerAccessStatus:s.access.status,
@@ -2504,30 +2504,30 @@ SaaS.runDiagnostics=function(){
  const tests=[];
  const add=(name,status,detail,group="platform")=>tests.push({name,status,detail,group});
 
- add("Firebase configurado",window.FirebaseBridge!==undefined?"pass":"fail",window.FirebaseBridge!==undefined?"Bridge Firebase detectado.":"No se detectÃ³ FirebaseBridge.");
- add("AutenticaciÃ³n por rol",typeof SaaS.resolveFirebaseSession==="function"?"pass":"fail","ResoluciÃ³n de sesiÃ³n y roles.");
+ add("Firebase configurado",window.FirebaseBridge!==undefined?"pass":"fail",window.FirebaseBridge!==undefined?"Bridge Firebase detectado.":"No se detectó FirebaseBridge.");
+ add("Autenticación por rol",typeof SaaS.resolveFirebaseSession==="function"?"pass":"fail","Resolución de sesión y roles.");
  add("Aislamiento multi-negocio",typeof SaaS.switchTenant==="function"&&typeof SaaS.loadTenantState==="function"?"pass":"fail","Tenant manager disponible.");
  add("Reglas de seguridad",typeof SaaS.can==="function"||typeof SaaS.currentSecurityRole==="function"?"pass":"warn","Control de permisos cargado.");
- add("Reservas pÃºblicas",!!window.NexoPublicCloud&&typeof SaaS.approvePublicBooking==="function"?"pass":"warn","SAMBRIX Client y bandeja de reservas.");
+ add("Reservas públicas",!!window.NexoPublicCloud&&typeof SaaS.approvePublicBooking==="function"?"pass":"warn","SAMBRIX Client y bandeja de reservas.");
  add("Suscripciones",typeof SaaS.billingState==="function"?"pass":"fail","Motor de cobros y estados.");
- add("Licencias",typeof SaaS.licenseFor==="function"?"pass":"fail","LÃ­mites por plan.");
- add("AuditorÃ­a",typeof SaaS.audit==="function"?"pass":"fail","Registro de acciones crÃ­ticas.");
- add("Respaldos",typeof SaaS.createBackup==="function"?"pass":"warn","Respaldo y restauraciÃ³n disponibles.");
+ add("Licencias",typeof SaaS.licenseFor==="function"?"pass":"fail","Límites por plan.");
+ add("Auditoría",typeof SaaS.audit==="function"?"pass":"fail","Registro de acciones críticas.");
+ add("Respaldos",typeof SaaS.createBackup==="function"?"pass":"warn","Respaldo y restauración disponibles.");
  add("Soporte remoto",typeof SaaS.enterSupportMode==="function"?"pass":"warn","Modo soporte disponible.");
  add("Notificaciones",typeof SaaS.generateNotifications==="function"?"pass":"warn","Centro de avisos disponible.");
 
  (SaaS.db.businesses||[]).forEach(b=>{
    const a=SaaS.activationStatus?.(b);
    const lic=SaaS.licenseFor?.(b);
-   add(b.name,a?.ready?"pass":"warn",a?.ready?"ConfiguraciÃ³n completa.":`PreparaciÃ³n ${a?.pct||0}%.`,"business");
-   if(lic?.blocked)add(`${b.name} Â· licencia`,"warn",`Estado: ${lic.state}`,"business");
+   add(b.name,a?.ready?"pass":"warn",a?.ready?"Configuración completa.":`Preparación ${a?.pct||0}%.`,"business");
+   if(lic?.blocked)add(`${b.name} · licencia`,"warn",`Estado: ${lic.state}`,"business");
    const tenant=SaaS.loadTenantState?.(b.id)||{};
    const foreign=[...(tenant.clients||[]),...(tenant.appointments||[]),...(tenant.sales||[])].filter(x=>x.businessId&&x.businessId!==b.id);
-   add(`${b.name} Â· aislamiento`,foreign.length?"fail":"pass",foreign.length?`${foreign.length} registro(s) apuntan a otro negocio.`:"Sin cruces detectados.","business");
+   add(`${b.name} · aislamiento`,foreign.length?"fail":"pass",foreign.length?`${foreign.length} registro(s) apuntan a otro negocio.`:"Sin cruces detectados.","business");
  });
 
  SaaS.diagnosticResults=tests;SaaS.renderDiagnostics();
- SaaS.audit?.("SYSTEM","DiagnÃ³stico de pre-lanzamiento ejecutado",{pass:tests.filter(x=>x.status==="pass").length,warn:tests.filter(x=>x.status==="warn").length,fail:tests.filter(x=>x.status==="fail").length},"");
+ SaaS.audit?.("SYSTEM","Diagnóstico de pre-lanzamiento ejecutado",{pass:tests.filter(x=>x.status==="pass").length,warn:tests.filter(x=>x.status==="warn").length,fail:tests.filter(x=>x.status==="fail").length},"");
 };
 
 SaaS.renderDiagnostics=function(){
@@ -2538,14 +2538,14 @@ SaaS.renderDiagnostics=function(){
  document.getElementById("diagWarnCount").textContent=warn;
  document.getElementById("diagFailCount").textContent=fail;
  document.getElementById("diagScore").textContent=score+"%";
- const row=t=>`<div class="row diag-row ${t.status}"><div class="diag-mark">${t.status==="pass"?"âœ“":t.status==="warn"?"!":"Ã—"}</div><div><strong>${t.name}</strong><small>${t.detail}</small></div></div>`;
- document.getElementById("diagPlatformList").innerHTML=tests.filter(x=>x.group==="platform").map(row).join("")||'<div class="muted">Ejecuta el diagnÃ³stico.</div>';
- document.getElementById("diagBusinessList").innerHTML=tests.filter(x=>x.group==="business").map(row).join("")||'<div class="muted">Ejecuta el diagnÃ³stico.</div>';
+ const row=t=>`<div class="row diag-row ${t.status}"><div class="diag-mark">${t.status==="pass"?"✓":t.status==="warn"?"!":"×"}</div><div><strong>${t.name}</strong><small>${t.detail}</small></div></div>`;
+ document.getElementById("diagPlatformList").innerHTML=tests.filter(x=>x.group==="platform").map(row).join("")||'<div class="muted">Ejecuta el diagnóstico.</div>';
+ document.getElementById("diagBusinessList").innerHTML=tests.filter(x=>x.group==="business").map(row).join("")||'<div class="muted">Ejecuta el diagnóstico.</div>';
  const r=document.getElementById("diagLaunchResult");
- if(!tests.length){r.className="launch-result";r.innerHTML="<h2>DiagnÃ³stico pendiente</h2><p>Ejecuta la revisiÃ³n antes de publicar.</p>";return}
- if(fail){r.className="launch-result blocked";r.innerHTML=`<span class="tag">NO PUBLICAR TODAVÃA</span><h2>${fail} error(es) crÃ­tico(s)</h2><p>Corrige los errores antes de pasar SAMBRIX a producciÃ³n.</p>`}
- else if(warn){r.className="launch-result";r.innerHTML=`<span class="tag">CASI LISTO</span><h2>${score}% preparado</h2><p>No hay errores crÃ­ticos, pero quedan ${warn} advertencia(s) por revisar.</p>`}
- else{r.className="launch-result ready";r.innerHTML=`<span class="tag">LISTO</span><h2>SAMBRIX preparado para lanzamiento</h2><p>Todos los controles automÃ¡ticos fueron aprobados.</p>`}
+ if(!tests.length){r.className="launch-result";r.innerHTML="<h2>Diagnóstico pendiente</h2><p>Ejecuta la revisión antes de publicar.</p>";return}
+ if(fail){r.className="launch-result blocked";r.innerHTML=`<span class="tag">NO PUBLICAR TODAVÍA</span><h2>${fail} error(es) crítico(s)</h2><p>Corrige los errores antes de pasar SAMBRIX a producción.</p>`}
+ else if(warn){r.className="launch-result";r.innerHTML=`<span class="tag">CASI LISTO</span><h2>${score}% preparado</h2><p>No hay errores críticos, pero quedan ${warn} advertencia(s) por revisar.</p>`}
+ else{r.className="launch-result ready";r.innerHTML=`<span class="tag">LISTO</span><h2>SAMBRIX preparado para lanzamiento</h2><p>Todos los controles automáticos fueron aprobados.</p>`}
 };
 
 ;
@@ -2568,41 +2568,41 @@ SaaS.launchGates=function(){
  const delivered=businesses.filter(b=>SaaS.activationStatus?.(b)?.delivered).length;
  const blocked=businesses.filter(b=>SaaS.licenseFor?.(b)?.blocked).length;
  return [
-  {name:"DiagnÃ³stico ejecutado",status:diagRan?"pass":"fail",detail:diagRan?"QA disponible.":"Ejecuta DiagnÃ³stico antes del release."},
-  {name:"Sin errores crÃ­ticos",status:diagRan&&diagFails===0?"pass":"fail",detail:diagFails?`${diagFails} error(es) crÃ­tico(s).`:"No se detectan errores crÃ­ticos."},
+  {name:"Diagnóstico ejecutado",status:diagRan?"pass":"fail",detail:diagRan?"QA disponible.":"Ejecuta Diagnóstico antes del release."},
+  {name:"Sin errores críticos",status:diagRan&&diagFails===0?"pass":"fail",detail:diagFails?`${diagFails} error(es) crítico(s).`:"No se detectan errores críticos."},
   {name:"Respaldo disponible",status:(SaaS.backups||[]).length?"pass":"warn",detail:(SaaS.backups||[]).length?`${SaaS.backups.length} respaldo(s).`:"Conviene crear un respaldo antes de publicar."},
   {name:"Negocios entregados",status:businesses.length===0||delivered>0?"pass":"warn",detail:`${delivered}/${businesses.length} marcados como entregados.`},
   {name:"Licencias bloqueadas",status:blocked===0?"pass":"warn",detail:blocked?`${blocked} cuenta(s) bloqueada(s), revisar cobros.`:"Todas las licencias operativas."},
-  {name:"AuditorÃ­a activa",status:typeof SaaS.audit==="function"?"pass":"fail",detail:"Registro de acciones crÃ­ticas."},
+  {name:"Auditoría activa",status:typeof SaaS.audit==="function"?"pass":"fail",detail:"Registro de acciones críticas."},
   {name:"Soporte disponible",status:typeof SaaS.enterSupportMode==="function"?"pass":"warn",detail:"Asistencia remota del SuperAdmin."}
  ];
 };
 SaaS.reviewLaunch=function(){
  SaaS.runDiagnostics?.();
  SaaS.launchReviewAt=new Date().toISOString();SaaS.saveReleases();SaaS.renderLaunchCenter();
- SaaS.audit?.("SYSTEM","RevisiÃ³n de lanzamiento ejecutada",{version:"15.4"},"");
+ SaaS.audit?.("SYSTEM","Revisión de lanzamiento ejecutada",{version:"15.4"},"");
 };
 SaaS.createRelease=function(){
  const gates=SaaS.launchGates(),fails=gates.filter(x=>x.status==="fail");
- if(fails.length)return alert("No se puede crear el release: hay controles crÃ­ticos pendientes.");
+ if(fails.length)return alert("No se puede crear el release: hay controles críticos pendientes.");
  const suggested=`15.4.${SaaS.releases.length+1}`;
- const version=prompt("NÃºmero de versiÃ³n:",suggested);if(!version)return;
- const notes=prompt("Nota breve de esta versiÃ³n:","Cierre de plataforma y preparaciÃ³n para pruebas.")||"";
+ const version=prompt("Número de versión:",suggested);if(!version)return;
+ const notes=prompt("Nota breve de esta versión:","Cierre de plataforma y preparación para pruebas.")||"";
  const r={id:"release_"+SaaS.uid(),version,notes,createdAt:new Date().toISOString(),createdBy:window.FirebaseBridge?.user?.email||"SuperAdmin",checks:gates};
- SaaS.releases.push(r);SaaS.saveReleases();SaaS.audit?.("SYSTEM","Release creado",{version,notes},"");SaaS.renderLaunchCenter();window.App?.toast?.(`VersiÃ³n ${version} registrada`);
+ SaaS.releases.push(r);SaaS.saveReleases();SaaS.audit?.("SYSTEM","Release creado",{version,notes},"");SaaS.renderLaunchCenter();window.App?.toast?.(`Versión ${version} registrada`);
 };
 SaaS.renderLaunchCenter=function(){
  const box=document.getElementById("launchGateList");if(!box)return;
  const gates=SaaS.launchGates(),pass=gates.filter(x=>x.status==="pass").length,fail=gates.filter(x=>x.status==="fail").length,warn=gates.filter(x=>x.status==="warn").length;
  document.getElementById("launchChecks").textContent=`${pass}/${gates.length}`;
  document.getElementById("launchReleaseCount").textContent=SaaS.releases.length;
- document.getElementById("launchLastReview").textContent=SaaS.launchReviewAt?new Date(SaaS.launchReviewAt).toLocaleDateString():"â€”";
- box.innerHTML=gates.map(g=>`<div class="row launch-gate ${g.status}"><div class="diag-mark">${g.status==="pass"?"âœ“":g.status==="warn"?"!":"Ã—"}</div><div><strong>${g.name}</strong><small>${g.detail}</small></div></div>`).join("");
- document.getElementById("releaseHistoryList").innerHTML=[...SaaS.releases].reverse().map(r=>`<div class="row release-row"><div><span class="release-version">v${r.version}</span><small>${new Date(r.createdAt).toLocaleString()} Â· ${r.createdBy}</small><div class="release-note">${r.notes||"Sin notas"}</div></div><span class="status ok">Registrado</span></div>`).join("")||'<div class="muted">TodavÃ­a no hay releases registrados.</div>';
+ document.getElementById("launchLastReview").textContent=SaaS.launchReviewAt?new Date(SaaS.launchReviewAt).toLocaleDateString():"—";
+ box.innerHTML=gates.map(g=>`<div class="row launch-gate ${g.status}"><div class="diag-mark">${g.status==="pass"?"✓":g.status==="warn"?"!":"×"}</div><div><strong>${g.name}</strong><small>${g.detail}</small></div></div>`).join("");
+ document.getElementById("releaseHistoryList").innerHTML=[...SaaS.releases].reverse().map(r=>`<div class="row release-row"><div><span class="release-version">v${r.version}</span><small>${new Date(r.createdAt).toLocaleString()} · ${r.createdBy}</small><div class="release-note">${r.notes||"Sin notas"}</div></div><span class="status ok">Registrado</span></div>`).join("")||'<div class="muted">Todavía no hay releases registrados.</div>';
  const dec=document.getElementById("launchDecision");
- if(fail){dec.className="launch-result blocked";dec.innerHTML=`<span class="tag">NO-GO</span><h2>No publicar todavÃ­a</h2><p>Hay ${fail} control(es) crÃ­tico(s) pendiente(s).</p>`}
- else if(warn){dec.className="launch-result";dec.innerHTML=`<span class="tag">GO CON REVISIÃ“N</span><h2>Sin bloqueos crÃ­ticos</h2><p>Quedan ${warn} advertencia(s). Puedes cerrar esas revisiones antes de la prueba final.</p>`}
- else{dec.className="launch-result ready";dec.innerHTML=`<span class="tag">GO</span><h2>VersiÃ³n preparada</h2><p>Todos los controles de lanzamiento estÃ¡n aprobados.</p>`}
+ if(fail){dec.className="launch-result blocked";dec.innerHTML=`<span class="tag">NO-GO</span><h2>No publicar todavía</h2><p>Hay ${fail} control(es) crítico(s) pendiente(s).</p>`}
+ else if(warn){dec.className="launch-result";dec.innerHTML=`<span class="tag">GO CON REVISIÓN</span><h2>Sin bloqueos críticos</h2><p>Quedan ${warn} advertencia(s). Puedes cerrar esas revisiones antes de la prueba final.</p>`}
+ else{dec.className="launch-result ready";dec.innerHTML=`<span class="tag">GO</span><h2>Versión preparada</h2><p>Todos los controles de lanzamiento están aprobados.</p>`}
 };
 const oldRenderAll_154=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_154();SaaS.renderLaunchCenter()};
@@ -2617,7 +2617,7 @@ SaaS.test=function(name,fn,group="core"){
   try{
     const value=fn();
     const status=value===false?"fail":value==="warn"?"warn":"pass";
-    SaaS.testResults.push({name,status,group,detail:status==="pass"?"Correcto":status==="warn"?"RevisiÃ³n manual recomendada":"No superÃ³ la prueba",ms:Math.round(performance.now()-started)});
+    SaaS.testResults.push({name,status,group,detail:status==="pass"?"Correcto":status==="warn"?"Revisión manual recomendada":"No superó la prueba",ms:Math.round(performance.now()-started)});
   }catch(e){
     SaaS.testResults.push({name,status:"fail",group,detail:e?.message||String(e),ms:Math.round(performance.now()-started)});
   }
@@ -2628,25 +2628,25 @@ SaaS.runFullTests=function(){
 
   SaaS.test("Objeto principal SaaS",()=>!!window.SaaS);
   SaaS.test("Firebase Bridge",()=>!!window.FirebaseBridge);
-  SaaS.test("GestiÃ³n de sesiÃ³n",()=>typeof SaaS.resolveFirebaseSession==="function");
+  SaaS.test("Gestión de sesión",()=>typeof SaaS.resolveFirebaseSession==="function");
   SaaS.test("Roles y permisos",()=>typeof SaaS.currentSecurityRole==="function");
   SaaS.test("Cambio de tenant",()=>typeof SaaS.switchTenant==="function");
   SaaS.test("Carga aislada de tenant",()=>typeof SaaS.loadTenantState==="function");
-  SaaS.test("AuditorÃ­a",()=>typeof SaaS.audit==="function");
+  SaaS.test("Auditoría",()=>typeof SaaS.audit==="function");
   SaaS.test("Respaldos",()=>typeof SaaS.createBackup==="function");
-  SaaS.test("RecuperaciÃ³n",()=>typeof SaaS.restoreBackup==="function");
+  SaaS.test("Recuperación",()=>typeof SaaS.restoreBackup==="function");
   SaaS.test("Modo soporte",()=>typeof SaaS.enterSupportMode==="function");
-  SaaS.test("DiagnÃ³stico",()=>typeof SaaS.runDiagnostics==="function");
+  SaaS.test("Diagnóstico",()=>typeof SaaS.runDiagnostics==="function");
   SaaS.test("Centro de lanzamiento",()=>typeof SaaS.launchGates==="function");
 
   SaaS.test("Negocios registrados",()=>Array.isArray(SaaS.db?.businesses),"business");
   SaaS.test("Planes SaaS",()=>Array.isArray(SaaS.db?.plans)&&SaaS.db.plans.length>0,"business");
   SaaS.test("Motor de suscripciones",()=>typeof SaaS.billingState==="function","business");
   SaaS.test("Licencias por plan",()=>typeof SaaS.licenseFor==="function","business");
-  SaaS.test("AnalÃ­tica SaaS",()=>typeof SaaS.analyticsSnapshot==="function","business");
-  SaaS.test("ActivaciÃ³n y entrega",()=>typeof SaaS.activationStatus==="function","business");
+  SaaS.test("Analítica SaaS",()=>typeof SaaS.analyticsSnapshot==="function","business");
+  SaaS.test("Activación y entrega",()=>typeof SaaS.activationStatus==="function","business");
   SaaS.test("Notificaciones",()=>typeof SaaS.pushNotification==="function","business");
-  SaaS.test("Reservas pÃºblicas",()=>typeof SaaS.approvePublicBooking==="function"&&typeof SaaS.rejectPublicBooking==="function","business");
+  SaaS.test("Reservas públicas",()=>typeof SaaS.approvePublicBooking==="function"&&typeof SaaS.rejectPublicBooking==="function","business");
   SaaS.test("Tickets de soporte",()=>typeof SaaS.createSupportTicket==="function","business");
   SaaS.test("Cobros",()=>typeof SaaS.registerBillingPayment==="function","business");
 
@@ -2680,15 +2680,15 @@ SaaS.renderTestCenter=function(){
   document.getElementById("testFailCount").textContent=fail;
   document.getElementById("testCoverage").textContent=r.length?Math.round((pass+warn)/r.length*100)+"%":"0%";
 
-  const row=x=>`<div class="row test-row ${x.status}"><div class="diag-mark">${x.status==="pass"?"âœ“":x.status==="warn"?"!":"Ã—"}</div><div><strong>${x.name}</strong><small>${x.detail}</small><div class="test-time">${x.ms} ms</div></div></div>`;
+  const row=x=>`<div class="row test-row ${x.status}"><div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div><div><strong>${x.name}</strong><small>${x.detail}</small><div class="test-time">${x.ms} ms</div></div></div>`;
   core.innerHTML=r.filter(x=>x.group==="core").map(row).join("")||'<div class="muted">Ejecuta las pruebas.</div>';
   document.getElementById("testBusinessList").innerHTML=r.filter(x=>x.group==="business").map(row).join("")||'<div class="muted">Ejecuta las pruebas.</div>';
 
   const final=document.getElementById("testFinalResult");
-  if(!r.length){final.className="launch-result";final.innerHTML="<h2>Pruebas pendientes</h2><p>Ejecuta la baterÃ­a integral antes de comenzar las pruebas reales.</p>";return}
-  if(fail){final.className="launch-result blocked";final.innerHTML=`<span class="tag">CORRECCIÃ“N NECESARIA</span><h2>${fail} prueba(s) fallida(s)</h2><p>No entregar para prueba real hasta corregir estos puntos.</p>`}
-  else if(warn){final.className="launch-result";final.innerHTML=`<span class="tag">REVISIÃ“N MANUAL</span><h2>Pruebas automÃ¡ticas aprobadas</h2><p>Quedan ${warn} punto(s) para comprobar manualmente.</p>`}
-  else{final.className="launch-result ready";final.innerHTML=`<span class="tag">APROBADO</span><h2>BaterÃ­a automÃ¡tica completada</h2><p>El siguiente paso serÃ¡ la prueba real de usuario, Firebase y mÃºltiples dispositivos.</p>`}
+  if(!r.length){final.className="launch-result";final.innerHTML="<h2>Pruebas pendientes</h2><p>Ejecuta la batería integral antes de comenzar las pruebas reales.</p>";return}
+  if(fail){final.className="launch-result blocked";final.innerHTML=`<span class="tag">CORRECCIÓN NECESARIA</span><h2>${fail} prueba(s) fallida(s)</h2><p>No entregar para prueba real hasta corregir estos puntos.</p>`}
+  else if(warn){final.className="launch-result";final.innerHTML=`<span class="tag">REVISIÓN MANUAL</span><h2>Pruebas automáticas aprobadas</h2><p>Quedan ${warn} punto(s) para comprobar manualmente.</p>`}
+  else{final.className="launch-result ready";final.innerHTML=`<span class="tag">APROBADO</span><h2>Batería automática completada</h2><p>El siguiente paso será la prueba real de usuario, Firebase y múltiples dispositivos.</p>`}
 };
 
 const oldRenderAll_155=SaaS.renderAll;
@@ -2707,15 +2707,15 @@ SaaS.renderTechnicalAudit=function(){
  const rows=[
   {name:"Referencias locales JS/CSS",status:a.missingRefs.length?"fail":"pass",detail:a.missingRefs.length?a.missingRefs.join(", "):"No se encontraron referencias locales faltantes."},
   {name:"IDs HTML duplicados",status:a.duplicateIds.length?"fail":"pass",detail:a.duplicateIds.length?a.duplicateIds.join(", "):"No se encontraron IDs duplicados."},
-  {name:"Sintaxis JavaScript",status:!a.nodeChecked?"warn":a.syntaxErrors.length?"fail":"pass",detail:!a.nodeChecked?"Node no disponible para comprobaciÃ³n estÃ¡tica.":a.syntaxErrors.length?`${a.syntaxErrors.length} archivo(s) con error.`:"Todos los archivos JS superaron node --check."}
+  {name:"Sintaxis JavaScript",status:!a.nodeChecked?"warn":a.syntaxErrors.length?"fail":"pass",detail:!a.nodeChecked?"Node no disponible para comprobación estática.":a.syntaxErrors.length?`${a.syntaxErrors.length} archivo(s) con error.`:"Todos los archivos JS superaron node --check."}
  ];
- box.innerHTML=rows.map(x=>`<div class="row tech-audit-row ${x.status}"><div class="diag-mark">${x.status==="pass"?"âœ“":x.status==="warn"?"!":"Ã—"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
+ box.innerHTML=rows.map(x=>`<div class="row tech-audit-row ${x.status}"><div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
  const fail=rows.filter(x=>x.status==="fail").length,warn=rows.filter(x=>x.status==="warn").length;
  const result=document.getElementById("technicalAuditResult");
- if(fail){result.className="launch-result blocked";result.innerHTML=`<span class="tag">CORREGIR</span><h2>${fail} problema(s) tÃ©cnico(s)</h2><p>No iniciar todavÃ­a la prueba real.</p>`}
- else{result.className="launch-result";result.innerHTML=`<span class="tag">ESTRUCTURA APROBADA</span><h2>Lista para prueba real</h2><p>La revisiÃ³n estÃ¡tica no encontrÃ³ bloqueos${warn?" y queda una advertencia tÃ©cnica":""}. El siguiente paso ya requiere Firebase y dos dispositivos reales.</p>`}
+ if(fail){result.className="launch-result blocked";result.innerHTML=`<span class="tag">CORREGIR</span><h2>${fail} problema(s) técnico(s)</h2><p>No iniciar todavía la prueba real.</p>`}
+ else{result.className="launch-result";result.innerHTML=`<span class="tag">ESTRUCTURA APROBADA</span><h2>Lista para prueba real</h2><p>La revisión estática no encontró bloqueos${warn?" y queda una advertencia técnica":""}. El siguiente paso ya requiere Firebase y dos dispositivos reales.</p>`}
 };
-SaaS.runTechnicalAudit=function(){SaaS.renderTechnicalAudit();SaaS.audit?.("SYSTEM","AuditorÃ­a tÃ©cnica revisada",{missing:SaaS.staticAudit.missingRefs.length,duplicates:SaaS.staticAudit.duplicateIds.length,syntax:SaaS.staticAudit.syntaxErrors.length},"")};
+SaaS.runTechnicalAudit=function(){SaaS.renderTechnicalAudit();SaaS.audit?.("SYSTEM","Auditoría técnica revisada",{missing:SaaS.staticAudit.missingRefs.length,duplicates:SaaS.staticAudit.duplicateIds.length,syntax:SaaS.staticAudit.syntaxErrors.length},"")};
 
 const oldRenderAll_156=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_156();SaaS.renderTechnicalAudit()};
@@ -2743,16 +2743,16 @@ SaaS.createSyncProbe=function(){
    if(typeof window.FirebaseBridge?.setSyncProbe==="function") window.FirebaseBridge.setSyncProbe(SaaS.firebaseLiveTest.probe);
    else if(typeof window.NexoPublicCloud?.setSyncProbe==="function") window.NexoPublicCloud.setSyncProbe(SaaS.firebaseLiveTest.probe);
  }catch(e){console.warn("Sync probe cloud write unavailable",e)}
- SaaS.renderFirebaseLiveTest();window.App?.toast?.("SeÃ±al de sincronizaciÃ³n creada");
+ SaaS.renderFirebaseLiveTest();window.App?.toast?.("Señal de sincronización creada");
 };
 
 SaaS.confirmSyncProbe=function(){
  const typed=(document.getElementById("fbProbeConfirmInput")?.value||"").trim().toUpperCase();
  const code=SaaS.firebaseLiveTest.probe?.code||"";
- if(!code)return alert("Primero crea la seÃ±al en el dispositivo A.");
- if(typed!==code)return alert("El cÃ³digo no coincide. Si estÃ¡s en otro dispositivo, confirma que ambos estÃ¡n viendo los mismos datos.");
+ if(!code)return alert("Primero crea la señal en el dispositivo A.");
+ if(typed!==code)return alert("El código no coincide. Si estás en otro dispositivo, confirma que ambos están viendo los mismos datos.");
  SaaS.firebaseLiveTest.confirmed=true;SaaS.firebaseLiveTest.confirmedAt=new Date().toISOString();SaaS.saveFirebaseLiveTest();
- SaaS.audit?.("SYSTEM","SincronizaciÃ³n entre dispositivos confirmada",{code},"");
+ SaaS.audit?.("SYSTEM","Sincronización entre dispositivos confirmada",{code},"");
  SaaS.renderFirebaseLiveTest();
 };
 
@@ -2761,19 +2761,19 @@ SaaS.renderFirebaseLiveTest=function(){
  const bridge=!!window.FirebaseBridge,user=SaaS.firebaseUser(),probe=SaaS.firebaseLiveTest.probe,confirmed=!!SaaS.firebaseLiveTest.confirmed;
  document.getElementById("fbTestConnection").textContent=bridge?"OK":"NO";
  document.getElementById("fbTestAuth").textContent=user?"OK":"NO";
- document.getElementById("fbTestProbe").textContent=confirmed?"OK":probe?"CREADA":"â€”";
+ document.getElementById("fbTestProbe").textContent=confirmed?"OK":probe?"CREADA":"—";
  document.getElementById("fbStepAuthA").textContent=user?"Correcto":"Pendiente";
  document.getElementById("fbStepProbeA").textContent=probe?"Creada":"Pendiente";
- document.getElementById("fbProbeCode").textContent=probe?.code||"â€”";
- document.getElementById("fbProbeTime").textContent=probe?new Date(probe.createdAt).toLocaleString():"TodavÃ­a no creado";
+ document.getElementById("fbProbeCode").textContent=probe?.code||"—";
+ document.getElementById("fbProbeTime").textContent=probe?new Date(probe.createdAt).toLocaleString():"Todavía no creado";
  document.getElementById("fbProbeResultStatus").textContent=confirmed?"Confirmado":"Pendiente";
- document.getElementById("fbProbeResultText").textContent=confirmed?"El mismo cÃ³digo fue confirmado en la prueba entre dispositivos.":"Esperando prueba.";
+ document.getElementById("fbProbeResultText").textContent=confirmed?"El mismo código fue confirmado en la prueba entre dispositivos.":"Esperando prueba.";
  document.querySelectorAll(".fbManualCheck").forEach(c=>c.checked=!!SaaS.firebaseLiveTest.manual?.[c.dataset.key]);
  const manual=Object.values(SaaS.firebaseLiveTest.manual||{}).filter(Boolean).length;
  document.getElementById("fbTestScore").textContent=`${manual}/4`;
- if(!bridge){root.className="launch-result blocked";root.innerHTML='<span class="tag">NO LISTO</span><h2>Firebase no estÃ¡ disponible</h2><p>Hay que resolver la conexiÃ³n antes de probar sincronizaciÃ³n.</p>'}
- else if(!user){root.className="launch-result";root.innerHTML='<span class="tag">FALTA LOGIN</span><h2>Firebase detectado</h2><p>Inicia sesiÃ³n con una cuenta real para continuar.</p>'}
- else if(!confirmed||manual<4){root.className="launch-result";root.innerHTML=`<span class="tag">PRUEBA EN CURSO</span><h2>ConexiÃ³n detectada</h2><p>Falta completar sincronizaciÃ³n y seguridad (${manual}/4 controles manuales).</p>`}
+ if(!bridge){root.className="launch-result blocked";root.innerHTML='<span class="tag">NO LISTO</span><h2>Firebase no está disponible</h2><p>Hay que resolver la conexión antes de probar sincronización.</p>'}
+ else if(!user){root.className="launch-result";root.innerHTML='<span class="tag">FALTA LOGIN</span><h2>Firebase detectado</h2><p>Inicia sesión con una cuenta real para continuar.</p>'}
+ else if(!confirmed||manual<4){root.className="launch-result";root.innerHTML=`<span class="tag">PRUEBA EN CURSO</span><h2>Conexión detectada</h2><p>Falta completar sincronización y seguridad (${manual}/4 controles manuales).</p>`}
  else{root.className="launch-result ready";root.innerHTML='<span class="tag">PRUEBA REAL COMPLETA</span><h2>Firebase y seguridad verificados</h2><p>Los controles manuales y la prueba entre dispositivos fueron confirmados.</p>'}
 };
 
@@ -2793,14 +2793,14 @@ SaaS.finalWizard=SaaS.finalWizard||{};
 SaaS.FINAL_WIZARD_STEPS=[
  {id:"super_login",group:"super",title:"Entrar como SuperAdmin",detail:"Confirma que ves el panel general de SAMBRIX."},
  {id:"super_tenant",group:"super",title:"Entrar a un negocio desde SuperAdmin",detail:"Usa modo soporte y vuelve al panel central."},
- {id:"owner_login",group:"owner",title:"Entrar como dueÃ±o",detail:"El dueÃ±o solo debe ver y editar su negocio."},
+ {id:"owner_login",group:"owner",title:"Entrar como dueño",detail:"El dueño solo debe ver y editar su negocio."},
  {id:"owner_data",group:"owner",title:"Crear datos de prueba",detail:"Crea un cliente, una cita y una venta."},
  {id:"owner_brand",group:"owner",title:"Comprobar marca e imagen",detail:"Cambia un dato visual y confirma persistencia."},
- {id:"client_public",group:"client",title:"Abrir reserva pÃºblica",detail:"Hazlo como si fueras un cliente del negocio."},
- {id:"client_booking",group:"client",title:"Enviar y gestionar una reserva",detail:"Confirma que llega al dueÃ±o y puede aprobarse."},
+ {id:"client_public",group:"client",title:"Abrir reserva pública",detail:"Hazlo como si fueras un cliente del negocio."},
+ {id:"client_booking",group:"client",title:"Enviar y gestionar una reserva",detail:"Confirma que llega al dueño y puede aprobarse."},
  {id:"sync_devices",group:"sync",title:"Probar dos dispositivos",detail:"Crea/cambia un dato en A y comprueba que aparece en B."},
- {id:"security_owner",group:"sync",title:"Intentar acceso indebido",detail:"DueÃ±o/empleado no deben acceder a otro tenant ni al SuperAdmin."},
- {id:"firebase_rules",group:"sync",title:"Confirmar reglas Firebase",detail:"Marca este punto solo despuÃ©s de comprobar permisos reales."}
+ {id:"security_owner",group:"sync",title:"Intentar acceso indebido",detail:"Dueño/empleado no deben acceder a otro tenant ni al SuperAdmin."},
+ {id:"firebase_rules",group:"sync",title:"Confirmar reglas Firebase",detail:"Marca este punto solo después de comprobar permisos reales."}
 ];
 SaaS.loadFinalWizard=function(){try{SaaS.finalWizard=JSON.parse(localStorage.getItem("sambrix_final_wizard"))||{}}catch{SaaS.finalWizard={}}};
 SaaS.saveFinalWizard=function(){localStorage.setItem("sambrix_final_wizard",JSON.stringify(SaaS.finalWizard))};
@@ -2808,7 +2808,7 @@ SaaS.toggleFinalWizard=function(e){
  const c=e.target;if(!c.matches(".finalWizardCheck"))return;
  SaaS.finalWizard[c.dataset.step]=c.checked;SaaS.saveFinalWizard();SaaS.renderFinalWizard();
 };
-SaaS.resetFinalWizard=function(){if(!confirm("Â¿Reiniciar todos los pasos de la prueba final?"))return;SaaS.finalWizard={};SaaS.saveFinalWizard();SaaS.renderFinalWizard()};
+SaaS.resetFinalWizard=function(){if(!confirm("¿Reiniciar todos los pasos de la prueba final?"))return;SaaS.finalWizard={};SaaS.saveFinalWizard();SaaS.renderFinalWizard()};
 SaaS.renderFinalWizard=function(){
  const box=document.getElementById("finalWizardList");if(!box)return;
  const steps=SaaS.FINAL_WIZARD_STEPS,done=steps.filter(s=>SaaS.finalWizard[s.id]).length,pct=Math.round(done/steps.length*100);
@@ -2820,8 +2820,8 @@ SaaS.renderFinalWizard=function(){
  document.getElementById("wizardSync").textContent=groupDone("sync")?"OK":"Pendiente";
  box.innerHTML=steps.map((s,i)=>`<label class="row wizard-section"><div class="wizard-check"><input type="checkbox" class="finalWizardCheck" data-step="${s.id}" ${SaaS.finalWizard[s.id]?"checked":""}><div><strong>${i+1}. ${s.title}</strong><small>${s.detail}</small></div></div><span class="status ${SaaS.finalWizard[s.id]?"ok":""}">${SaaS.finalWizard[s.id]?"Aprobado":"Pendiente"}</span></label>`).join("");
  const result=document.getElementById("finalWizardResult");
- if(done===steps.length){result.className="launch-result ready";result.innerHTML='<span class="tag">ACEPTACIÃ“N COMPLETA</span><h2>SAMBRIX superÃ³ el recorrido final</h2><p>Todos los pasos fueron confirmados manualmente. Guarda evidencia antes de pasar a producciÃ³n.</p>'}
- else{result.className="launch-result";result.innerHTML=`<span class="tag">PRUEBA PENDIENTE</span><h2>${done}/${steps.length} pasos confirmados</h2><p>No marques pasos por adelantado. Cada uno debe comprobarse en la aplicaciÃ³n real.</p>`}
+ if(done===steps.length){result.className="launch-result ready";result.innerHTML='<span class="tag">ACEPTACIÓN COMPLETA</span><h2>SAMBRIX superó el recorrido final</h2><p>Todos los pasos fueron confirmados manualmente. Guarda evidencia antes de pasar a producción.</p>'}
+ else{result.className="launch-result";result.innerHTML=`<span class="tag">PRUEBA PENDIENTE</span><h2>${done}/${steps.length} pasos confirmados</h2><p>No marques pasos por adelantado. Cada uno debe comprobarse en la aplicación real.</p>`}
 };
 const oldRenderAll_158=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_158();SaaS.renderFinalWizard()};
@@ -2842,21 +2842,21 @@ SaaS.certificationEvidence=function(){
  const staticAudit=!!SaaS.staticAudit&&!SaaS.staticAudit.duplicateIds?.length&&!SaaS.staticAudit.missingRefs?.length&&!SaaS.staticAudit.syntaxErrors?.length;
  const autoTests=(SaaS.testResults||[]).length>0&&(SaaS.testResults||[]).every(x=>x.status!=="fail");
  return [
-  {name:"AuditorÃ­a tÃ©cnica",ok:staticAudit,detail:staticAudit?"Sin errores estÃ¡ticos conocidos.":"Revisa AuditorÃ­a final."},
-  {name:"Pruebas automÃ¡ticas",ok:autoTests,detail:autoTests?"Sin pruebas fallidas.":"Ejecuta Pruebas integrales."},
-  {name:"Checklist de aceptaciÃ³n",ok:wizardDone,detail:wizardDone?"Recorrido final completado.":"Completa Prueba final."},
+  {name:"Auditoría técnica",ok:staticAudit,detail:staticAudit?"Sin errores estáticos conocidos.":"Revisa Auditoría final."},
+  {name:"Pruebas automáticas",ok:autoTests,detail:autoTests?"Sin pruebas fallidas.":"Ejecuta Pruebas integrales."},
+  {name:"Checklist de aceptación",ok:wizardDone,detail:wizardDone?"Recorrido final completado.":"Completa Prueba final."},
   {name:"Roles Firebase reales",ok:firebaseManual,detail:firebaseManual?"Roles comprobados manualmente.":"Faltan controles manuales de Firebase."},
-  {name:"SincronizaciÃ³n real",ok:sync,detail:sync?"Prueba entre dispositivos confirmada.":"Falta confirmar sincronizaciÃ³n entre dispositivos."}
+  {name:"Sincronización real",ok:sync,detail:sync?"Prueba entre dispositivos confirmada.":"Falta confirmar sincronización entre dispositivos."}
  ];
 };
 
 SaaS.createCertification=function(){
  const evidence=SaaS.certificationEvidence();
- if(evidence.some(x=>!x.ok))return alert("TodavÃ­a no se puede certificar SAMBRIX. Completa todos los controles reales.");
+ if(evidence.some(x=>!x.ok))return alert("Todavía no se puede certificar SAMBRIX. Completa todos los controles reales.");
  const version=SaaS.releases?.length?SaaS.releases[SaaS.releases.length-1].version:"15.9";
  const code="CERT-"+new Date().getFullYear()+"-"+String(SaaS.certifications.length+1).padStart(4,"0");
  const c={id:"cert_"+SaaS.uid(),code,version,createdAt:new Date().toISOString(),createdBy:window.FirebaseBridge?.user?.email||"SuperAdmin",evidence,productionApproved:true};
- SaaS.certifications.push(c);SaaS.saveCertifications();SaaS.audit?.("SYSTEM","CertificaciÃ³n de producciÃ³n emitida",{code,version},"");SaaS.renderCertification();window.App?.toast?.("CertificaciÃ³n creada");
+ SaaS.certifications.push(c);SaaS.saveCertifications();SaaS.audit?.("SYSTEM","Certificación de producción emitida",{code,version},"");SaaS.renderCertification();window.App?.toast?.("Certificación creada");
 };
 
 SaaS.renderCertification=function(){
@@ -2867,13 +2867,13 @@ SaaS.renderCertification=function(){
  document.getElementById("certChecklistState").textContent=wizardDone?"OK":"Pendiente";
  document.getElementById("certFirebaseState").textContent=firebaseDone?"OK":"Pendiente";
  document.getElementById("certCount").textContent=SaaS.certifications.length;
- document.getElementById("certProductionState").textContent=approved?"SÃ":"NO";
- box.innerHTML=ev.map(x=>`<div class="row cert-row ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"âœ“":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div><span class="status ${x.ok?"ok":""}">${x.ok?"Aprobado":"Pendiente"}</span></div>`).join("");
- document.getElementById("certHistoryList").innerHTML=[...SaaS.certifications].reverse().map(c=>`<div class="row cert-history"><div><strong class="cert-code">${c.code}</strong><small>v${c.version} Â· ${new Date(c.createdAt).toLocaleString()} Â· ${c.createdBy}</small></div><span class="status ok">ProducciÃ³n</span></div>`).join("")||'<div class="muted">TodavÃ­a no hay certificaciones.</div>';
+ document.getElementById("certProductionState").textContent=approved?"SÍ":"NO";
+ box.innerHTML=ev.map(x=>`<div class="row cert-row ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"✓":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div><span class="status ${x.ok?"ok":""}">${x.ok?"Aprobado":"Pendiente"}</span></div>`).join("");
+ document.getElementById("certHistoryList").innerHTML=[...SaaS.certifications].reverse().map(c=>`<div class="row cert-history"><div><strong class="cert-code">${c.code}</strong><small>v${c.version} · ${new Date(c.createdAt).toLocaleString()} · ${c.createdBy}</small></div><span class="status ok">Producción</span></div>`).join("")||'<div class="muted">Todavía no hay certificaciones.</div>';
  const result=document.getElementById("certFinalResult"),ready=ev.every(x=>x.ok);
- if(approved){result.className="launch-result ready";result.innerHTML='<span class="tag">AUTORIZADO</span><h2>SAMBRIX certificado para producciÃ³n</h2><p>Existe una certificaciÃ³n emitida despuÃ©s de completar las pruebas requeridas.</p>'}
- else if(ready){result.className="launch-result";result.innerHTML='<span class="tag">LISTO PARA CERTIFICAR</span><h2>Todos los controles estÃ¡n aprobados</h2><p>Genera la certificaciÃ³n para registrar formalmente esta versiÃ³n.</p>'}
- else{result.className="launch-result";result.innerHTML='<span class="tag">NO CERTIFICADO</span><h2>Las pruebas reales siguen pendientes</h2><p>La aplicaciÃ³n no se marcarÃ¡ como producciÃ³n hasta completar todos los controles.</p>'}
+ if(approved){result.className="launch-result ready";result.innerHTML='<span class="tag">AUTORIZADO</span><h2>SAMBRIX certificado para producción</h2><p>Existe una certificación emitida después de completar las pruebas requeridas.</p>'}
+ else if(ready){result.className="launch-result";result.innerHTML='<span class="tag">LISTO PARA CERTIFICAR</span><h2>Todos los controles están aprobados</h2><p>Genera la certificación para registrar formalmente esta versión.</p>'}
+ else{result.className="launch-result";result.innerHTML='<span class="tag">NO CERTIFICADO</span><h2>Las pruebas reales siguen pendientes</h2><p>La aplicación no se marcará como producción hasta completar todos los controles.</p>'}
 };
 
 const oldRenderAll_159=SaaS.renderAll;
@@ -2889,8 +2889,8 @@ SaaS.saveProductionConfig=function(){
  SaaS.productionConfig.publicUrl=(document.getElementById("productionPublicUrl")?.value||"").trim();
  SaaS.productionConfig.notes=(document.getElementById("productionNotes")?.value||"").trim();
  localStorage.setItem("sambrix_production_config",JSON.stringify(SaaS.productionConfig));
- SaaS.audit?.("SYSTEM","ConfiguraciÃ³n de producciÃ³n actualizada",{environment:SaaS.productionConfig.environment,publicUrl:SaaS.productionConfig.publicUrl},"");
- SaaS.renderProductionCenter();window.App?.toast?.("ConfiguraciÃ³n guardada");
+ SaaS.audit?.("SYSTEM","Configuración de producción actualizada",{environment:SaaS.productionConfig.environment,publicUrl:SaaS.productionConfig.publicUrl},"");
+ SaaS.renderProductionCenter();window.App?.toast?.("Configuración guardada");
 };
 SaaS.productionChecks=function(){
  const certified=(SaaS.certifications||[]).some(c=>c.productionApproved);
@@ -2900,11 +2900,11 @@ SaaS.productionChecks=function(){
  const hasUrl=/^https:\/\//i.test(SaaS.productionConfig.publicUrl||"");
  const businesses=(SaaS.db.businesses||[]).length;
  return [
-  {name:"AuditorÃ­a tÃ©cnica",ok:staticOk,detail:staticOk?"Estructura estÃ¡tica aprobada.":"AuditorÃ­a pendiente."},
-  {name:"Prueba final",ok:wizardOk,detail:wizardOk?"Checklist de aceptaciÃ³n completo.":"Faltan pruebas manuales."},
-  {name:"Firebase real",ok:firebaseOk,detail:firebaseOk?"SincronizaciÃ³n y roles confirmados.":"Falta prueba real Firebase."},
-  {name:"CertificaciÃ³n",ok:certified,detail:certified?"Existe certificaciÃ³n de producciÃ³n.":"Primero emite la certificaciÃ³n."},
-  {name:"URL HTTPS",ok:hasUrl,detail:hasUrl?SaaS.productionConfig.publicUrl:"Configura la URL pÃºblica HTTPS."},
+  {name:"Auditoría técnica",ok:staticOk,detail:staticOk?"Estructura estática aprobada.":"Auditoría pendiente."},
+  {name:"Prueba final",ok:wizardOk,detail:wizardOk?"Checklist de aceptación completo.":"Faltan pruebas manuales."},
+  {name:"Firebase real",ok:firebaseOk,detail:firebaseOk?"Sincronización y roles confirmados.":"Falta prueba real Firebase."},
+  {name:"Certificación",ok:certified,detail:certified?"Existe certificación de producción.":"Primero emite la certificación."},
+  {name:"URL HTTPS",ok:hasUrl,detail:hasUrl?SaaS.productionConfig.publicUrl:"Configura la URL pública HTTPS."},
   {name:"Negocios configurados",ok:businesses>0,detail:`${businesses} negocio(s) registrados.`}
  ];
 };
@@ -2916,15 +2916,15 @@ SaaS.renderProductionCenter=function(){
  const checks=SaaS.productionChecks(),ok=checks.filter(x=>x.ok).length,cert=(SaaS.certifications||[]).some(c=>c.productionApproved);
  document.getElementById("prodEnvironment").textContent=(SaaS.productionConfig.environment||"test").toUpperCase();
  document.getElementById("prodChecks").textContent=`${ok}/${checks.length}`;
- document.getElementById("prodCertState").textContent=cert?"SÃ":"NO";
+ document.getElementById("prodCertState").textContent=cert?"SÍ":"NO";
  const demo=(SaaS.db.businesses||[]).some(b=>/demo|prueba|test/i.test(`${b.name} ${b.owner||""}`));
  document.getElementById("prodDemoState").textContent=demo?"REVISAR":"OK";
- box.innerHTML=checks.map(x=>`<div class="row production-check ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"âœ“":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div><span class="status ${x.ok?"ok":""}">${x.ok?"OK":"Pendiente"}</span></div>`).join("");
+ box.innerHTML=checks.map(x=>`<div class="row production-check ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"✓":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div><span class="status ${x.ok?"ok":""}">${x.ok?"OK":"Pendiente"}</span></div>`).join("");
  const result=document.getElementById("productionResult"),ready=checks.every(x=>x.ok)&&SaaS.productionConfig.environment==="production";
- if(ready){result.className="launch-result ready";result.innerHTML='<span class="tag">PREPARADO</span><h2>ConfiguraciÃ³n lista para publicaciÃ³n</h2><p>Los controles previos estÃ¡n completos. La publicaciÃ³n real debe hacerse en el hosting configurado.</p>'}
- else{result.className="launch-result";result.innerHTML='<span class="tag">NO PUBLICAR TODAVÃA</span><h2>PreparaciÃ³n incompleta</h2><p>SAMBRIX seguirÃ¡ en modo de prueba hasta completar certificaciÃ³n, Firebase real y URL de producciÃ³n.</p>'}
+ if(ready){result.className="launch-result ready";result.innerHTML='<span class="tag">PREPARADO</span><h2>Configuración lista para publicación</h2><p>Los controles previos están completos. La publicación real debe hacerse en el hosting configurado.</p>'}
+ else{result.className="launch-result";result.innerHTML='<span class="tag">NO PUBLICAR TODAVÍA</span><h2>Preparación incompleta</h2><p>SAMBRIX seguirá en modo de prueba hasta completar certificación, Firebase real y URL de producción.</p>'}
 };
-SaaS.runProductionReview=function(){SaaS.renderProductionCenter();SaaS.audit?.("SYSTEM","RevisiÃ³n de producciÃ³n ejecutada",{checks:SaaS.productionChecks().map(x=>({name:x.name,ok:x.ok}))},"")};
+SaaS.runProductionReview=function(){SaaS.renderProductionCenter();SaaS.audit?.("SYSTEM","Revisión de producción ejecutada",{checks:SaaS.productionChecks().map(x=>({name:x.name,ok:x.ok}))},"")};
 const oldRenderAll_160=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_160();SaaS.renderProductionCenter()};
 
@@ -2957,7 +2957,7 @@ SaaS.createMigrationSnapshot=function(){
  const snap={id:"snap_"+SaaS.uid(),code:"SNAP-"+Date.now(),createdAt:payload.createdAt,createdBy:window.FirebaseBridge?.user?.email||"SuperAdmin",hash,businessCount:payload.businesses.length,payload};
  SaaS.migrationSnapshots.push(snap);
  if(SaaS.migrationSnapshots.length>10)SaaS.migrationSnapshots=SaaS.migrationSnapshots.slice(-10);
- SaaS.saveMigrationSnapshots();SaaS.audit?.("SYSTEM","Snapshot previo a migraciÃ³n creado",{code:snap.code,hash,businesses:snap.businessCount},"");
+ SaaS.saveMigrationSnapshots();SaaS.audit?.("SYSTEM","Snapshot previo a migración creado",{code:snap.code,hash,businesses:snap.businessCount},"");
  SaaS.renderMigrationCenter();window.App?.toast?.("Snapshot creado");
 };
 SaaS.verifySnapshot=function(snap){return !!snap&&SaaS.snapshotHash(snap.payload)===snap.hash};
@@ -2966,22 +2966,22 @@ SaaS.renderMigrationCenter=function(){
  const latest=SaaS.migrationSnapshots[SaaS.migrationSnapshots.length-1],valid=latest?SaaS.verifySnapshot(latest):false;
  document.getElementById("migrationBusinessCount").textContent=(SaaS.db.businesses||[]).length;
  document.getElementById("migrationSnapshotCount").textContent=SaaS.migrationSnapshots.length;
- document.getElementById("migrationLastBackup").textContent=latest?new Date(latest.createdAt).toLocaleDateString():"â€”";
- document.getElementById("migrationIntegrity").textContent=latest?(valid?"OK":"ERROR"):"â€”";
+ document.getElementById("migrationLastBackup").textContent=latest?new Date(latest.createdAt).toLocaleDateString():"—";
+ document.getElementById("migrationIntegrity").textContent=latest?(valid?"OK":"ERROR"):"—";
  const scope=[
-  ["Negocios y configuraciÃ³n",(SaaS.db.businesses||[]).length+" negocio(s)"],
+  ["Negocios y configuración",(SaaS.db.businesses||[]).length+" negocio(s)"],
   ["Planes SaaS",(SaaS.db.plans||[]).length+" plan(es)"],
   ["Suscripciones",(SaaS.db.subscriptions||[]).length+" registro(s)"],
-  ["Releases",(SaaS.releases||[]).length+" versiÃ³n(es)"],
-  ["Certificaciones",(SaaS.certifications||[]).length+" certificaciÃ³n(es)"],
-  ["ConfiguraciÃ³n de producciÃ³n",SaaS.productionConfig?.environment||"test"]
+  ["Releases",(SaaS.releases||[]).length+" versión(es)"],
+  ["Certificaciones",(SaaS.certifications||[]).length+" certificación(es)"],
+  ["Configuración de producción",SaaS.productionConfig?.environment||"test"]
  ];
  box.innerHTML=scope.map(x=>`<div class="row migration-row"><div><strong>${x[0]}</strong><small>${x[1]}</small></div><span class="status ok">Incluido</span></div>`).join("");
- document.getElementById("migrationHistoryList").innerHTML=[...SaaS.migrationSnapshots].reverse().map(s=>`<div class="row migration-history"><div><strong class="snapshot-code">${s.code}</strong><small>${new Date(s.createdAt).toLocaleString()} Â· ${s.businessCount} negocio(s) Â· hash ${s.hash}</small></div><span class="status ${SaaS.verifySnapshot(s)?"ok":""}">${SaaS.verifySnapshot(s)?"Ãntegro":"Error"}</span></div>`).join("")||'<div class="muted">TodavÃ­a no hay snapshots.</div>';
+ document.getElementById("migrationHistoryList").innerHTML=[...SaaS.migrationSnapshots].reverse().map(s=>`<div class="row migration-history"><div><strong class="snapshot-code">${s.code}</strong><small>${new Date(s.createdAt).toLocaleString()} · ${s.businessCount} negocio(s) · hash ${s.hash}</small></div><span class="status ${SaaS.verifySnapshot(s)?"ok":""}">${SaaS.verifySnapshot(s)?"Íntegro":"Error"}</span></div>`).join("")||'<div class="muted">Todavía no hay snapshots.</div>';
  const r=document.getElementById("migrationResult");
- if(!latest){r.className="launch-result";r.innerHTML='<span class="tag">PENDIENTE</span><h2>Crea un snapshot antes de publicar</h2><p>Este respaldo protege la configuraciÃ³n central del SaaS. No sustituye un backup real del servidor Firebase.</p>'}
- else if(!valid){r.className="launch-result blocked";r.innerHTML='<span class="tag">ERROR</span><h2>El Ãºltimo snapshot no supera integridad</h2><p>Crea uno nuevo antes de continuar.</p>'}
- else{r.className="launch-result ready";r.innerHTML='<span class="tag">PROTEGIDO</span><h2>Snapshot local verificado</h2><p>Existe un punto de recuperaciÃ³n de configuraciÃ³n. Antes de producciÃ³n tambiÃ©n debe existir respaldo real de Firebase.</p>'}
+ if(!latest){r.className="launch-result";r.innerHTML='<span class="tag">PENDIENTE</span><h2>Crea un snapshot antes de publicar</h2><p>Este respaldo protege la configuración central del SaaS. No sustituye un backup real del servidor Firebase.</p>'}
+ else if(!valid){r.className="launch-result blocked";r.innerHTML='<span class="tag">ERROR</span><h2>El último snapshot no supera integridad</h2><p>Crea uno nuevo antes de continuar.</p>'}
+ else{r.className="launch-result ready";r.innerHTML='<span class="tag">PROTEGIDO</span><h2>Snapshot local verificado</h2><p>Existe un punto de recuperación de configuración. Antes de producción también debe existir respaldo real de Firebase.</p>'}
 };
 const oldRenderAll_161=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_161();SaaS.renderMigrationCenter()};
@@ -2994,18 +2994,18 @@ SaaS.healthSnapshot=function(){
  const backupOk=latest?SaaS.verifySnapshot?.(latest):false;
  const platform=[
   {name:"Firebase Bridge",ok:!!window.FirebaseBridge,detail:window.FirebaseBridge?"Detectado.":"No disponible."},
-  {name:"AutenticaciÃ³n",ok:typeof SaaS.resolveFirebaseSession==="function",detail:"GestiÃ³n de sesiÃ³n."},
+  {name:"Autenticación",ok:typeof SaaS.resolveFirebaseSession==="function",detail:"Gestión de sesión."},
   {name:"Multi-tenant",ok:typeof SaaS.switchTenant==="function"&&typeof SaaS.loadTenantState==="function",detail:"Cambio y carga de negocios."},
-  {name:"AuditorÃ­a",ok:typeof SaaS.audit==="function",detail:"Registro de acciones."},
-  {name:"Respaldo local",ok:!!backupOk,detail:backupOk?"Ãšltimo snapshot Ã­ntegro.":"Crea/verifica un snapshot."},
+  {name:"Auditoría",ok:typeof SaaS.audit==="function",detail:"Registro de acciones."},
+  {name:"Respaldo local",ok:!!backupOk,detail:backupOk?"Último snapshot íntegro.":"Crea/verifica un snapshot."},
   {name:"Centro de soporte",ok:typeof SaaS.enterSupportMode==="function",detail:"Soporte remoto."}
  ];
  const tenants=[];
  (SaaS.db.businesses||[]).forEach(b=>{
    const a=SaaS.activationStatus?.(b),l=SaaS.licenseFor?.(b);
-   if(!a?.ready)tenants.push({name:b.name,status:"warn",detail:`ConfiguraciÃ³n ${a?.pct||0}% completa.`});
+   if(!a?.ready)tenants.push({name:b.name,status:"warn",detail:`Configuración ${a?.pct||0}% completa.`});
    if(l?.blocked)tenants.push({name:b.name,status:"fail",detail:`Licencia bloqueada: ${l.state||"revisar"}.`});
-   if(!b.ownerEmail)tenants.push({name:b.name,status:"warn",detail:"Falta correo del dueÃ±o."});
+   if(!b.ownerEmail)tenants.push({name:b.name,status:"warn",detail:"Falta correo del dueño."});
  });
  return {platform,tenants,backupOk};
 };
@@ -3017,11 +3017,11 @@ SaaS.renderHealthCenter=function(){
  document.getElementById("healthAlertCount").textContent=alerts;
  document.getElementById("healthBackupState").textContent=h.backupOk?"OK":"REVISAR";
  document.getElementById("healthFirebaseState").textContent=window.FirebaseBridge?"OK":"NO";
- pbox.innerHTML=h.platform.map(x=>`<div class="row health-row ${x.ok?"":"fail"}"><div class="diag-mark">${x.ok?"âœ“":"Ã—"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
- document.getElementById("healthTenantList").innerHTML=h.tenants.map(x=>`<div class="row health-row ${x.status}"><div class="diag-mark">${x.status==="fail"?"Ã—":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("")||'<div class="row health-row"><div class="diag-mark">âœ“</div><div><strong>Sin alertas de negocios</strong><small>No se detectaron problemas bÃ¡sicos.</small></div></div>';
+ pbox.innerHTML=h.platform.map(x=>`<div class="row health-row ${x.ok?"":"fail"}"><div class="diag-mark">${x.ok?"✓":"×"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
+ document.getElementById("healthTenantList").innerHTML=h.tenants.map(x=>`<div class="row health-row ${x.status}"><div class="diag-mark">${x.status==="fail"?"×":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("")||'<div class="row health-row"><div class="diag-mark">✓</div><div><strong>Sin alertas de negocios</strong><small>No se detectaron problemas básicos.</small></div></div>';
  const r=document.getElementById("healthResult");
- if(alerts){r.className="launch-result";r.innerHTML=`<span class="tag">ATENCIÃ“N</span><h2>${alerts} alerta(s) operativa(s)</h2><p>RevÃ­salas antes de una entrega o publicaciÃ³n.</p>`}
- else{r.className="launch-result ready";r.innerHTML='<span class="tag">SALUDABLE</span><h2>Sin alertas bÃ¡sicas detectadas</h2><p>Los servicios estructurales y negocios pasan esta revisiÃ³n local.</p>'}
+ if(alerts){r.className="launch-result";r.innerHTML=`<span class="tag">ATENCIÓN</span><h2>${alerts} alerta(s) operativa(s)</h2><p>Revísalas antes de una entrega o publicación.</p>`}
+ else{r.className="launch-result ready";r.innerHTML='<span class="tag">SALUDABLE</span><h2>Sin alertas básicas detectadas</h2><p>Los servicios estructurales y negocios pasan esta revisión local.</p>'}
 };
 SaaS.refreshHealth=function(){SaaS.renderHealthCenter();SaaS.audit?.("SYSTEM","Salud del sistema revisada",{},"")};
 const oldRenderAll_162=SaaS.renderAll;
@@ -3042,7 +3042,7 @@ SaaS.openIncidentModal=function(){
 };
 SaaS.closeIncidentModal=function(){document.getElementById("incidentModal")?.classList.remove("open")};
 SaaS.createIncident=function(){
- const title=document.getElementById("incidentTitle").value.trim();if(!title)return alert("Escribe el tÃ­tulo del incidente.");
+ const title=document.getElementById("incidentTitle").value.trim();if(!title)return alert("Escribe el título del incidente.");
  const i={id:"inc_"+SaaS.uid(),businessId:document.getElementById("incidentBusiness").value,title,priority:document.getElementById("incidentPriority").value,description:document.getElementById("incidentDescription").value.trim(),owner:document.getElementById("incidentOwner").value.trim()||"SuperAdmin",status:"Abierto",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
  SaaS.incidents.push(i);SaaS.saveIncidents();SaaS.audit?.("SUPPORT","Incidente creado",{title:i.title,priority:i.priority},i.businessId);SaaS.closeIncidentModal();SaaS.renderIncidents();window.App?.toast?.("Incidente registrado");
 };
@@ -3055,11 +3055,11 @@ SaaS.renderIncidents=function(){
  const q=(document.getElementById("incidentSearch")?.value||"").toLowerCase(),f=document.getElementById("incidentStatusFilter")?.value||"";
  const rows=SaaS.incidents.filter(i=>(!f||i.status===f)&&(!q||`${i.title} ${i.description} ${i.owner}`.toLowerCase().includes(q)));
  document.getElementById("incidentOpenCount").textContent=SaaS.incidents.filter(i=>i.status!=="Resuelto").length;
- document.getElementById("incidentCriticalCount").textContent=SaaS.incidents.filter(i=>i.status!=="Resuelto"&&i.priority==="CrÃ­tica").length;
+ document.getElementById("incidentCriticalCount").textContent=SaaS.incidents.filter(i=>i.status!=="Resuelto"&&i.priority==="Crítica").length;
  document.getElementById("incidentResolvedCount").textContent=SaaS.incidents.filter(i=>i.status==="Resuelto").length;
  const last=[...SaaS.incidents].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))[0];
- document.getElementById("incidentLastDate").textContent=last?new Date(last.createdAt).toLocaleDateString():"â€”";
- box.innerHTML=[...rows].reverse().map(i=>{const b=SaaS.db.businesses.find(x=>x.id===i.businessId);return `<div class="row incident-row ${i.priority==="CrÃ­tica"?"critical":""} ${i.status==="Resuelto"?"resolved":""}"><div style="flex:1"><strong>${i.title}</strong><small>${b?.name||"Plataforma"} Â· ${i.owner} Â· ${new Date(i.createdAt).toLocaleString()}</small><div class="incident-priority">${i.priority} Â· ${i.status}</div></div><select onchange="SaaS.updateIncidentStatus('${i.id}',this.value)"><option ${i.status==="Abierto"?"selected":""}>Abierto</option><option ${i.status==="En progreso"?"selected":""}>En progreso</option><option ${i.status==="Resuelto"?"selected":""}>Resuelto</option></select></div>`}).join("")||'<div class="muted">No hay incidentes con estos filtros.</div>';
+ document.getElementById("incidentLastDate").textContent=last?new Date(last.createdAt).toLocaleDateString():"—";
+ box.innerHTML=[...rows].reverse().map(i=>{const b=SaaS.db.businesses.find(x=>x.id===i.businessId);return `<div class="row incident-row ${i.priority==="Crítica"?"critical":""} ${i.status==="Resuelto"?"resolved":""}"><div style="flex:1"><strong>${i.title}</strong><small>${b?.name||"Plataforma"} · ${i.owner} · ${new Date(i.createdAt).toLocaleString()}</small><div class="incident-priority">${i.priority} · ${i.status}</div></div><select onchange="SaaS.updateIncidentStatus('${i.id}',this.value)"><option ${i.status==="Abierto"?"selected":""}>Abierto</option><option ${i.status==="En progreso"?"selected":""}>En progreso</option><option ${i.status==="Resuelto"?"selected":""}>Resuelto</option></select></div>`}).join("")||'<div class="muted">No hay incidentes con estos filtros.</div>';
 };
 const oldRenderAll_163=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_163();SaaS.renderIncidents()};
@@ -3074,11 +3074,11 @@ SaaS.continuityState=function(){
  const audit=typeof SaaS.audit==="function";
  const incidents=Array.isArray(SaaS.incidents);
  const support=typeof SaaS.enterSupportMode==="function";
- const critical=(SaaS.incidents||[]).filter(i=>i.priority==="CrÃ­tica"&&i.status!=="Resuelto").length;
+ const critical=(SaaS.incidents||[]).filter(i=>i.priority==="Crítica"&&i.status!=="Resuelto").length;
  const checks=[
-  {name:"Snapshot de configuraciÃ³n",ok:snapshotOk,detail:snapshotOk?"Existe un snapshot Ã­ntegro.":"Crea un snapshot actualizado."},
-  {name:"Firebase Bridge",ok:firebase,detail:firebase?"Bridge disponible.":"No se detecta conexiÃ³n Firebase."},
-  {name:"AuditorÃ­a",ok:audit,detail:audit?"Registro operativo disponible.":"AuditorÃ­a no disponible."},
+  {name:"Snapshot de configuración",ok:snapshotOk,detail:snapshotOk?"Existe un snapshot íntegro.":"Crea un snapshot actualizado."},
+  {name:"Firebase Bridge",ok:firebase,detail:firebase?"Bridge disponible.":"No se detecta conexión Firebase."},
+  {name:"Auditoría",ok:audit,detail:audit?"Registro operativo disponible.":"Auditoría no disponible."},
   {name:"Centro de incidentes",ok:incidents,detail:"Seguimiento de fallas disponible."},
   {name:"Modo soporte",ok:support,detail:support?"Puedes entrar a revisar un tenant.":"Modo soporte no disponible."}
  ];
@@ -3091,11 +3091,11 @@ SaaS.renderContinuity=function(){
  document.getElementById("continuityCritical").textContent=s.critical;
  document.getElementById("continuityFirebase").textContent=s.firebase?"OK":"NO";
  document.getElementById("continuityScore").textContent=pct+"%";
- box.innerHTML=s.checks.map(x=>`<div class="row continuity-row ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"âœ“":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
+ box.innerHTML=s.checks.map(x=>`<div class="row continuity-row ${x.ok?"":"pending"}"><div class="diag-mark">${x.ok?"✓":"!"}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
  const r=document.getElementById("continuityResult");
- if(!s.snapshotOk||!s.firebase){r.className="launch-result";r.innerHTML='<span class="tag">REVISAR</span><h2>Plan de recuperaciÃ³n incompleto</h2><p>Antes de producciÃ³n necesitamos respaldo vÃ¡lido y conexiÃ³n Firebase comprobada.</p>'}
- else if(s.critical){r.className="launch-result blocked";r.innerHTML=`<span class="tag">INCIDENTE ACTIVO</span><h2>${s.critical} incidente(s) crÃ­tico(s)</h2><p>ResuÃ©lvelos antes de una publicaciÃ³n o migraciÃ³n.</p>`}
- else{r.className="launch-result ready";r.innerHTML='<span class="tag">PREPARADO</span><h2>Controles bÃ¡sicos de continuidad disponibles</h2><p>El plan local estÃ¡ preparado; el backup real de Firebase debe verificarse por separado.</p>'}
+ if(!s.snapshotOk||!s.firebase){r.className="launch-result";r.innerHTML='<span class="tag">REVISAR</span><h2>Plan de recuperación incompleto</h2><p>Antes de producción necesitamos respaldo válido y conexión Firebase comprobada.</p>'}
+ else if(s.critical){r.className="launch-result blocked";r.innerHTML=`<span class="tag">INCIDENTE ACTIVO</span><h2>${s.critical} incidente(s) crítico(s)</h2><p>Resuélvelos antes de una publicación o migración.</p>`}
+ else{r.className="launch-result ready";r.innerHTML='<span class="tag">PREPARADO</span><h2>Controles básicos de continuidad disponibles</h2><p>El plan local está preparado; el backup real de Firebase debe verificarse por separado.</p>'}
 };
 SaaS.refreshContinuity=function(){SaaS.renderContinuity();SaaS.audit?.("SYSTEM","Plan de continuidad revisado",{},"")};
 const oldRenderAll_164=SaaS.renderAll;
@@ -3110,8 +3110,8 @@ SaaS.maintenance=SaaS.maintenance||{
  flags:{
   smart_crm:{name:"CRM inteligente",enabled:true,rollout:100},
   advanced_reports:{name:"Reportes avanzados",enabled:true,rollout:100},
-  public_store:{name:"Tienda pÃºblica",enabled:false,rollout:0},
-  loyalty_beta:{name:"FidelizaciÃ³n Beta",enabled:false,rollout:0},
+  public_store:{name:"Tienda pública",enabled:false,rollout:0},
+  loyalty_beta:{name:"Fidelización Beta",enabled:false,rollout:0},
   ai_assistant:{name:"Asistente inteligente",enabled:false,rollout:0}
  }
 };
@@ -3152,10 +3152,10 @@ SaaS.saveMaintenance=function(){
  });
 
  localStorage.setItem("sambrix_maintenance",JSON.stringify(SaaS.maintenance));
- SaaS.audit?.("SYSTEM","ConfiguraciÃ³n de mantenimiento actualizada",{global:SaaS.maintenance.global},"");
+ SaaS.audit?.("SYSTEM","Configuración de mantenimiento actualizada",{global:SaaS.maintenance.global},"");
  SaaS.renderMaintenance();
  SaaS.applyMaintenanceGuard();
- window.App?.toast?.("ConfiguraciÃ³n guardada");
+ window.App?.toast?.("Configuración guardada");
 };
 
 SaaS.featureFlagEnabled=function(key,businessId=""){
@@ -3185,7 +3185,7 @@ SaaS.openMaintenanceAdminAccess=function(){
   // Abre exclusivamente el login del SuperAdmin.
   SaaS.portal?.openLogin?.("superadmin");
 
-  // Refuerzo visual y de contexto para evitar confusiÃ³n.
+  // Refuerzo visual y de contexto para evitar confusión.
   document.body.dataset.loginMode="superadmin";
   SaaS.requestedLoginMode="superadmin";
 
@@ -3210,7 +3210,7 @@ SaaS.applyMaintenanceGuard=function(){
  const id=SaaS.getContext?.()?.businessId||"";
 
  // SuperAdmin autenticado nunca se bloquea.
- // Mientras se estÃ¡ mostrando el login SuperAdmin, se permite Ãºnicamente
+ // Mientras se está mostrando el login SuperAdmin, se permite únicamente
  // esa ruta para que el administrador pueda entrar y desactivar mantenimiento.
  const adminLoginBypass=!!SaaS.maintenanceAdminBypass && SaaS.requestedLoginMode==="superadmin";
  const blocked=role!=="superadmin"&&!adminLoginBypass&&(SaaS.maintenance.global||SaaS.maintenance.businesses?.[id]);
@@ -3231,7 +3231,7 @@ SaaS.applyMaintenanceGuard=function(){
      <p>${SaaS.maintenance.message}</p>
      ${SaaS.maintenance.eta?`<p><strong>Regreso estimado:</strong> ${SaaS.maintenance.eta}</p>`:""}
      <div class="maintenance-admin-entry">
-       <span>AdministraciÃ³n</span>
+       <span>Administración</span>
        <button type="button" class="btn secondary" id="maintenanceAdminAccessBtn">Acceso SuperAdmin</button>
      </div>
    </div>`;
@@ -3273,13 +3273,13 @@ SaaS.renderMaintenance=function(){
  const r=document.getElementById("maintenanceResult");
  if(SaaS.maintenance.global){
    r.className="launch-result blocked";
-   r.innerHTML='<span class="tag">MANTENIMIENTO GLOBAL</span><h2>Negocios y clientes bloqueados temporalmente</h2><p>SuperAdmin conserva acceso para resolver el incidente o completar la actualizaciÃ³n.</p>';
+   r.innerHTML='<span class="tag">MANTENIMIENTO GLOBAL</span><h2>Negocios y clientes bloqueados temporalmente</h2><p>SuperAdmin conserva acceso para resolver el incidente o completar la actualización.</p>';
  }else if(bs.some(b=>SaaS.maintenance.businesses?.[b.id])){
    r.className="launch-result";
-   r.innerHTML='<span class="tag">MANTENIMIENTO PARCIAL</span><h2>Algunos negocios estÃ¡n temporalmente bloqueados</h2><p>Los demÃ¡s tenants continÃºan operando normalmente.</p>';
+   r.innerHTML='<span class="tag">MANTENIMIENTO PARCIAL</span><h2>Algunos negocios están temporalmente bloqueados</h2><p>Los demás tenants continúan operando normalmente.</p>';
  }else{
    r.className="launch-result ready";
-   r.innerHTML='<span class="tag">ONLINE</span><h2>Plataforma disponible</h2><p>Todos los negocios estÃ¡n habilitados segÃºn sus licencias y configuraciÃ³n.</p>';
+   r.innerHTML='<span class="tag">ONLINE</span><h2>Plataforma disponible</h2><p>Todos los negocios están habilitados según sus licencias y configuración.</p>';
  }
 };
 
@@ -3315,7 +3315,7 @@ SaaS.renderMaintenanceQuickControl=function(){
  if(box)box.dataset.state=active?"mantenimiento":"operativo";
  const title=document.getElementById("maintenanceQuickTitle"), text=document.getElementById("maintenanceQuickText"), badge=document.getElementById("maintenanceQuickBadge"), btn=document.getElementById("maintenanceQuickToggleBtn");
  if(title)title.textContent=active?"Modo mantenimiento activo":"Plataforma operativa";
- if(text)text.textContent=active?"Clientes y negocios estÃ¡n bloqueados. SuperAdmin conserva acceso.":"Clientes y negocios pueden utilizar SAMBRIX normalmente.";
+ if(text)text.textContent=active?"Clientes y negocios están bloqueados. SuperAdmin conserva acceso.":"Clientes y negocios pueden utilizar SAMBRIX normalmente.";
  if(badge){badge.textContent=active?"MANTENIMIENTO":"OPERATIVA";badge.classList.toggle("ok",!active);badge.classList.toggle("warn",active)}
  if(btn)btn.textContent=active?"Volver a modo operativo":"Activar mantenimiento";
 };
@@ -3339,12 +3339,12 @@ SaaS.toggleMaintenanceQuickControl=function(){
     SaaS.renderMaintenance?.();
     SaaS.renderMaintenanceQuickControl();
     SaaS.applyMaintenanceGuard();
-    window.App?.toast?.("SAMBRIX volviÃ³ a modo operativo");
+    window.App?.toast?.("SAMBRIX volvió a modo operativo");
     return;
   }
 
   const ok=window.confirm(
-    "Â¿Activar modo mantenimiento global? Clientes y negocios quedarÃ¡n bloqueados; SuperAdmin conservarÃ¡ acceso."
+    "¿Activar modo mantenimiento global? Clientes y negocios quedarán bloqueados; SuperAdmin conservará acceso."
   );
   if(!ok)return;
 
@@ -3405,8 +3405,8 @@ SaaS.createUpdateRelease=function(){
   const notes=document.getElementById("updateNotes").value.trim();
   const rollout=Math.max(0,Math.min(100,Number(document.getElementById("updateRollout").value||0)));
 
-  if(!version)return alert("Escribe el nÃºmero de versiÃ³n.");
-  if(SaaS.updateSystem.releases.some(r=>r.version===version))return alert("Esa versiÃ³n ya existe.");
+  if(!version)return alert("Escribe el número de versión.");
+  if(SaaS.updateSystem.releases.some(r=>r.version===version))return alert("Esa versión ya existe.");
 
   const release={
     id:"upd_"+SaaS.uid(),
@@ -3427,16 +3427,16 @@ SaaS.createUpdateRelease=function(){
   });
 
   SaaS.saveUpdateSystem();
-  SaaS.audit?.("SYSTEM","ActualizaciÃ³n creada",{version,channel,rollout},"");
+  SaaS.audit?.("SYSTEM","Actualización creada",{version,channel,rollout},"");
   SaaS.closeUpdateReleaseModal();
   SaaS.renderUpdateCenter();
-  window.App?.toast?.(`VersiÃ³n ${version} creada`);
+  window.App?.toast?.(`Versión ${version} creada`);
 };
 
 SaaS.setBusinessUpdateChannel=function(businessId,channel){
   SaaS.updateSystem.businessChannels[businessId]=channel;
   SaaS.saveUpdateSystem();
-  SaaS.audit?.("SYSTEM","Canal de actualizaciÃ³n cambiado",{businessId,channel},businessId);
+  SaaS.audit?.("SYSTEM","Canal de actualización cambiado",{businessId,channel},businessId);
   SaaS.renderUpdateCenter();
 };
 
@@ -3448,13 +3448,13 @@ SaaS.latestRelease=function(channel){
 
 SaaS.businessTargetVersion=function(businessId){
   const channel=SaaS.updateSystem.businessChannels[businessId]||"stable";
-  return SaaS.latestRelease(channel)?.version||"â€”";
+  return SaaS.latestRelease(channel)?.version||"—";
 };
 
 SaaS.promoteRelease=function(id){
   const r=SaaS.updateSystem.releases.find(x=>x.id===id);if(!r)return;
   if(r.channel==="stable")return;
-  if(!confirm(`Â¿Promover v${r.version} a canal estable?`))return;
+  if(!confirm(`¿Promover v${r.version} a canal estable?`))return;
   r.channel="stable";r.rollout=100;
   SaaS.updateSystem.history.push({
     id:"hist_"+SaaS.uid(),type:"deploy",version:r.version,channel:"stable",
@@ -3462,12 +3462,12 @@ SaaS.promoteRelease=function(id){
     by:window.FirebaseBridge?.user?.email||"SuperAdmin",
     note:"Promovida de beta a estable"
   });
-  SaaS.saveUpdateSystem();SaaS.audit?.("SYSTEM","VersiÃ³n promovida a estable",{version:r.version},"");SaaS.renderUpdateCenter();
+  SaaS.saveUpdateSystem();SaaS.audit?.("SYSTEM","Versión promovida a estable",{version:r.version},"");SaaS.renderUpdateCenter();
 };
 
 SaaS.rollbackTo=function(version){
   const r=SaaS.updateSystem.releases.find(x=>x.version===version);if(!r)return;
-  if(!confirm(`Â¿Registrar rollback hacia v${version}?`))return;
+  if(!confirm(`¿Registrar rollback hacia v${version}?`))return;
   SaaS.updateSystem.releases.forEach(x=>{if(x.channel==="stable")x.active=false});
   r.channel="stable";r.active=true;r.rollout=100;
   SaaS.updateSystem.history.push({
@@ -3485,15 +3485,15 @@ SaaS.renderUpdateCenter=function(){
   const stable=SaaS.latestRelease("stable"),beta=SaaS.latestRelease("beta");
   const bs=SaaS.db.businesses||[];
 
-  document.getElementById("updateStableVersion").textContent=stable?.version||"â€”";
-  document.getElementById("updateBetaVersion").textContent=beta?.version||"â€”";
+  document.getElementById("updateStableVersion").textContent=stable?.version||"—";
+  document.getElementById("updateBetaVersion").textContent=beta?.version||"—";
   document.getElementById("updateBetaBusinessCount").textContent=bs.filter(b=>(SaaS.updateSystem.businessChannels[b.id]||"stable")==="beta").length;
   document.getElementById("updateRollbackCount").textContent=SaaS.updateSystem.history.filter(h=>h.type==="rollback").length;
 
   releases.innerHTML=[...SaaS.updateSystem.releases].reverse().map(r=>`<div class="row update-release ${r.channel}">
     <div style="flex:1">
       <strong class="update-version">v${r.version}</strong>
-      <small>${r.notes||"Sin notas"} Â· ${new Date(r.createdAt).toLocaleString()}</small>
+      <small>${r.notes||"Sin notas"} · ${new Date(r.createdAt).toLocaleString()}</small>
     </div>
     <span class="update-channel ${r.channel}">${r.channel}</span>
     <strong>${r.rollout}%</strong>
@@ -3501,12 +3501,12 @@ SaaS.renderUpdateCenter=function(){
       ${r.channel==="beta"?`<button class="btn primary tiny" onclick="SaaS.promoteRelease('${r.id}')">Promover</button>`:""}
       <button class="btn secondary tiny" onclick="SaaS.rollbackTo('${r.version}')">Rollback</button>
     </div>
-  </div>`).join("")||'<div class="muted">TodavÃ­a no hay actualizaciones registradas.</div>';
+  </div>`).join("")||'<div class="muted">Todavía no hay actualizaciones registradas.</div>';
 
   document.getElementById("updateBusinessList").innerHTML=bs.map(b=>{
     const channel=SaaS.updateSystem.businessChannels[b.id]||"stable";
     return `<div class="row">
-      <div style="flex:1"><strong>${b.name}</strong><small>VersiÃ³n objetivo: ${SaaS.businessTargetVersion(b.id)}</small></div>
+      <div style="flex:1"><strong>${b.name}</strong><small>Versión objetivo: ${SaaS.businessTargetVersion(b.id)}</small></div>
       <select onchange="SaaS.setBusinessUpdateChannel('${b.id}',this.value)">
         <option value="stable" ${channel==="stable"?"selected":""}>Estable</option>
         <option value="beta" ${channel==="beta"?"selected":""}>Beta</option>
@@ -3515,20 +3515,20 @@ SaaS.renderUpdateCenter=function(){
   }).join("")||'<div class="muted">No hay negocios.</div>';
 
   document.getElementById("updateHistoryList").innerHTML=[...SaaS.updateSystem.history].reverse().map(h=>`<div class="row update-history ${h.type}">
-    <div><strong>${h.type==="rollback"?"Rollback":"Despliegue"} Â· v${h.version}</strong><small>${new Date(h.createdAt).toLocaleString()} Â· ${h.by}</small><div class="release-note">${h.note||""}</div></div>
+    <div><strong>${h.type==="rollback"?"Rollback":"Despliegue"} · v${h.version}</strong><small>${new Date(h.createdAt).toLocaleString()} · ${h.by}</small><div class="release-note">${h.note||""}</div></div>
     <span class="status ${h.type==="rollback"?"":"ok"}">${h.channel}</span>
   </div>`).join("")||'<div class="muted">Sin historial.</div>';
 
   const result=document.getElementById("updateResult");
   if(!stable){
     result.className="launch-result";
-    result.innerHTML='<span class="tag">SIN VERSIÃ“N ESTABLE</span><h2>Registra una versiÃ³n estable</h2><p>Los negocios no deben depender solo del canal beta.</p>';
+    result.innerHTML='<span class="tag">SIN VERSIÓN ESTABLE</span><h2>Registra una versión estable</h2><p>Los negocios no deben depender solo del canal beta.</p>';
   }else if(beta){
     result.className="launch-result";
-    result.innerHTML='<span class="tag">BETA ACTIVA</span><h2>Hay una versiÃ³n en prueba</h2><p>Usa unos pocos tenants antes de promoverla a estable.</p>';
+    result.innerHTML='<span class="tag">BETA ACTIVA</span><h2>Hay una versión en prueba</h2><p>Usa unos pocos tenants antes de promoverla a estable.</p>';
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">ESTABLE</span><h2>Todos los negocios apuntan a una versiÃ³n estable</h2><p>No hay beta activa en este momento.</p>';
+    result.innerHTML='<span class="tag">ESTABLE</span><h2>Todos los negocios apuntan a una versión estable</h2><p>No hay beta activa en este momento.</p>';
   }
 };
 
@@ -3565,7 +3565,7 @@ SaaS.saveAuthSecurity=function(){
     blockLegacy:SaaS.authSecurity.blockLegacy,
     idleMinutes:SaaS.authSecurity.idleMinutes
   }));
-  SaaS.audit?.("SECURITY","PolÃ­ticas de autenticaciÃ³n actualizadas",{
+  SaaS.audit?.("SECURITY","Políticas de autenticación actualizadas",{
     requireFirebase:SaaS.authSecurity.requireFirebase,
     blockLegacy:SaaS.authSecurity.blockLegacy,
     idleMinutes:SaaS.authSecurity.idleMinutes
@@ -3599,8 +3599,8 @@ SaaS.ensureAuthBlocker=function(message){
   blocker.innerHTML=`<div class="card">
     <span class="tag">SAMBRIX SECURITY</span>
     <h1>Acceso protegido</h1>
-    <p>${message||"Debes iniciar sesiÃ³n para entrar al administrador."}</p>
-    <button class="btn primary" id="authBlockerLoginBtn">Ir al inicio de sesiÃ³n</button>
+    <p>${message||"Debes iniciar sesión para entrar al administrador."}</p>
+    <button class="btn primary" id="authBlockerLoginBtn">Ir al inicio de sesión</button>
   </div>`;
   document.getElementById("authBlockerLoginBtn")?.addEventListener("click",()=>{
     blocker.remove();
@@ -3620,13 +3620,13 @@ SaaS.applyAuthGuard=function(){
   const localSuperAdminReview=role==="superadmin" && SaaS.session?.user?.localReview===true;
   if(SaaS.authSecurity.requireFirebase && protectedArea && SaaS.isProtectedRole(role) && !user && !localSuperAdminReview){
     document.getElementById("adminApp")?.classList.add("hidden");
-    SaaS.ensureAuthBlocker("No hay una sesiÃ³n Firebase vÃ¡lida. Inicia sesiÃ³n con tu correo y contraseÃ±a.");
+    SaaS.ensureAuthBlocker("No hay una sesión Firebase válida. Inicia sesión con tu correo y contraseña.");
     return false;
   }
 
   if(SaaS.authSecurity.blockLegacy && protectedArea && role==="guest"){
     document.getElementById("adminApp")?.classList.add("hidden");
-    SaaS.ensureAuthBlocker("El acceso antiguo sin autenticaciÃ³n estÃ¡ bloqueado.");
+    SaaS.ensureAuthBlocker("El acceso antiguo sin autenticación está bloqueado.");
     return false;
   }
 
@@ -3644,7 +3644,7 @@ SaaS.checkIdleTimeout=function(){
   const maxMs=Number(SaaS.authSecurity.idleMinutes||30)*60000;
   if(Date.now()-Number(SaaS.authSecurity.lastActivity||Date.now())<maxMs)return;
 
-  SaaS.audit?.("SECURITY","SesiÃ³n cerrada por inactividad",{minutes:SaaS.authSecurity.idleMinutes},"");
+  SaaS.audit?.("SECURITY","Sesión cerrada por inactividad",{minutes:SaaS.authSecurity.idleMinutes},"");
   SaaS.authSecurity.lastActivity=Date.now();
 
   try{
@@ -3655,17 +3655,17 @@ SaaS.checkIdleTimeout=function(){
   SaaS.session={role:"guest",user:null,businessId:"",branchId:""};
   document.getElementById("adminApp")?.classList.add("hidden");
   SaaS.portal?.show?.();
-  window.App?.toast?.("SesiÃ³n cerrada por inactividad");
+  window.App?.toast?.("Sesión cerrada por inactividad");
 };
 
 SaaS.authSecurityChecks=function(){
   const user=SaaS.authenticatedUser();
   const role=SaaS.session?.role||"guest";
   return [
-    {name:"Firebase requerido",status:SaaS.authSecurity.requireFirebase?"pass":"warn",detail:SaaS.authSecurity.requireFirebase?"Los paneles protegidos exigen sesiÃ³n Firebase.":"Firebase Auth no estÃ¡ marcado como obligatorio."},
-    {name:"Acceso legacy bloqueado",status:SaaS.authSecurity.blockLegacy?"pass":"warn",detail:SaaS.authSecurity.blockLegacy?"No se permite abrir admin como guest.":"El acceso legacy estÃ¡ permitido."},
+    {name:"Firebase requerido",status:SaaS.authSecurity.requireFirebase?"pass":"warn",detail:SaaS.authSecurity.requireFirebase?"Los paneles protegidos exigen sesión Firebase.":"Firebase Auth no está marcado como obligatorio."},
+    {name:"Acceso legacy bloqueado",status:SaaS.authSecurity.blockLegacy?"pass":"warn",detail:SaaS.authSecurity.blockLegacy?"No se permite abrir admin como guest.":"El acceso legacy está permitido."},
     {name:"Bridge Firebase",status:window.FirebaseBridge?"pass":"fail",detail:window.FirebaseBridge?"FirebaseBridge detectado.":"No se detecta FirebaseBridge."},
-    {name:"Usuario actual",status:user?"pass":"warn",detail:user?(user.email||user.uid||"Usuario autenticado"):"No hay sesiÃ³n activa en este momento."},
+    {name:"Usuario actual",status:user?"pass":"warn",detail:user?(user.email||user.uid||"Usuario autenticado"):"No hay sesión activa en este momento."},
     {name:"Rol actual",status:SaaS.isProtectedRole(role)||role==="guest"?"pass":"warn",detail:`Rol: ${role}`},
     {name:"Timeout de inactividad",status:Number(SaaS.authSecurity.idleMinutes)>=5?"pass":"warn",detail:`${SaaS.authSecurity.idleMinutes} minutos.`}
   ];
@@ -3681,13 +3681,13 @@ SaaS.renderAuthSecurity=function(){
   const user=SaaS.authenticatedUser();
   const role=SaaS.session?.role||"guest";
   document.getElementById("authLoginState").textContent=SaaS.authSecurity.requireFirebase?"ON":"OFF";
-  document.getElementById("authUserState").textContent=user?"ACTIVA":"SIN SESIÃ“N";
+  document.getElementById("authUserState").textContent=user?"ACTIVA":"SIN SESIÓN";
   document.getElementById("authRoleState").textContent=role.toUpperCase();
   document.getElementById("authTimeoutState").textContent=`${SaaS.authSecurity.idleMinutes||30}m`;
 
   const checks=SaaS.authSecurityChecks();
   box.innerHTML=checks.map(c=>`<div class="row auth-policy-row ${c.status}">
-    <div class="diag-mark">${c.status==="pass"?"âœ“":c.status==="warn"?"!":"Ã—"}</div>
+    <div class="diag-mark">${c.status==="pass"?"✓":c.status==="warn"?"!":"×"}</div>
     <div><strong>${c.name}</strong><small>${c.detail}</small></div>
   </div>`).join("");
 
@@ -3697,13 +3697,13 @@ SaaS.renderAuthSecurity=function(){
 
   if(fail){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">BLOQUEO</span><h2>${fail} problema(s) crÃ­tico(s)</h2><p>No se debe publicar hasta resolver autenticaciÃ³n.</p>`;
+    result.innerHTML=`<span class="tag">BLOQUEO</span><h2>${fail} problema(s) crítico(s)</h2><p>No se debe publicar hasta resolver autenticación.</p>`;
   }else if(warn){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">REVISAR</span><h2>Seguridad estructural activa</h2><p>Quedan ${warn} advertencia(s), algunas pueden ser simplemente porque no hay una sesiÃ³n abierta ahora mismo.</p>`;
+    result.innerHTML=`<span class="tag">REVISAR</span><h2>Seguridad estructural activa</h2><p>Quedan ${warn} advertencia(s), algunas pueden ser simplemente porque no hay una sesión abierta ahora mismo.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">PROTEGIDO</span><h2>AutenticaciÃ³n y sesiÃ³n configuradas</h2><p>Los paneles protegidos requieren sesiÃ³n y rol vÃ¡lido.</p>';
+    result.innerHTML='<span class="tag">PROTEGIDO</span><h2>Autenticación y sesión configuradas</h2><p>Los paneles protegidos requieren sesión y rol válido.</p>';
   }
 };
 
@@ -3749,11 +3749,11 @@ SaaS.firebaseRulesChecks=function(){
   const publicBooking=typeof SaaS.approvePublicBooking==="function";
 
   return [
-    {name:"businessId Ãºnico",status:businessIdsUnique&&allHaveIds?"pass":"fail",detail:businessIdsUnique&&allHaveIds?"Todos los negocios tienen ID Ãºnico.":"Hay IDs faltantes o repetidos."},
-    {name:"AutenticaciÃ³n por sesiÃ³n",status:authReady?"pass":"fail",detail:authReady?"Resolver de sesiÃ³n cargado.":"No se detecta resolver de sesiÃ³n."},
+    {name:"businessId único",status:businessIdsUnique&&allHaveIds?"pass":"fail",detail:businessIdsUnique&&allHaveIds?"Todos los negocios tienen ID único.":"Hay IDs faltantes o repetidos."},
+    {name:"Autenticación por sesión",status:authReady?"pass":"fail",detail:authReady?"Resolver de sesión cargado.":"No se detecta resolver de sesión."},
     {name:"Roles internos",status:rolesReady?"pass":"fail",detail:rolesReady?"Matriz de roles disponible.":"No se detecta control de roles."},
-    {name:"Reservas pÃºblicas",status:publicBooking?"pass":"warn",detail:publicBooking?"Flujo pÃºblico/privado detectado.":"Flujo pÃºblico no detectado."},
-    {name:"Reglas desplegadas",status:"warn",detail:"Las plantillas estÃ¡n incluidas, pero deben publicarse y probarse en Firebase antes de considerarlas activas."}
+    {name:"Reservas públicas",status:publicBooking?"pass":"warn",detail:publicBooking?"Flujo público/privado detectado.":"Flujo público no detectado."},
+    {name:"Reglas desplegadas",status:"warn",detail:"Las plantillas están incluidas, pero deben publicarse y probarse en Firebase antes de considerarlas activas."}
   ];
 };
 
@@ -3763,15 +3763,15 @@ SaaS.renderFirebaseRules=function(){
   document.getElementById("rulesRoleCount").textContent=SaaS.firebaseRuleRoles.length;
   document.getElementById("rulesTenantCount").textContent=(SaaS.db.businesses||[]).length;
 
-  const yes=v=>`<span class="permission-chip ${v?"yes":"no"}">${v?"SÃ­":"No"}</span>`;
+  const yes=v=>`<span class="permission-chip ${v?"yes":"no"}">${v?"Sí":"No"}</span>`;
   matrix.innerHTML=`<table class="sambrix-table">
-    <thead><tr><th>Rol</th><th>Plataforma</th><th>Su negocio</th><th>Otros negocios</th><th>Editar pÃºblico</th><th>Resolver reservas</th></tr></thead>
+    <thead><tr><th>Rol</th><th>Plataforma</th><th>Su negocio</th><th>Otros negocios</th><th>Editar público</th><th>Resolver reservas</th></tr></thead>
     <tbody>${SaaS.firebaseRuleRoles.map(r=>`<tr><td><strong>${r.role}</strong></td><td>${yes(r.platform)}</td><td>${yes(r.ownBusiness)}</td><td>${yes(r.otherBusiness)}</td><td>${yes(r.publicWrite)}</td><td>${yes(r.resolveBookings)}</td></tr>`).join("")}</tbody>
   </table>`;
 
   const checks=SaaS.firebaseRulesChecks();
   document.getElementById("firebaseRulesChecks").innerHTML=checks.map(c=>`<div class="row rules-check ${c.status}">
-    <div class="diag-mark">${c.status==="pass"?"âœ“":c.status==="warn"?"!":"Ã—"}</div>
+    <div class="diag-mark">${c.status==="pass"?"✓":c.status==="warn"?"!":"×"}</div>
     <div><strong>${c.name}</strong><small>${c.detail}</small></div>
   </div>`).join("");
 
@@ -3784,7 +3784,7 @@ SaaS.renderFirebaseRules=function(){
     result.innerHTML=`<span class="tag">CORREGIR</span><h2>${fail} problema(s) de aislamiento</h2><p>No publicar reglas hasta corregirlos.</p>`;
   }else{
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">BASE PREPARADA</span><h2>Matriz y plantillas listas</h2><p>${warn} punto(s) requieren prueba real. Las reglas todavÃ­a deben desplegarse en Firebase y probarse con cuentas reales.</p>`;
+    result.innerHTML=`<span class="tag">BASE PREPARADA</span><h2>Matriz y plantillas listas</h2><p>${warn} punto(s) requieren prueba real. Las reglas todavía deben desplegarse en Firebase y probarse con cuentas reales.</p>`;
   }
 };
 
@@ -3823,9 +3823,9 @@ SaaS.saveDeploymentConfig=function(){
   SaaS.deploymentConfig.publicDir=(document.getElementById("deploymentPublicDir")?.value||".").trim()||".";
   SaaS.deploymentConfig.spaRewrite=!!document.getElementById("deploymentSpaRewrite")?.checked;
   localStorage.setItem("sambrix_deployment_config",JSON.stringify(SaaS.deploymentConfig));
-  SaaS.audit?.("SYSTEM","ConfiguraciÃ³n de despliegue actualizada",SaaS.deploymentConfig,"");
+  SaaS.audit?.("SYSTEM","Configuración de despliegue actualizada",SaaS.deploymentConfig,"");
   SaaS.renderDeploymentCenter();
-  window.App?.toast?.("ConfiguraciÃ³n de despliegue guardada");
+  window.App?.toast?.("Configuración de despliegue guardada");
 };
 
 SaaS.deploymentChecks=function(){
@@ -3836,12 +3836,12 @@ SaaS.deploymentChecks=function(){
   const https=/^https:\/\//i.test(SaaS.productionConfig?.publicUrl||"");
   const snapshot=(SaaS.migrationSnapshots||[]).length>0;
   return [
-    {name:"AuditorÃ­a tÃ©cnica",status:staticOk?"pass":"fail",detail:staticOk?"Sin bloqueos estÃ¡ticos.":"Revisa AuditorÃ­a final."},
-    {name:"CertificaciÃ³n de producciÃ³n",status:cert?"pass":"warn",detail:cert?"CertificaciÃ³n disponible.":"TodavÃ­a no existe certificaciÃ³n final."},
+    {name:"Auditoría técnica",status:staticOk?"pass":"fail",detail:staticOk?"Sin bloqueos estáticos.":"Revisa Auditoría final."},
+    {name:"Certificación de producción",status:cert?"pass":"warn",detail:cert?"Certificación disponible.":"Todavía no existe certificación final."},
     {name:"Project ID Firebase",status:project?"pass":"warn",detail:project?SaaS.deploymentConfig.projectId:"Falta indicar proyecto Firebase."},
-    {name:"Entorno ProducciÃ³n",status:prod?"pass":"warn",detail:prod?"Entorno configurado como production.":"SAMBRIX sigue en prueba/staging."},
-    {name:"URL HTTPS",status:https?"pass":"warn",detail:https?SaaS.productionConfig.publicUrl:"Falta URL HTTPS de producciÃ³n."},
-    {name:"Snapshot previo",status:snapshot?"pass":"warn",detail:snapshot?"Existe punto de recuperaciÃ³n local.":"Conviene crear snapshot antes de desplegar."}
+    {name:"Entorno Producción",status:prod?"pass":"warn",detail:prod?"Entorno configurado como production.":"SAMBRIX sigue en prueba/staging."},
+    {name:"URL HTTPS",status:https?"pass":"warn",detail:https?SaaS.productionConfig.publicUrl:"Falta URL HTTPS de producción."},
+    {name:"Snapshot previo",status:snapshot?"pass":"warn",detail:snapshot?"Existe punto de recuperación local.":"Conviene crear snapshot antes de desplegar."}
   ];
 };
 
@@ -3860,20 +3860,20 @@ SaaS.renderDeploymentCenter=function(){
   document.getElementById("deployCheckScore").textContent=`${pass}/${checks.length}`;
 
   box.innerHTML=checks.map(c=>`<div class="row deploy-check ${c.status}">
-    <div class="diag-mark">${c.status==="pass"?"âœ“":c.status==="warn"?"!":"Ã—"}</div>
+    <div class="diag-mark">${c.status==="pass"?"✓":c.status==="warn"?"!":"×"}</div>
     <div><strong>${c.name}</strong><small>${c.detail}</small></div>
   </div>`).join("");
 
   const r=document.getElementById("deploymentResult");
   if(fail){
     r.className="launch-result blocked";
-    r.innerHTML=`<span class="tag">NO DESPLEGAR</span><h2>${fail} bloqueo(s) tÃ©cnico(s)</h2><p>Corrige antes de publicar.</p>`;
+    r.innerHTML=`<span class="tag">NO DESPLEGAR</span><h2>${fail} bloqueo(s) técnico(s)</h2><p>Corrige antes de publicar.</p>`;
   }else if(warn){
     r.className="launch-result";
-    r.innerHTML=`<span class="tag">PREPARACIÃ“N</span><h2>Faltan ${warn} control(es)</h2><p>La estructura de Hosting estÃ¡ lista, pero SAMBRIX todavÃ­a no debe publicarse como producciÃ³n.</p>`;
+    r.innerHTML=`<span class="tag">PREPARACIÓN</span><h2>Faltan ${warn} control(es)</h2><p>La estructura de Hosting está lista, pero SAMBRIX todavía no debe publicarse como producción.</p>`;
   }else{
     r.className="launch-result ready";
-    r.innerHTML='<span class="tag">LISTO PARA DEPLOY</span><h2>Controles previos aprobados</h2><p>La publicaciÃ³n real todavÃ­a debe ejecutarse con Firebase CLI y validarse despuÃ©s del deploy.</p>';
+    r.innerHTML='<span class="tag">LISTO PARA DEPLOY</span><h2>Controles previos aprobados</h2><p>La publicación real todavía debe ejecutarse con Firebase CLI y validarse después del deploy.</p>';
   }
 };
 
@@ -3921,13 +3921,13 @@ SaaS.candidateChecks=function(){
   const project=!!SaaS.releaseCandidate.projectId;
 
   return [
-    {name:"AuditorÃ­a estÃ¡tica",status:staticOk?"pass":"fail",detail:staticOk?"Sin errores estÃ¡ticos conocidos.":"Revisa AuditorÃ­a final."},
-    {name:"AutenticaciÃ³n protegida",status:auth?"pass":"fail",detail:auth?"Guard de autenticaciÃ³n disponible.":"No se detecta guard de autenticaciÃ³n."},
-    {name:"Reglas Firebase preparadas",status:rules?"pass":"warn",detail:rules?"Plantillas y matriz cargadas. Deben probarse en Firebase real.":"No se detecta mÃ³dulo de reglas."},
+    {name:"Auditoría estática",status:staticOk?"pass":"fail",detail:staticOk?"Sin errores estáticos conocidos.":"Revisa Auditoría final."},
+    {name:"Autenticación protegida",status:auth?"pass":"fail",detail:auth?"Guard de autenticación disponible.":"No se detecta guard de autenticación."},
+    {name:"Reglas Firebase preparadas",status:rules?"pass":"warn",detail:rules?"Plantillas y matriz cargadas. Deben probarse en Firebase real.":"No se detecta módulo de reglas."},
     {name:"Hosting preparado",status:deploy?"pass":"warn",detail:deploy?"Checklist de despliegue disponible.":"No se detecta centro de despliegue."},
-    {name:"Pruebas integrales",status:tests?"pass":"fail",detail:tests?"BaterÃ­a automÃ¡tica disponible.":"No se detecta baterÃ­a de pruebas."},
+    {name:"Pruebas integrales",status:tests?"pass":"fail",detail:tests?"Batería automática disponible.":"No se detecta batería de pruebas."},
     {name:"Prueba final guiada",status:finalWizard?"pass":"fail",detail:finalWizard?"Checklist manual disponible.":"No se detecta asistente final."},
-    {name:"Firebase Project ID",status:project?"pass":"warn",detail:project?SaaS.releaseCandidate.projectId:"No se detectÃ³ projectId."}
+    {name:"Firebase Project ID",status:project?"pass":"warn",detail:project?SaaS.releaseCandidate.projectId:"No se detectó projectId."}
   ];
 };
 
@@ -3948,10 +3948,10 @@ SaaS.candidateFingerprint=function(){
 SaaS.freezeCandidate=function(){
   const checks=SaaS.candidateChecks();
   const fail=checks.filter(x=>x.status==="fail");
-  if(fail.length)return alert("No se puede congelar: hay controles crÃ­ticos pendientes.");
+  if(fail.length)return alert("No se puede congelar: hay controles críticos pendientes.");
 
   const version=(document.getElementById("candidateVersionInput")?.value||"").trim();
-  if(!version)return alert("Escribe una versiÃ³n.");
+  if(!version)return alert("Escribe una versión.");
 
   SaaS.releaseCandidate.version=version;
   SaaS.releaseCandidate.notes=(document.getElementById("candidateNotes")?.value||"").trim();
@@ -3975,8 +3975,8 @@ SaaS.renderReleaseCandidate=function(){
 
   document.getElementById("candidateVersionInput").value=SaaS.releaseCandidate.version||"17.0-RC1";
   document.getElementById("candidateNotes").value=SaaS.releaseCandidate.notes||"";
-  document.getElementById("candidateProjectId").textContent=SaaS.releaseCandidate.projectId||"â€”";
-  document.getElementById("candidateFrozenAt").textContent=SaaS.releaseCandidate.frozenAt?new Date(SaaS.releaseCandidate.frozenAt).toLocaleString():"â€”";
+  document.getElementById("candidateProjectId").textContent=SaaS.releaseCandidate.projectId||"—";
+  document.getElementById("candidateFrozenAt").textContent=SaaS.releaseCandidate.frozenAt?new Date(SaaS.releaseCandidate.frozenAt).toLocaleString():"—";
 
   const checks=SaaS.candidateChecks();
   const pass=checks.filter(x=>x.status==="pass").length;
@@ -3985,11 +3985,11 @@ SaaS.renderReleaseCandidate=function(){
 
   document.getElementById("candidateVersion").textContent=SaaS.releaseCandidate.version||"17.0-RC1";
   document.getElementById("candidateChecks").textContent=`${pass}/${checks.length}`;
-  document.getElementById("candidateHash").textContent=SaaS.releaseCandidate.hash||"â€”";
-  document.getElementById("candidateFrozen").textContent=SaaS.releaseCandidate.frozen?"SÃ":"NO";
+  document.getElementById("candidateHash").textContent=SaaS.releaseCandidate.hash||"—";
+  document.getElementById("candidateFrozen").textContent=SaaS.releaseCandidate.frozen?"SÍ":"NO";
 
   box.innerHTML=checks.map(c=>`<div class="row candidate-check ${c.status}">
-    <div class="diag-mark">${c.status==="pass"?"âœ“":c.status==="warn"?"!":"Ã—"}</div>
+    <div class="diag-mark">${c.status==="pass"?"✓":c.status==="warn"?"!":"×"}</div>
     <div><strong>${c.name}</strong><small>${c.detail}</small></div>
   </div>`).join("");
 
@@ -3999,10 +3999,10 @@ SaaS.renderReleaseCandidate=function(){
     result.innerHTML=`<span class="tag">NO CONGELAR</span><h2>${fail} bloqueo(s)</h2><p>Corrige antes de crear el candidato de prueba.</p>`;
   }else if(!SaaS.releaseCandidate.frozen){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">LISTO PARA CONGELAR</span><h2>Sin bloqueos crÃ­ticos</h2><p>Quedan ${warn} advertencia(s) que dependen de Firebase real. Puedes congelar este candidato para empezar la validaciÃ³n.</p>`;
+    result.innerHTML=`<span class="tag">LISTO PARA CONGELAR</span><h2>Sin bloqueos críticos</h2><p>Quedan ${warn} advertencia(s) que dependen de Firebase real. Puedes congelar este candidato para empezar la validación.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML=`<span class="tag">CANDIDATO CONGELADO</span><h2>${SaaS.releaseCandidate.version}</h2><p>Huella <span class="candidate-hash">${SaaS.releaseCandidate.hash}</span>. Los siguientes cambios deben hacerse en otra versiÃ³n, no sobre este candidato.</p>`;
+    result.innerHTML=`<span class="tag">CANDIDATO CONGELADO</span><h2>${SaaS.releaseCandidate.version}</h2><p>Huella <span class="candidate-hash">${SaaS.releaseCandidate.hash}</span>. Los siguientes cambios deben hacerse en otra versión, no sobre este candidato.</p>`;
   }
 };
 
@@ -4027,10 +4027,10 @@ SaaS.smokeTest=SaaS.smokeTest||{
 
 SaaS.SMOKE_MANUAL_STEPS=[
   {id:"open_home",title:"Abrir SAMBRIX publicado",detail:"Confirma que la portada carga sin errores visibles."},
-  {id:"login_super",title:"Entrar como SuperAdmin",detail:"Debe abrir el panel central con sesiÃ³n Firebase real."},
-  {id:"open_business",title:"Abrir un negocio",detail:"El tenant correcto debe cargar sin mezclar informaciÃ³n."},
-  {id:"create_appointment",title:"Crear una cita de prueba",detail:"GuÃ¡rdala y confirma que permanece despuÃ©s de recargar."},
-  {id:"public_booking",title:"Enviar una reserva pÃºblica",detail:"Debe llegar a la bandeja del negocio correcto."},
+  {id:"login_super",title:"Entrar como SuperAdmin",detail:"Debe abrir el panel central con sesión Firebase real."},
+  {id:"open_business",title:"Abrir un negocio",detail:"El tenant correcto debe cargar sin mezclar información."},
+  {id:"create_appointment",title:"Crear una cita de prueba",detail:"Guárdala y confirma que permanece después de recargar."},
+  {id:"public_booking",title:"Enviar una reserva pública",detail:"Debe llegar a la bandeja del negocio correcto."},
   {id:"second_device",title:"Confirmar en otro dispositivo",detail:"Comprueba que la cita o reserva aparece realmente."}
 ];
 
@@ -4054,13 +4054,13 @@ SaaS.runSmokeTest=function(){
   const authGuard=typeof SaaS.applyAuthGuard==="function";
 
   SaaS.smokeTest.auto=[
-    {name:"AplicaciÃ³n cargada",status:window.App&&window.SaaS?"pass":"fail",detail:window.App&&window.SaaS?"App y SaaS disponibles.":"No se cargÃ³ el nÃºcleo."},
-    {name:"Candidato congelado",status:candidateFrozen?"pass":"warn",detail:candidateFrozen?SaaS.releaseCandidate.version:"TodavÃ­a no se congelÃ³ un candidato."},
-    {name:"AutenticaciÃ³n protegida",status:authGuard?"pass":"fail",detail:authGuard?"Auth guard disponible.":"No se detecta guard de autenticaciÃ³n."},
+    {name:"Aplicación cargada",status:window.App&&window.SaaS?"pass":"fail",detail:window.App&&window.SaaS?"App y SaaS disponibles.":"No se cargó el núcleo."},
+    {name:"Candidato congelado",status:candidateFrozen?"pass":"warn",detail:candidateFrozen?SaaS.releaseCandidate.version:"Todavía no se congeló un candidato."},
+    {name:"Autenticación protegida",status:authGuard?"pass":"fail",detail:authGuard?"Auth guard disponible.":"No se detecta guard de autenticación."},
     {name:"Firebase Bridge",status:window.FirebaseBridge?"pass":"fail",detail:window.FirebaseBridge?"Bridge cargado.":"FirebaseBridge no disponible."},
-    {name:"Usuario autenticado",status:user?"pass":"warn",detail:user?(user.email||user.uid||"SesiÃ³n activa"):"No hay usuario autenticado ahora."},
+    {name:"Usuario autenticado",status:user?"pass":"warn",detail:user?(user.email||user.uid||"Sesión activa"):"No hay usuario autenticado ahora."},
     {name:"Tenant cargado",status:businessId&&tenant?"pass":"warn",detail:businessId?`businessId: ${businessId}`:"No hay negocio activo."},
-    {name:"Reglas preparadas",status:rulesReady?"pass":"warn",detail:rulesReady?"Matriz de reglas disponible.":"No se detecta mÃ³dulo de reglas."}
+    {name:"Reglas preparadas",status:rulesReady?"pass":"warn",detail:rulesReady?"Matriz de reglas disponible.":"No se detecta módulo de reglas."}
   ];
 
   SaaS.saveSmokeTest();
@@ -4081,7 +4081,7 @@ SaaS.toggleSmokeManual=function(e){
 };
 
 SaaS.resetSmokeTest=function(){
-  if(!confirm("Â¿Reiniciar la prueba rÃ¡pida?"))return;
+  if(!confirm("¿Reiniciar la prueba rápida?"))return;
   SaaS.smokeTest={auto:[],manual:{}};
   SaaS.saveSmokeTest();
   SaaS.renderSmokeTest();
@@ -4103,9 +4103,9 @@ SaaS.renderSmokeTest=function(){
   document.getElementById("smokeChecklistState").textContent=`${manualDone}/${manual.length}`;
 
   autoBox.innerHTML=auto.length?auto.map(x=>`<div class="row smoke-row ${x.status}">
-    <div class="diag-mark">${x.status==="pass"?"âœ“":x.status==="warn"?"!":"Ã—"}</div>
+    <div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div>
     <div><strong>${x.name}</strong><small>${x.detail}</small></div>
-  </div>`).join(""):'<div class="muted">Ejecuta la revisiÃ³n despuÃ©s del deploy.</div>';
+  </div>`).join(""):'<div class="muted">Ejecuta la revisión después del deploy.</div>';
 
   document.getElementById("smokeManualList").innerHTML=manual.map((s,i)=>`<label class="row smoke-row ${SaaS.smokeTest.manual?.[s.id]?"":"warn"}">
     <div class="wizard-check">
@@ -4122,13 +4122,13 @@ SaaS.renderSmokeTest=function(){
 
   if(fail){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">FALLO</span><h2>${fail} error(es) bÃ¡sico(s)</h2><p>No continuar con pruebas profundas hasta corregirlos.</p>`;
+    result.innerHTML=`<span class="tag">FALLO</span><h2>${fail} error(es) básico(s)</h2><p>No continuar con pruebas profundas hasta corregirlos.</p>`;
   }else if(!manualComplete){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">PENDIENTE</span><h2>AutomÃ¡tico sin bloqueos crÃ­ticos</h2><p>Faltan ${manual.length-manualDone} comprobaciÃ³n(es) reales despuÃ©s del deploy.</p>`;
+    result.innerHTML=`<span class="tag">PENDIENTE</span><h2>Automático sin bloqueos críticos</h2><p>Faltan ${manual.length-manualDone} comprobación(es) reales después del deploy.</p>`;
   }else if(warn){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">REVISAR</span><h2>Smoke test manual completo</h2><p>Quedan ${warn} advertencia(s) automÃ¡ticas para revisar.</p>`;
+    result.innerHTML=`<span class="tag">REVISAR</span><h2>Smoke test manual completo</h2><p>Quedan ${warn} advertencia(s) automáticas para revisar.</p>`;
   }else{
     result.className="launch-result ready";
     result.innerHTML='<span class="tag">APROBADO</span><h2>Smoke test post-deploy superado</h2><p>El candidato puede pasar a la prueba integral real.</p>';
@@ -4223,7 +4223,7 @@ SaaS.installRuntimeDiagnostics=function(){
 };
 
 SaaS.clearRuntimeDiagnostics=function(){
-  if(!confirm("Â¿Limpiar el registro de errores de esta sesiÃ³n?"))return;
+  if(!confirm("¿Limpiar el registro de errores de esta sesión?"))return;
   SaaS.runtimeDiagnostics.errors=[];
   SaaS.saveRuntimeDiagnostics();
   SaaS.renderRuntimeDiagnostics();
@@ -4248,31 +4248,31 @@ SaaS.renderRuntimeDiagnostics=function(){
   box.innerHTML=[...rows].reverse().map(x=>`<div class="row runtime-row ${x.type}">
     <div style="flex:1">
       <strong>${x.message}</strong>
-      <small>${x.type} Â· ${new Date(x.createdAt).toLocaleString()} Â· ${x.page||"sin pÃ¡gina"}</small>
+      <small>${x.type} · ${new Date(x.createdAt).toLocaleString()} · ${x.page||"sin página"}</small>
       <div class="runtime-meta">${x.source||""}${x.line?` : ${x.line}:${x.column}`:""}</div>
       ${x.stack?`<div class="runtime-stack">${x.stack}</div>`:""}
     </div>
-  </div>`).join("")||'<div class="muted">No hay errores registrados en esta sesiÃ³n.</div>';
+  </div>`).join("")||'<div class="muted">No hay errores registrados en esta sesión.</div>';
 
   const env=[
     ["URL",location.href],
     ["Navegador",navigator.userAgent],
-    ["Online",navigator.onLine?"SÃ­":"No"],
+    ["Online",navigator.onLine?"Sí":"No"],
     ["Rol",SaaS.session?.role||"guest"],
-    ["Business ID",SaaS.getContext?.()?.businessId||"â€”"],
-    ["Firebase usuario",(window.FirebaseBridge?.user||window.FirebaseBridge?.currentUser)?.email||"â€”"],
-    ["Candidato",SaaS.releaseCandidate?.version||"â€”"],
-    ["Hash candidato",SaaS.releaseCandidate?.hash||"â€”"]
+    ["Business ID",SaaS.getContext?.()?.businessId||"—"],
+    ["Firebase usuario",(window.FirebaseBridge?.user||window.FirebaseBridge?.currentUser)?.email||"—"],
+    ["Candidato",SaaS.releaseCandidate?.version||"—"],
+    ["Hash candidato",SaaS.releaseCandidate?.hash||"—"]
   ];
   document.getElementById("runtimeEnvironmentList").innerHTML=env.map(x=>`<div class="row"><span>${x[0]}</span><strong style="max-width:65%;word-break:break-all;text-align:right">${x[1]}</strong></div>`).join("");
 
   const result=document.getElementById("runtimeResult");
   if(total){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">ERRORES DETECTADOS</span><h2>${total} error(es) en esta sesiÃ³n</h2><p>RevÃ­salos antes de aprobar el candidato.</p>`;
+    result.innerHTML=`<span class="tag">ERRORES DETECTADOS</span><h2>${total} error(es) en esta sesión</h2><p>Revísalos antes de aprobar el candidato.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin errores de runtime registrados</h2><p>Este panel seguirÃ¡ escuchando mientras pruebas SAMBRIX.</p>';
+    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin errores de runtime registrados</h2><p>Este panel seguirá escuchando mientras pruebas SAMBRIX.</p>';
   }
 };
 
@@ -4324,7 +4324,7 @@ SaaS.attachRuntimeEvidence=function(){
 
 SaaS.createBugReport=function(){
   const title=document.getElementById("bugTitle").value.trim();
-  if(!title)return alert("Escribe un tÃ­tulo.");
+  if(!title)return alert("Escribe un título.");
 
   const businessId=document.getElementById("bugBusiness").value;
   const business=SaaS.db.businesses.find(b=>b.id===businessId);
@@ -4392,15 +4392,15 @@ SaaS.renderBugReports=function(){
   const rows=SaaS.bugReports.filter(r=>(!status||r.status===status)&&(!q||`${r.title} ${r.description} ${r.businessName}`.toLowerCase().includes(q)));
 
   document.getElementById("bugOpenCount").textContent=SaaS.bugReports.filter(r=>r.status!=="Resuelto").length;
-  document.getElementById("bugCriticalCount").textContent=SaaS.bugReports.filter(r=>r.status!=="Resuelto"&&r.severity==="CrÃ­tica").length;
+  document.getElementById("bugCriticalCount").textContent=SaaS.bugReports.filter(r=>r.status!=="Resuelto"&&r.severity==="Crítica").length;
   document.getElementById("bugResolvedCount").textContent=SaaS.bugReports.filter(r=>r.status==="Resuelto").length;
-  document.getElementById("bugCandidateVersion").textContent=SaaS.releaseCandidate?.version||"â€”";
+  document.getElementById("bugCandidateVersion").textContent=SaaS.releaseCandidate?.version||"—";
 
-  box.innerHTML=[...rows].reverse().map(r=>`<div class="row bug-row ${r.severity==="CrÃ­tica"?"critical":""} ${r.status==="Resuelto"?"resolved":""}">
+  box.innerHTML=[...rows].reverse().map(r=>`<div class="row bug-row ${r.severity==="Crítica"?"critical":""} ${r.status==="Resuelto"?"resolved":""}">
     <div style="flex:1">
       <strong>${r.title}</strong>
-      <small>${r.businessName} Â· ${r.severity} Â· ${r.status} Â· ${new Date(r.createdAt).toLocaleString()}</small>
-      <div class="bug-meta">${r.page||"sin pÃ¡gina"} Â· ${r.environment?.role||"guest"} Â· ${r.environment?.candidateVersion||"sin versiÃ³n"}</div>
+      <small>${r.businessName} · ${r.severity} · ${r.status} · ${new Date(r.createdAt).toLocaleString()}</small>
+      <div class="bug-meta">${r.page||"sin página"} · ${r.environment?.role||"guest"} · ${r.environment?.candidateVersion||"sin versión"}</div>
       ${r.runtimeEvidence?.length?`<div class="bug-evidence">${r.runtimeEvidence.map(e=>`${e.type}: ${e.message}`).join("\n")}</div>`:""}
     </div>
     <div class="manage-actions">
@@ -4414,19 +4414,19 @@ SaaS.renderBugReports=function(){
   </div>`).join("")||'<div class="muted">No hay reportes con estos filtros.</div>';
 
   const open=SaaS.bugReports.filter(r=>r.status!=="Resuelto");
-  const critical=open.filter(r=>r.severity==="CrÃ­tica").length;
+  const critical=open.filter(r=>r.severity==="Crítica").length;
   const high=open.filter(r=>r.severity==="Alta").length;
   const result=document.getElementById("bugReportResult");
 
   if(critical){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">BLOQUEADO</span><h2>${critical} error(es) crÃ­tico(s)</h2><p>El candidato no debe aprobarse hasta resolverlos.</p>`;
+    result.innerHTML=`<span class="tag">BLOQUEADO</span><h2>${critical} error(es) crítico(s)</h2><p>El candidato no debe aprobarse hasta resolverlos.</p>`;
   }else if(high){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">REVISAR</span><h2>${high} error(es) de severidad alta</h2><p>CorrÃ­gelos antes de certificar el candidato.</p>`;
+    result.innerHTML=`<span class="tag">REVISAR</span><h2>${high} error(es) de severidad alta</h2><p>Corrígelos antes de certificar el candidato.</p>`;
   }else if(open.length){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">SEGUIMIENTO</span><h2>${open.length} reporte(s) abierto(s)</h2><p>No hay crÃ­ticos, pero todavÃ­a existen problemas pendientes.</p>`;
+    result.innerHTML=`<span class="tag">SEGUIMIENTO</span><h2>${open.length} reporte(s) abierto(s)</h2><p>No hay críticos, pero todavía existen problemas pendientes.</p>`;
   }else{
     result.className="launch-result ready";
     result.innerHTML='<span class="tag">SIN BLOQUEOS QA</span><h2>No hay errores abiertos</h2><p>El candidato no tiene reportes QA pendientes registrados.</p>';
@@ -4445,11 +4445,11 @@ SaaS.renderAll=function(){
 SaaS.syncTest=SaaS.syncTest||{manual:{}};
 
 SaaS.SYNC_MANUAL_STEPS=[
- {id:"appointment",title:"Cita nueva",detail:"Crear una cita en el dispositivo A y verla en el dispositivo B despuÃ©s de iniciar sesiÃ³n."},
+ {id:"appointment",title:"Cita nueva",detail:"Crear una cita en el dispositivo A y verla en el dispositivo B después de iniciar sesión."},
  {id:"public_booking",title:"Reserva de cliente",detail:"Enviar una reserva desde la vista cliente y comprobar que llegue al negocio correcto."},
  {id:"business_edit",title:"Cambio del negocio",detail:"Cambiar un dato visible del negocio y confirmar que el segundo dispositivo reciba el cambio."},
  {id:"image",title:"Imagen compartida",detail:"Subir o cambiar una imagen y comprobar que el segundo dispositivo pueda verla sin usar el archivo local del primero."},
- {id:"isolation",title:"Aislamiento entre negocios",detail:"Confirmar que un segundo negocio no vea citas, clientes ni configuraciÃ³n privada del primero."}
+ {id:"isolation",title:"Aislamiento entre negocios",detail:"Confirmar que un segundo negocio no vea citas, clientes ni configuración privada del primero."}
 ];
 
 SaaS.loadSyncTest=function(){
@@ -4471,10 +4471,10 @@ SaaS.syncTechnicalChecks=function(){
  const localOnly=typeof localStorage!=="undefined";
  return [
   {name:"Firebase Bridge",status:bridge?"pass":"fail",detail:bridge?"FirebaseBridge cargado.":"No se detecta FirebaseBridge."},
-  {name:"SesiÃ³n Firebase",status:user?"pass":"warn",detail:user?(user.email||user.uid||"Usuario autenticado"):"Inicia sesiÃ³n para la prueba real."},
+  {name:"Sesión Firebase",status:user?"pass":"warn",detail:user?(user.email||user.uid||"Usuario autenticado"):"Inicia sesión para la prueba real."},
   {name:"Base Firebase disponible",status:db?"pass":"warn",detail:db?"Instancia de datos detectada.":"No se pudo confirmar una instancia de base de datos desde el bridge."},
   {name:"Tenant activo",status:businessId?"pass":"warn",detail:businessId||"Abre un negocio antes de probar."},
-  {name:"Persistencia local",status:localOnly?"warn":"pass",detail:"localStorage existe; por sÃ­ solo NO demuestra sincronizaciÃ³n entre telÃ©fonos."}
+  {name:"Persistencia local",status:localOnly?"warn":"pass",detail:"localStorage existe; por sí solo NO demuestra sincronización entre teléfonos."}
  ];
 };
 
@@ -4485,7 +4485,7 @@ SaaS.toggleSyncManual=function(e){
 };
 
 SaaS.resetSyncTest=function(){
- if(!confirm("Â¿Reiniciar la prueba de sincronizaciÃ³n?"))return;
+ if(!confirm("¿Reiniciar la prueba de sincronización?"))return;
  SaaS.syncTest={manual:{}};SaaS.saveSyncTest();SaaS.renderSyncTest();
 };
 
@@ -4503,7 +4503,7 @@ SaaS.renderSyncTest=function(){
  document.getElementById("syncProgressState").textContent=`${done}/${steps.length}`;
 
  techBox.innerHTML=checks.map(c=>`<div class="row sync-check ${c.status}">
-   <div class="diag-mark">${c.status==="pass"?"âœ“":c.status==="warn"?"!":"Ã—"}</div>
+   <div class="diag-mark">${c.status==="pass"?"✓":c.status==="warn"?"!":"×"}</div>
    <div><strong>${c.name}</strong><small>${c.detail}</small></div>
  </div>`).join("");
 
@@ -4517,10 +4517,10 @@ SaaS.renderSyncTest=function(){
  const result=document.getElementById("syncTestResult");
  if(fail){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">BLOQUEADO</span><h2>${fail} problema(s) tÃ©cnico(s)</h2><p>No podemos validar sincronizaciÃ³n real hasta corregirlos.</p>`;
+  result.innerHTML=`<span class="tag">BLOQUEADO</span><h2>${fail} problema(s) técnico(s)</h2><p>No podemos validar sincronización real hasta corregirlos.</p>`;
  }else if(done<steps.length){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">NO CONFIRMADO</span><h2>SincronizaciÃ³n todavÃ­a pendiente</h2><p>Faltan ${steps.length-done} prueba(s) entre dispositivos. Que funcione en un telÃ©fono no demuestra sincronizaciÃ³n.</p>`;
+  result.innerHTML=`<span class="tag">NO CONFIRMADO</span><h2>Sincronización todavía pendiente</h2><p>Faltan ${steps.length-done} prueba(s) entre dispositivos. Que funcione en un teléfono no demuestra sincronización.</p>`;
  }else{
   result.className="launch-result ready";
   result.innerHTML='<span class="tag">CONFIRMADO MANUALMENTE</span><h2>Pruebas entre dispositivos completadas</h2><p>Los cinco escenarios fueron marcados como verificados durante la prueba real.</p>';
@@ -4529,7 +4529,7 @@ SaaS.renderSyncTest=function(){
 
 SaaS.refreshSyncTest=function(){
  SaaS.renderSyncTest();
- SaaS.audit?.("QA","Prueba de sincronizaciÃ³n revisada",{completed:SaaS.SYNC_MANUAL_STEPS.filter(s=>SaaS.syncTest.manual?.[s.id]).length},"");
+ SaaS.audit?.("QA","Prueba de sincronización revisada",{completed:SaaS.SYNC_MANUAL_STEPS.filter(s=>SaaS.syncTest.manual?.[s.id]).length},"");
 };
 
 const oldRenderAll_174=SaaS.renderAll;
@@ -4541,10 +4541,10 @@ SaaS.renderAll=function(){oldRenderAll_174();SaaS.renderSyncTest();};
 SaaS.dataIntegrity=SaaS.dataIntegrity||{results:[],manual:{}};
 
 SaaS.INTEGRITY_MANUAL_STEPS=[
- {id:"reload",title:"Recargar la aplicaciÃ³n",detail:"Los datos creados deben seguir presentes despuÃ©s de F5/cerrar y abrir."},
- {id:"logout_login",title:"Cerrar sesiÃ³n y volver a entrar",detail:"El negocio debe recuperar sus datos correctamente."},
+ {id:"reload",title:"Recargar la aplicación",detail:"Los datos creados deben seguir presentes después de F5/cerrar y abrir."},
+ {id:"logout_login",title:"Cerrar sesión y volver a entrar",detail:"El negocio debe recuperar sus datos correctamente."},
  {id:"second_device",title:"Abrir en otro dispositivo",detail:"Los registros importantes deben venir de Firebase, no del localStorage del primer equipo."},
- {id:"image_persistence",title:"Comprobar imÃ¡genes",detail:"Una imagen cambiada debe seguir visible despuÃ©s de recargar y en otro dispositivo."}
+ {id:"image_persistence",title:"Comprobar imágenes",detail:"Una imagen cambiada debe seguir visible después de recargar y en otro dispositivo."}
 ];
 
 SaaS.loadDataIntegrity=function(){
@@ -4632,16 +4632,16 @@ SaaS.renderDataIntegrity=function(){
  document.getElementById("integrityDuplicateCount").textContent=duplicateCount;
  document.getElementById("integrityIncompleteCount").textContent=incompleteCount;
  document.getElementById("integrityTenantCount").textContent=results.length;
- document.getElementById("integrityState").textContent=(duplicateCount||foreignCount)?"REVISAR":results.length?"OK":"â€”";
+ document.getElementById("integrityState").textContent=(duplicateCount||foreignCount)?"REVISAR":results.length?"OK":"—";
 
  box.innerHTML=results.map(r=>`<div class="row integrity-row ${r.status}">
    <div style="flex:1">
      <strong>${r.businessName}</strong>
-     <small>${r.duplicates.length} duplicado(s) Â· ${r.incomplete} incompleto(s) Â· ${r.foreign} registro(s) ajeno(s)</small>
+     <small>${r.duplicates.length} duplicado(s) · ${r.incomplete} incompleto(s) · ${r.foreign} registro(s) ajeno(s)</small>
      ${r.duplicates.length?`<div class="runtime-meta">${r.duplicates.join(", ")}</div>`:""}
    </div>
    <span class="status ${r.status==="pass"?"ok":""}">${r.status==="pass"?"OK":r.status==="warn"?"Revisar":"Error"}</span>
- </div>`).join("")||'<div class="muted">Ejecuta la revisiÃ³n de integridad.</div>';
+ </div>`).join("")||'<div class="muted">Ejecuta la revisión de integridad.</div>';
 
  const steps=SaaS.INTEGRITY_MANUAL_STEPS;
  const done=steps.filter(s=>SaaS.dataIntegrity.manual?.[s.id]).length;
@@ -4659,13 +4659,13 @@ SaaS.renderDataIntegrity=function(){
    result.innerHTML=`<span class="tag">ERROR DE DATOS</span><h2>Integridad comprometida</h2><p>Hay ${duplicateCount} ID duplicado(s) y ${foreignCount} registro(s) asociados a otro negocio.</p>`;
  }else if(!results.length){
    result.className="launch-result";
-   result.innerHTML='<span class="tag">PENDIENTE</span><h2>Ejecuta la revisiÃ³n</h2><p>TodavÃ­a no se ha analizado la informaciÃ³n de los tenants.</p>';
+   result.innerHTML='<span class="tag">PENDIENTE</span><h2>Ejecuta la revisión</h2><p>Todavía no se ha analizado la información de los tenants.</p>';
  }else if(done<steps.length){
    result.className="launch-result";
    result.innerHTML=`<span class="tag">DATOS LOCALES OK</span><h2>Sin cruces ni duplicados detectados</h2><p>Faltan ${steps.length-done} prueba(s) manual(es) de persistencia real.</p>`;
  }else{
    result.className="launch-result ready";
-   result.innerHTML='<span class="tag">INTEGRIDAD CONFIRMADA</span><h2>Datos y persistencia verificados</h2><p>La revisiÃ³n estructural y los controles manuales fueron completados.</p>';
+   result.innerHTML='<span class="tag">INTEGRIDAD CONFIRMADA</span><h2>Datos y persistencia verificados</h2><p>La revisión estructural y los controles manuales fueron completados.</p>';
  }
 };
 
@@ -4678,10 +4678,10 @@ SaaS.renderAll=function(){oldRenderAll_175();SaaS.renderDataIntegrity();};
 SaaS.performanceTest=SaaS.performanceTest||{results:[],manual:{},renderMs:null,totalRecords:0,storageBytes:0};
 
 SaaS.PERFORMANCE_MANUAL_STEPS=[
- {id:"mobile",title:"TelÃ©fono econÃ³mico/medio",detail:"Abrir SAMBRIX en un telÃ©fono no potente y comprobar navegaciÃ³n fluida."},
- {id:"slow_network",title:"Red lenta",detail:"Probar con conexiÃ³n mÃ³vil o Wiâ€‘Fi lento y verificar que no se bloquee la interfaz."},
+ {id:"mobile",title:"Teléfono económico/medio",detail:"Abrir SAMBRIX en un teléfono no potente y comprobar navegación fluida."},
+ {id:"slow_network",title:"Red lenta",detail:"Probar con conexión móvil o Wi‑Fi lento y verificar que no se bloquee la interfaz."},
  {id:"many_records",title:"Negocio con muchos registros",detail:"Probar listas de clientes/citas/productos con volumen alto y revisar tiempos."},
- {id:"concurrent",title:"Usuarios simultÃ¡neos",detail:"Usar al menos dos sesiones al mismo tiempo. Esta prueba no puede simularse solo en local."}
+ {id:"concurrent",title:"Usuarios simultáneos",detail:"Usar al menos dos sesiones al mismo tiempo. Esta prueba no puede simularse solo en local."}
 ];
 
 SaaS.loadPerformanceTest=function(){
@@ -4749,20 +4749,20 @@ SaaS.renderPerformance=function(){
  const results=p.results||[];
  const renderMs=Number(p.renderMs||0);
 
- document.getElementById("perfRenderTime").textContent=renderMs?`${renderMs} ms`:"â€”";
+ document.getElementById("perfRenderTime").textContent=renderMs?`${renderMs} ms`:"—";
  document.getElementById("perfRecordCount").textContent=Number(p.totalRecords||0).toLocaleString();
  document.getElementById("perfStorageSize").textContent=`${(Number(p.storageBytes||0)/1024).toFixed(1)} KB`;
 
  const fail=results.filter(r=>r.status==="fail").length;
  const warn=results.filter(r=>r.status==="warn").length;
  const renderStatus=!renderMs?"":renderMs>2000?"fail":renderMs>800?"warn":"pass";
- document.getElementById("perfState").textContent=fail||renderStatus==="fail"?"REVISAR":warn||renderStatus==="warn"?"ATENCIÃ“N":results.length?"OK":"â€”";
+ document.getElementById("perfState").textContent=fail||renderStatus==="fail"?"REVISAR":warn||renderStatus==="warn"?"ATENCIÓN":results.length?"OK":"—";
 
  const max=Math.max(1,...results.map(r=>r.records));
  box.innerHTML=results.map(r=>`<div class="row performance-row ${r.status}">
    <div style="flex:1">
      <strong>${r.businessName}</strong>
-     <small>${r.records.toLocaleString()} registros Â· ${(r.bytes/1024).toFixed(1)} KB</small>
+     <small>${r.records.toLocaleString()} registros · ${(r.bytes/1024).toFixed(1)} KB</small>
      <div class="performance-meter"><i style="width:${Math.min(100,r.records/max*100)}%"></i></div>
    </div>
    <span class="status ${r.status==="pass"?"ok":""}">${r.status==="pass"?"OK":r.status==="warn"?"Revisar":"Pesado"}</span>
@@ -4781,10 +4781,10 @@ SaaS.renderPerformance=function(){
  const result=document.getElementById("performanceResult");
  if(!results.length){
    result.className="launch-result";
-   result.innerHTML='<span class="tag">PENDIENTE</span><h2>Ejecuta la prueba local</h2><p>Esto medirÃ¡ volumen y una referencia bÃ¡sica de renderizado.</p>';
+   result.innerHTML='<span class="tag">PENDIENTE</span><h2>Ejecuta la prueba local</h2><p>Esto medirá volumen y una referencia básica de renderizado.</p>';
  }else if(fail||renderStatus==="fail"){
    result.className="launch-result blocked";
-   result.innerHTML='<span class="tag">REVISAR RENDIMIENTO</span><h2>Hay seÃ±ales de carga elevada</h2><p>Optimiza antes de ampliar la prueba a mÃ¡s usuarios.</p>';
+   result.innerHTML='<span class="tag">REVISAR RENDIMIENTO</span><h2>Hay señales de carga elevada</h2><p>Optimiza antes de ampliar la prueba a más usuarios.</p>';
  }else if(done<steps.length){
    result.className="launch-result";
    result.innerHTML=`<span class="tag">LOCAL OK</span><h2>Sin bloqueos graves detectados</h2><p>Faltan ${steps.length-done} prueba(s) reales de dispositivo, red y concurrencia.</p>`;
@@ -4803,10 +4803,10 @@ SaaS.renderAll=function(){oldRenderAll_176();SaaS.renderPerformance();};
 SaaS.compatibilityTest=SaaS.compatibilityTest||{auto:[],manual:{}};
 
 SaaS.COMPATIBILITY_MANUAL_STEPS=[
- {id:"phone_portrait",title:"TelÃ©fono vertical",detail:"Probar navegaciÃ³n, formularios, modales y botones sin desbordes horizontales."},
- {id:"phone_landscape",title:"TelÃ©fono horizontal",detail:"Confirmar que tablas y paneles sigan siendo utilizables."},
- {id:"tablet",title:"Tablet",detail:"Revisar menÃºs, grids y formularios en ancho intermedio."},
- {id:"desktop",title:"Computadora",detail:"Probar con navegador de escritorio y resoluciÃ³n normal."},
+ {id:"phone_portrait",title:"Teléfono vertical",detail:"Probar navegación, formularios, modales y botones sin desbordes horizontales."},
+ {id:"phone_landscape",title:"Teléfono horizontal",detail:"Confirmar que tablas y paneles sigan siendo utilizables."},
+ {id:"tablet",title:"Tablet",detail:"Revisar menús, grids y formularios en ancho intermedio."},
+ {id:"desktop",title:"Computadora",detail:"Probar con navegador de escritorio y resolución normal."},
  {id:"keyboard",title:"Teclado",detail:"Recorrer formularios con Tab y confirmar que los controles puedan enfocarse y usarse."}
 ];
 
@@ -4845,11 +4845,11 @@ SaaS.runCompatibilityTest=function(){
  });
 
  SaaS.compatibilityTest.auto=[
-   {name:"Meta viewport",status:viewport?"pass":"fail",detail:viewport?viewport.getAttribute("content"):"No se encontrÃ³ meta viewport."},
+   {name:"Meta viewport",status:viewport?"pass":"fail",detail:viewport?viewport.getAttribute("content"):"No se encontró meta viewport."},
    {name:"CSS responsive",status:cssResponsive?"pass":"warn",detail:cssResponsive?"Se detectaron reglas @media.":"No se detectaron media queries accesibles."},
    {name:"Campos sin etiqueta",status:unlabeled.length===0?"pass":unlabeled.length>10?"fail":"warn",detail:`${unlabeled.length} control(es) sin etiqueta detectable.`},
-   {name:"Botones sin nombre",status:buttonsWithoutName.length===0?"pass":"warn",detail:`${buttonsWithoutName.length} botÃ³n(es) sin nombre accesible.`},
-   {name:"ImÃ¡genes sin alt",status:imgsMissingAlt.length===0?"pass":"warn",detail:`${imgsMissingAlt.length} imagen(es) sin atributo alt.`},
+   {name:"Botones sin nombre",status:buttonsWithoutName.length===0?"pass":"warn",detail:`${buttonsWithoutName.length} botón(es) sin nombre accesible.`},
+   {name:"Imágenes sin alt",status:imgsMissingAlt.length===0?"pass":"warn",detail:`${imgsMissingAlt.length} imagen(es) sin atributo alt.`},
    {name:"IDs duplicados",status:duplicateIds.length===0?"pass":"fail",detail:duplicateIds.length?duplicateIds.join(", "):"Sin IDs duplicados."}
  ];
 
@@ -4878,15 +4878,15 @@ SaaS.renderCompatibility=function(){
  const fail=auto.filter(x=>x.status==="fail").length;
  const warn=auto.filter(x=>x.status==="warn").length;
 
- document.getElementById("compatViewportState").textContent=viewportCheck?.status==="pass"?"OK":viewportCheck?"REVISAR":"â€”";
- document.getElementById("compatA11yState").textContent=fail?"ERROR":warn?"REVISAR":auto.length?"OK":"â€”";
- document.getElementById("compatFormState").textContent=formCheck?.status==="pass"?"OK":formCheck?"REVISAR":"â€”";
+ document.getElementById("compatViewportState").textContent=viewportCheck?.status==="pass"?"OK":viewportCheck?"REVISAR":"—";
+ document.getElementById("compatA11yState").textContent=fail?"ERROR":warn?"REVISAR":auto.length?"OK":"—";
+ document.getElementById("compatFormState").textContent=formCheck?.status==="pass"?"OK":formCheck?"REVISAR":"—";
  document.getElementById("compatManualState").textContent=`${done}/${steps.length}`;
 
  box.innerHTML=auto.length?auto.map(x=>`<div class="row compat-row ${x.status}">
-   <div class="diag-mark">${x.status==="pass"?"âœ“":x.status==="warn"?"!":"Ã—"}</div>
+   <div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div>
    <div><strong>${x.name}</strong><small>${x.detail}</small></div>
- </div>`).join(""):'<div class="muted">Ejecuta la revisiÃ³n automÃ¡tica.</div>';
+ </div>`).join(""):'<div class="muted">Ejecuta la revisión automática.</div>';
 
  document.getElementById("compatibilityManualList").innerHTML=steps.map((s,i)=>`<label class="row compat-row ${SaaS.compatibilityTest.manual?.[s.id]?"":"warn"}">
    <div class="wizard-check">
@@ -4899,16 +4899,16 @@ SaaS.renderCompatibility=function(){
  const result=document.getElementById("compatibilityResult");
  if(fail){
    result.className="launch-result blocked";
-   result.innerHTML=`<span class="tag">CORREGIR</span><h2>${fail} problema(s) estructural(es)</h2><p>Hay controles de compatibilidad o accesibilidad que requieren correcciÃ³n.</p>`;
+   result.innerHTML=`<span class="tag">CORREGIR</span><h2>${fail} problema(s) estructural(es)</h2><p>Hay controles de compatibilidad o accesibilidad que requieren corrección.</p>`;
  }else if(!auto.length){
    result.className="launch-result";
-   result.innerHTML='<span class="tag">PENDIENTE</span><h2>Ejecuta la revisiÃ³n</h2><p>La prueba manual de dispositivos vendrÃ¡ despuÃ©s.</p>';
+   result.innerHTML='<span class="tag">PENDIENTE</span><h2>Ejecuta la revisión</h2><p>La prueba manual de dispositivos vendrá después.</p>';
  }else if(done<steps.length){
    result.className="launch-result";
-   result.innerHTML=`<span class="tag">ESTRUCTURA REVISADA</span><h2>Sin bloqueos crÃ­ticos automÃ¡ticos</h2><p>Faltan ${steps.length-done} prueba(s) reales de pantalla/teclado.</p>`;
+   result.innerHTML=`<span class="tag">ESTRUCTURA REVISADA</span><h2>Sin bloqueos críticos automáticos</h2><p>Faltan ${steps.length-done} prueba(s) reales de pantalla/teclado.</p>`;
  }else{
    result.className="launch-result ready";
-   result.innerHTML='<span class="tag">VALIDADO</span><h2>Compatibilidad manual completada</h2><p>La estructura automÃ¡tica y los dispositivos fueron revisados.</p>';
+   result.innerHTML='<span class="tag">VALIDADO</span><h2>Compatibilidad manual completada</h2><p>La estructura automática y los dispositivos fueron revisados.</p>';
  }
 };
 
@@ -4921,9 +4921,9 @@ SaaS.renderAll=function(){oldRenderAll_177();SaaS.renderCompatibility();};
 SaaS.validationSecurity=SaaS.validationSecurity||{auto:[],manual:{}};
 
 SaaS.VALIDATION_MANUAL_STEPS=[
- {id:"empty_required",title:"Campos obligatorios vacÃ­os",detail:"Intentar guardar cliente, cita y negocio sin datos crÃ­ticos; SAMBRIX debe impedirlo."},
- {id:"invalid_email",title:"Correo invÃ¡lido",detail:"Probar un correo mal formado y confirmar que no se guarde como vÃ¡lido."},
- {id:"invalid_phone",title:"TelÃ©fono extraÃ±o",detail:"Probar letras/sÃ­mbolos excesivos y revisar cÃ³mo responde el formulario."},
+ {id:"empty_required",title:"Campos obligatorios vacíos",detail:"Intentar guardar cliente, cita y negocio sin datos críticos; SAMBRIX debe impedirlo."},
+ {id:"invalid_email",title:"Correo inválido",detail:"Probar un correo mal formado y confirmar que no se guarde como válido."},
+ {id:"invalid_phone",title:"Teléfono extraño",detail:"Probar letras/símbolos excesivos y revisar cómo responde el formulario."},
  {id:"long_text",title:"Texto excesivamente largo",detail:"Pegar contenido muy largo en notas/nombres y comprobar que la interfaz no se rompa."},
  {id:"html_script",title:"HTML / script como texto",detail:"Escribir etiquetas como <script> en un campo y confirmar que se muestren como texto, no se ejecuten."}
 ];
@@ -4943,7 +4943,7 @@ SaaS.runValidationSecurity=function(){
  const forms=[...document.querySelectorAll("form")];
  const inputs=[...document.querySelectorAll("input,textarea,select")].filter(x=>x.type!=="hidden");
  const emailInputs=inputs.filter(x=>x.type==="email"||/email|correo/i.test(`${x.id} ${x.name||""} ${x.placeholder||""}`));
- const phoneInputs=inputs.filter(x=>/phone|telefono|telÃ©fono/i.test(`${x.id} ${x.name||""} ${x.placeholder||""}`));
+ const phoneInputs=inputs.filter(x=>/phone|telefono|teléfono/i.test(`${x.id} ${x.name||""} ${x.placeholder||""}`));
  const textInputs=inputs.filter(x=>["text","email","tel","search","url",""].includes(x.type||"")||x.tagName==="TEXTAREA");
 
  const noMax=textInputs.filter(x=>x.tagName==="TEXTAREA"||x.type==="text").filter(x=>!x.maxLength||x.maxLength<0);
@@ -4954,17 +4954,17 @@ SaaS.runValidationSecurity=function(){
 
  SaaS.validationSecurity.auto=[
    {name:"Formularios detectados",status:"pass",detail:`${forms.length} formulario(s) y ${inputs.length} control(es) revisados.`},
-   {name:"Campos de texto sin maxLength",status:noMax.length>20?"warn":"pass",detail:`${noMax.length} campo(s) sin lÃ­mite explÃ­cito.`},
+   {name:"Campos de texto sin maxLength",status:noMax.length>20?"warn":"pass",detail:`${noMax.length} campo(s) sin límite explícito.`},
    {name:"Campos email",status:emailInputs.length?"pass":"warn",detail:`${emailInputs.length} campo(s) de correo detectados.`},
    {name:"Campos email sin autocomplete",status:noAutocomplete.length>5?"warn":"pass",detail:`${noAutocomplete.length} campo(s) sin autocomplete definido.`},
-   {name:"Campos telÃ©fono",status:phoneInputs.length?"pass":"warn",detail:`${phoneInputs.length} campo(s) relacionados con telÃ©fono.`},
-   {name:"ContraseÃ±as",status:passwordNoAutocomplete.length?"warn":"pass",detail:passwordNoAutocomplete.length?`${passwordNoAutocomplete.length} campo(s) password sin autocomplete.`:"Sin advertencias bÃ¡sicas detectadas."},
-   {name:"Handlers inline",status:dangerousInline>100?"warn":"pass",detail:`${dangerousInline} handler(s) inline encontrados. No es un fallo por sÃ­ solo, pero conviene minimizarlo.`}
+   {name:"Campos teléfono",status:phoneInputs.length?"pass":"warn",detail:`${phoneInputs.length} campo(s) relacionados con teléfono.`},
+   {name:"Contraseñas",status:passwordNoAutocomplete.length?"warn":"pass",detail:passwordNoAutocomplete.length?`${passwordNoAutocomplete.length} campo(s) password sin autocomplete.`:"Sin advertencias básicas detectadas."},
+   {name:"Handlers inline",status:dangerousInline>100?"warn":"pass",detail:`${dangerousInline} handler(s) inline encontrados. No es un fallo por sí solo, pero conviene minimizarlo.`}
  ];
 
  SaaS.saveValidationSecurity();
  SaaS.renderValidationSecurity();
- SaaS.audit?.("QA","ValidaciÃ³n de entradas revisada",{
+ SaaS.audit?.("QA","Validación de entradas revisada",{
    warnings:SaaS.validationSecurity.auto.filter(x=>x.status==="warn").length
  },"");
 };
@@ -4990,12 +4990,12 @@ SaaS.renderValidationSecurity=function(){
  document.getElementById("validationFormCount").textContent=document.querySelectorAll("form").length;
  document.getElementById("validationWeakCount").textContent=weak;
  document.getElementById("validationRiskCount").textContent=fail;
- document.getElementById("validationState").textContent=fail?"ERROR":weak?"REVISAR":auto.length?"OK":"â€”";
+ document.getElementById("validationState").textContent=fail?"ERROR":weak?"REVISAR":auto.length?"OK":"—";
 
  autoBox.innerHTML=auto.length?auto.map(x=>`<div class="row validation-row ${x.status}">
-   <div class="diag-mark">${x.status==="pass"?"âœ“":x.status==="warn"?"!":"Ã—"}</div>
+   <div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div>
    <div><strong>${x.name}</strong><small>${x.detail}</small></div>
- </div>`).join(""):'<div class="muted">Ejecuta la revisiÃ³n automÃ¡tica.</div>';
+ </div>`).join(""):'<div class="muted">Ejecuta la revisión automática.</div>';
 
  document.getElementById("validationManualList").innerHTML=steps.map((s,i)=>`<label class="row validation-row ${SaaS.validationSecurity.manual?.[s.id]?"":"warn"}">
    <div class="wizard-check">
@@ -5008,16 +5008,16 @@ SaaS.renderValidationSecurity=function(){
  const result=document.getElementById("validationSecurityResult");
  if(fail){
    result.className="launch-result blocked";
-   result.innerHTML=`<span class="tag">CORREGIR</span><h2>${fail} problema(s) crÃ­tico(s)</h2><p>No aprobar el candidato hasta resolverlos.</p>`;
+   result.innerHTML=`<span class="tag">CORREGIR</span><h2>${fail} problema(s) crítico(s)</h2><p>No aprobar el candidato hasta resolverlos.</p>`;
  }else if(!auto.length){
    result.className="launch-result";
-   result.innerHTML='<span class="tag">PENDIENTE</span><h2>Ejecuta la revisiÃ³n</h2><p>DespuÃ©s se completan las pruebas manuales de entradas invÃ¡lidas.</p>';
+   result.innerHTML='<span class="tag">PENDIENTE</span><h2>Ejecuta la revisión</h2><p>Después se completan las pruebas manuales de entradas inválidas.</p>';
  }else if(done<steps.length){
    result.className="launch-result";
-   result.innerHTML=`<span class="tag">BASE REVISADA</span><h2>Sin bloqueos crÃ­ticos automÃ¡ticos</h2><p>Faltan ${steps.length-done} prueba(s) manual(es) de validaciÃ³n.</p>`;
+   result.innerHTML=`<span class="tag">BASE REVISADA</span><h2>Sin bloqueos críticos automáticos</h2><p>Faltan ${steps.length-done} prueba(s) manual(es) de validación.</p>`;
  }else{
    result.className="launch-result ready";
-   result.innerHTML='<span class="tag">VALIDADO</span><h2>Entradas y comportamiento bÃ¡sico revisados</h2><p>Los escenarios manuales fueron confirmados durante la prueba.</p>';
+   result.innerHTML='<span class="tag">VALIDADO</span><h2>Entradas y comportamiento básico revisados</h2><p>Los escenarios manuales fueron confirmados durante la prueba.</p>';
  }
 };
 
@@ -5054,7 +5054,7 @@ SaaS.openPrivacyRequestModal=function(){
   sel.innerHTML='<option value="">Plataforma general</option>'+(SaaS.db.businesses||[]).map(b=>`<option value="${b.id}">${b.name}</option>`).join("");
   const ctx=SaaS.getContext?.();
   if(ctx?.businessId)sel.value=ctx.businessId;
-  document.getElementById("privacyRequestType").value="ExportaciÃ³n";
+  document.getElementById("privacyRequestType").value="Exportación";
   document.getElementById("privacySubjectName").value="";
   document.getElementById("privacySubjectId").value="";
   document.getElementById("privacyRequestDetail").value="";
@@ -5094,8 +5094,8 @@ SaaS.createPrivacyRequest=function(){
 
 SaaS.updatePrivacyStatus=function(id,status){
   const r=SaaS.privacySystem.requests.find(x=>x.id===id);if(!r)return;
-  if(r.type==="EliminaciÃ³n"&&status==="Completada"&&SaaS.privacySystem.policy.doubleConfirm){
-    if(!confirm("Esta solicitud implica eliminaciÃ³n. Â¿Confirmas que la verificaciÃ³n y el respaldo ya fueron realizados?"))return;
+  if(r.type==="Eliminación"&&status==="Completada"&&SaaS.privacySystem.policy.doubleConfirm){
+    if(!confirm("Esta solicitud implica eliminación. ¿Confirmas que la verificación y el respaldo ya fueron realizados?"))return;
   }
   r.status=status;
   r.updatedAt=new Date().toISOString();
@@ -5124,7 +5124,7 @@ SaaS.exportPrivacySubject=function(id){
   URL.revokeObjectURL(a.href);
 
   if(SaaS.privacySystem.policy.auditExports){
-    SaaS.audit?.("PRIVACY","ExportaciÃ³n de datos realizada",{requestId:r.id,subject:r.subjectName},r.businessId);
+    SaaS.audit?.("PRIVACY","Exportación de datos realizada",{requestId:r.id,subject:r.subjectName},r.businessId);
   }
 };
 
@@ -5133,9 +5133,9 @@ SaaS.savePrivacyPolicy=function(){
   SaaS.privacySystem.policy.auditExports=!!document.getElementById("privacyAuditExports").checked;
   SaaS.privacySystem.policy.doubleConfirm=!!document.getElementById("privacyDoubleConfirm").checked;
   SaaS.savePrivacySystem();
-  SaaS.audit?.("PRIVACY","PolÃ­tica de privacidad actualizada",SaaS.privacySystem.policy,"");
+  SaaS.audit?.("PRIVACY","Política de privacidad actualizada",SaaS.privacySystem.policy,"");
   SaaS.renderPrivacyCenter();
-  window.App?.toast?.("PolÃ­tica guardada");
+  window.App?.toast?.("Política guardada");
 };
 
 SaaS.renderPrivacyCenter=function(){
@@ -5148,19 +5148,19 @@ SaaS.renderPrivacyCenter=function(){
   const status=document.getElementById("privacyStatusFilter")?.value||"";
   const rows=SaaS.privacySystem.requests.filter(r=>!status||r.status===status);
 
-  document.getElementById("privacyExportCount").textContent=SaaS.privacySystem.requests.filter(r=>r.type==="ExportaciÃ³n").length;
-  document.getElementById("privacyCorrectionCount").textContent=SaaS.privacySystem.requests.filter(r=>r.type==="CorrecciÃ³n").length;
-  document.getElementById("privacyDeleteCount").textContent=SaaS.privacySystem.requests.filter(r=>r.type==="EliminaciÃ³n").length;
+  document.getElementById("privacyExportCount").textContent=SaaS.privacySystem.requests.filter(r=>r.type==="Exportación").length;
+  document.getElementById("privacyCorrectionCount").textContent=SaaS.privacySystem.requests.filter(r=>r.type==="Corrección").length;
+  document.getElementById("privacyDeleteCount").textContent=SaaS.privacySystem.requests.filter(r=>r.type==="Eliminación").length;
   document.getElementById("privacyOpenCount").textContent=SaaS.privacySystem.requests.filter(r=>!["Completada","Rechazada"].includes(r.status)).length;
 
-  box.innerHTML=[...rows].reverse().map(r=>`<div class="row privacy-row ${r.type==="EliminaciÃ³n"?"delete":""} ${r.status==="Completada"?"completed":""}">
+  box.innerHTML=[...rows].reverse().map(r=>`<div class="row privacy-row ${r.type==="Eliminación"?"delete":""} ${r.status==="Completada"?"completed":""}">
     <div style="flex:1">
       <strong>${r.type}: ${r.subjectName}</strong>
-      <small>${r.businessName} Â· ${r.status} Â· ${new Date(r.createdAt).toLocaleString()}</small>
-      <div class="runtime-meta">${r.subjectId||"Sin identificador"} ${r.detail?`Â· ${r.detail}`:""}</div>
+      <small>${r.businessName} · ${r.status} · ${new Date(r.createdAt).toLocaleString()}</small>
+      <div class="runtime-meta">${r.subjectId||"Sin identificador"} ${r.detail?`· ${r.detail}`:""}</div>
     </div>
     <div class="manage-actions">
-      ${r.type==="ExportaciÃ³n"?`<button class="btn secondary tiny" onclick="SaaS.exportPrivacySubject('${r.id}')">Exportar</button>`:""}
+      ${r.type==="Exportación"?`<button class="btn secondary tiny" onclick="SaaS.exportPrivacySubject('${r.id}')">Exportar</button>`:""}
       <select onchange="SaaS.updatePrivacyStatus('${r.id}',this.value)">
         <option ${r.status==="Abierta"?"selected":""}>Abierta</option>
         <option ${r.status==="En proceso"?"selected":""}>En proceso</option>
@@ -5174,10 +5174,10 @@ SaaS.renderPrivacyCenter=function(){
   const result=document.getElementById("privacyResult");
   if(open){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">SEGUIMIENTO</span><h2>${open} solicitud(es) abierta(s)</h2><p>Requieren revisiÃ³n antes de considerarlas cerradas.</p>`;
+    result.innerHTML=`<span class="tag">SEGUIMIENTO</span><h2>${open} solicitud(es) abierta(s)</h2><p>Requieren revisión antes de considerarlas cerradas.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">CONTROLADO</span><h2>Sin solicitudes pendientes</h2><p>El historial y la polÃ­tica de retenciÃ³n permanecen disponibles.</p>';
+    result.innerHTML='<span class="tag">CONTROLADO</span><h2>Sin solicitudes pendientes</h2><p>El historial y la política de retención permanecen disponibles.</p>';
   }
 };
 
@@ -5200,8 +5200,8 @@ SaaS.finalReadinessSnapshot=function(){
   const rulesReady=typeof SaaS.firebaseRulesChecks==="function";
   const deploymentReady=typeof SaaS.deploymentChecks==="function";
   const runtimeClean=(SaaS.runtimeDiagnostics?.errors||[]).length===0;
-  const criticalBugs=(SaaS.bugReports||[]).filter(r=>r.status!=="Resuelto"&&r.severity==="CrÃ­tica").length;
-  const criticalIncidents=(SaaS.incidents||[]).filter(r=>r.status!=="Resuelto"&&r.priority==="CrÃ­tica").length;
+  const criticalBugs=(SaaS.bugReports||[]).filter(r=>r.status!=="Resuelto"&&r.severity==="Crítica").length;
+  const criticalIncidents=(SaaS.incidents||[]).filter(r=>r.status!=="Resuelto"&&r.priority==="Crítica").length;
   const snapshotOk=!!(SaaS.migrationSnapshots||[]).length;
   const privacyReady=!!SaaS.privacySystem?.policy;
   const candidateFrozen=!!SaaS.releaseCandidate?.frozen;
@@ -5228,26 +5228,26 @@ SaaS.finalReadinessSnapshot=function(){
     SaaS.FINAL_WIZARD_STEPS.every(s=>SaaS.finalWizard?.[s.id]);
 
   const platform=[
-    {name:"AuditorÃ­a tÃ©cnica",status:staticOk?"pass":"fail",detail:staticOk?"Sin errores estÃ¡ticos conocidos.":"Hay problemas de estructura por corregir."},
-    {name:"AutenticaciÃ³n protegida",status:authReady?"pass":"fail",detail:authReady?"Firebase Auth exigido para Ã¡reas protegidas.":"El guard de autenticaciÃ³n no estÃ¡ listo."},
-    {name:"Reglas Firebase preparadas",status:rulesReady?"pass":"warn",detail:rulesReady?"Plantillas/matriz disponibles; despliegue real aÃºn debe probarse.":"No se detecta mÃ³dulo de reglas."},
-    {name:"Candidato congelado",status:candidateFrozen?"pass":"warn",detail:candidateFrozen?SaaS.releaseCandidate.version:"TodavÃ­a no se congelÃ³ un candidato."},
-    {name:"Snapshot previo",status:snapshotOk?"pass":"warn",detail:snapshotOk?"Existe respaldo local de configuraciÃ³n.":"Conviene crear snapshot antes de probar/publicar."},
-    {name:"Errores runtime",status:runtimeClean?"pass":"warn",detail:runtimeClean?"Sin errores registrados en la sesiÃ³n.":`${(SaaS.runtimeDiagnostics?.errors||[]).length} error(es) runtime registrados.`},
-    {name:"Errores QA crÃ­ticos",status:criticalBugs===0?"pass":"fail",detail:criticalBugs?`${criticalBugs} error(es) crÃ­tico(s) abiertos.`:"Sin errores QA crÃ­ticos abiertos."},
-    {name:"Incidentes crÃ­ticos",status:criticalIncidents===0?"pass":"fail",detail:criticalIncidents?`${criticalIncidents} incidente(s) crÃ­tico(s) activos.`:"Sin incidentes crÃ­ticos activos."},
-    {name:"Privacidad",status:privacyReady?"pass":"warn",detail:privacyReady?"PolÃ­tica y solicitudes disponibles.":"Centro de privacidad no cargado."},
+    {name:"Auditoría técnica",status:staticOk?"pass":"fail",detail:staticOk?"Sin errores estáticos conocidos.":"Hay problemas de estructura por corregir."},
+    {name:"Autenticación protegida",status:authReady?"pass":"fail",detail:authReady?"Firebase Auth exigido para áreas protegidas.":"El guard de autenticación no está listo."},
+    {name:"Reglas Firebase preparadas",status:rulesReady?"pass":"warn",detail:rulesReady?"Plantillas/matriz disponibles; despliegue real aún debe probarse.":"No se detecta módulo de reglas."},
+    {name:"Candidato congelado",status:candidateFrozen?"pass":"warn",detail:candidateFrozen?SaaS.releaseCandidate.version:"Todavía no se congeló un candidato."},
+    {name:"Snapshot previo",status:snapshotOk?"pass":"warn",detail:snapshotOk?"Existe respaldo local de configuración.":"Conviene crear snapshot antes de probar/publicar."},
+    {name:"Errores runtime",status:runtimeClean?"pass":"warn",detail:runtimeClean?"Sin errores registrados en la sesión.":`${(SaaS.runtimeDiagnostics?.errors||[]).length} error(es) runtime registrados.`},
+    {name:"Errores QA críticos",status:criticalBugs===0?"pass":"fail",detail:criticalBugs?`${criticalBugs} error(es) crítico(s) abiertos.`:"Sin errores QA críticos abiertos."},
+    {name:"Incidentes críticos",status:criticalIncidents===0?"pass":"fail",detail:criticalIncidents?`${criticalIncidents} incidente(s) crítico(s) activos.`:"Sin incidentes críticos activos."},
+    {name:"Privacidad",status:privacyReady?"pass":"warn",detail:privacyReady?"Política y solicitudes disponibles.":"Centro de privacidad no cargado."},
     {name:"Despliegue",status:deploymentReady?"pass":"warn",detail:deploymentReady?"Checklist de Hosting disponible.":"Centro de despliegue no disponible."}
   ];
 
   const manual=[
     {name:"Smoke test post-deploy",status:smokeDone?"pass":"warn",detail:smokeDone?"Completado.":"Pendiente hasta publicar y probar."},
-    {name:"SincronizaciÃ³n entre dispositivos",status:syncDone?"pass":"warn",detail:syncDone?"Cinco escenarios confirmados.":"Pendiente de prueba real."},
+    {name:"Sincronización entre dispositivos",status:syncDone?"pass":"warn",detail:syncDone?"Cinco escenarios confirmados.":"Pendiente de prueba real."},
     {name:"Persistencia de datos",status:integrityDone?"pass":"warn",detail:integrityDone?"Persistencia manual confirmada.":"Pendiente de recarga/login/segundo dispositivo."},
     {name:"Rendimiento",status:performanceDone?"pass":"warn",detail:performanceDone?"Pruebas manuales completadas.":"Pendiente de dispositivo/red/concurrencia."},
     {name:"Compatibilidad",status:compatibilityDone?"pass":"warn",detail:compatibilityDone?"Dispositivos y teclado revisados.":"Pendiente de pruebas reales."},
-    {name:"ValidaciÃ³n de entradas",status:validationDone?"pass":"warn",detail:validationDone?"Escenarios invÃ¡lidos comprobados.":"Pendiente de pruebas manuales."},
-    {name:"Recorrido final",status:finalWizardDone?"pass":"warn",detail:finalWizardDone?"Checklist final completo.":"Pendiente de aceptaciÃ³n manual."}
+    {name:"Validación de entradas",status:validationDone?"pass":"warn",detail:validationDone?"Escenarios inválidos comprobados.":"Pendiente de pruebas manuales."},
+    {name:"Recorrido final",status:finalWizardDone?"pass":"warn",detail:finalWizardDone?"Checklist final completo.":"Pendiente de aceptación manual."}
   ];
 
   return {platform,manual};
@@ -5268,7 +5268,7 @@ SaaS.renderFinalReadiness=function(){
   document.getElementById("readinessFailCount").textContent=fail;
 
   const row=x=>`<div class="row readiness-row ${x.status}">
-    <div class="diag-mark">${x.status==="pass"?"âœ“":x.status==="warn"?"!":"Ã—"}</div>
+    <div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div>
     <div><strong>${x.name}</strong><small>${x.detail}</small></div>
   </div>`;
 
@@ -5278,19 +5278,19 @@ SaaS.renderFinalReadiness=function(){
   const result=document.getElementById("readinessResult");
   if(fail){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">NO LISTO</span><h2>${fail} bloqueo(s) crÃ­tico(s)</h2><p>No debemos comenzar la validaciÃ³n final hasta corregirlos.</p>`;
+    result.innerHTML=`<span class="tag">NO LISTO</span><h2>${fail} bloqueo(s) crítico(s)</h2><p>No debemos comenzar la validación final hasta corregirlos.</p>`;
   }else if(warn){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">LISTO PARA PRUEBAS REALES</span><h2>${score}% preparado</h2><p>No hay bloqueos crÃ­ticos. Quedan ${warn} controles que solo pueden completarse con Firebase, Hosting y dispositivos reales.</p>`;
+    result.innerHTML=`<span class="tag">LISTO PARA PRUEBAS REALES</span><h2>${score}% preparado</h2><p>No hay bloqueos críticos. Quedan ${warn} controles que solo pueden completarse con Firebase, Hosting y dispositivos reales.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">TODO APROBADO</span><h2>SAMBRIX completÃ³ todos los controles</h2><p>La aplicaciÃ³n puede pasar a certificaciÃ³n y producciÃ³n segÃºn el flujo definido.</p>';
+    result.innerHTML='<span class="tag">TODO APROBADO</span><h2>SAMBRIX completó todos los controles</h2><p>La aplicación puede pasar a certificación y producción según el flujo definido.</p>';
   }
 };
 
 SaaS.refreshFinalReadiness=function(){
   SaaS.renderFinalReadiness();
-  SaaS.audit?.("SYSTEM","PreparaciÃ³n final recalculada",{},"");
+  SaaS.audit?.("SYSTEM","Preparación final recalculada",{},"");
 };
 
 const oldRenderAll_180=SaaS.renderAll;
@@ -5309,11 +5309,11 @@ SaaS.secretSecurityChecks=function(){
   const service=findings.filter(x=>["service_account","google_private_key","private_key"].includes(x.type));
   const credentials=findings.filter(x=>!["service_account","google_private_key","private_key"].includes(x.type));
   return [
-    {name:"Claves privadas",status:service.length?"fail":"pass",detail:service.length?`${service.length} hallazgo(s) crÃ­tico(s).`:"No se detectaron claves privadas/service accounts."},
-    {name:"Credenciales embebidas",status:credentials.length?"warn":"pass",detail:credentials.length?`${credentials.length} patrÃ³n(es) sensible(s) requieren revisiÃ³n.`:"No se detectaron patrones de contraseÃ±a/token de alta seÃ±al."},
-    {name:"Firebase config cliente",status:"pass",detail:"apiKey, projectId y authDomain del SDK cliente pueden ser pÃºblicos; la seguridad depende de Auth y Rules."},
-    {name:"Reglas Firebase",status:typeof SaaS.firebaseRulesChecks==="function"?"pass":"warn",detail:"Las reglas deben impedir accesos aunque alguien conozca la configuraciÃ³n pÃºblica."},
-    {name:"AutenticaciÃ³n",status:typeof SaaS.applyAuthGuard==="function"?"pass":"fail",detail:"Las Ã¡reas administrativas requieren sesiÃ³n vÃ¡lida."}
+    {name:"Claves privadas",status:service.length?"fail":"pass",detail:service.length?`${service.length} hallazgo(s) crítico(s).`:"No se detectaron claves privadas/service accounts."},
+    {name:"Credenciales embebidas",status:credentials.length?"warn":"pass",detail:credentials.length?`${credentials.length} patrón(es) sensible(s) requieren revisión.`:"No se detectaron patrones de contraseña/token de alta señal."},
+    {name:"Firebase config cliente",status:"pass",detail:"apiKey, projectId y authDomain del SDK cliente pueden ser públicos; la seguridad depende de Auth y Rules."},
+    {name:"Reglas Firebase",status:typeof SaaS.firebaseRulesChecks==="function"?"pass":"warn",detail:"Las reglas deben impedir accesos aunque alguien conozca la configuración pública."},
+    {name:"Autenticación",status:typeof SaaS.applyAuthGuard==="function"?"pass":"fail",detail:"Las áreas administrativas requieren sesión válida."}
   ];
 };
 
@@ -5330,8 +5330,8 @@ SaaS.renderSecretsSecurity=function(){
   document.getElementById("secretSecurityState").textContent=fail?"BLOQUEADO":warn?"REVISAR":"OK";
 
   box.innerHTML=findings.length?findings.map(x=>`<div class="row secret-row ${["service_account","google_private_key","private_key"].includes(x.type)?"fail":"warn"}">
-    <div><strong>${x.type}</strong><small class="secret-path">${x.file} Â· lÃ­nea ${x.line}</small></div>
-  </div>`).join(""):'<div class="row secret-row"><div class="diag-mark">âœ“</div><div><strong>Sin secretos crÃ­ticos detectados</strong><small>Escaneo estÃ¡tico de alta seÃ±al.</small></div></div>';
+    <div><strong>${x.type}</strong><small class="secret-path">${x.file} · línea ${x.line}</small></div>
+  </div>`).join(""):'<div class="row secret-row"><div class="diag-mark">✓</div><div><strong>Sin secretos críticos detectados</strong><small>Escaneo estático de alta señal.</small></div></div>';
 
   const result=document.getElementById("secretSecurityResult");
   if(fail){
@@ -5339,16 +5339,16 @@ SaaS.renderSecretsSecurity=function(){
     result.innerHTML=`<span class="tag">NO PUBLICAR</span><h2>${fail} bloqueo(s) de credenciales</h2><p>Retira cualquier clave privada o service account antes de GitHub/Hosting.</p>`;
   }else if(warn){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">REVISAR</span><h2>Sin claves privadas detectadas</h2><p>Quedan ${warn} advertencia(s) para revisar manualmente antes de producciÃ³n.</p>`;
+    result.innerHTML=`<span class="tag">REVISAR</span><h2>Sin claves privadas detectadas</h2><p>Quedan ${warn} advertencia(s) para revisar manualmente antes de producción.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">CONFIGURACIÃ“N SEGURA</span><h2>Sin secretos crÃ­ticos detectados</h2><p>La configuraciÃ³n cliente de Firebase puede permanecer pÃºblica; Auth y Rules siguen siendo la barrera real.</p>';
+    result.innerHTML='<span class="tag">CONFIGURACIÓN SEGURA</span><h2>Sin secretos críticos detectados</h2><p>La configuración cliente de Firebase puede permanecer pública; Auth y Rules siguen siendo la barrera real.</p>';
   }
 };
 
 SaaS.refreshSecretsSecurity=function(){
   SaaS.renderSecretsSecurity();
-  SaaS.audit?.("SECURITY","ConfiguraciÃ³n y secretos revisados",{findings:SaaS.secretStaticFindings.length},"");
+  SaaS.audit?.("SECURITY","Configuración y secretos revisados",{findings:SaaS.secretStaticFindings.length},"");
 };
 
 const oldRenderAll_181=SaaS.renderAll;
@@ -5379,7 +5379,7 @@ SaaS.detectDemoBusinesses=function(){
       ...(tenant.products||[])
     ];
     const suspiciousRows=rows.filter(x=>tokens.test(JSON.stringify(x))).length;
-    if(suspiciousRows)reasons.push(`${suspiciousRows} registro(s) contienen tÃ©rminos demo/prueba`);
+    if(suspiciousRows)reasons.push(`${suspiciousRows} registro(s) contienen términos demo/prueba`);
 
     return {
       businessId:b.id,
@@ -5433,7 +5433,7 @@ SaaS.renderDemoData=function(){
     <div style="flex:1">
       <strong>${x.businessName}</strong>
       <small>${x.recordCount} registro(s) revisados</small>
-      <div class="demo-reason">${x.demo?x.reasons.join(" Â· "):"No se detectaron seÃ±ales simples de datos demo."}</div>
+      <div class="demo-reason">${x.demo?x.reasons.join(" · "):"No se detectaron señales simples de datos demo."}</div>
     </div>
     <span class="status ${x.demo?"":"ok"}">${x.demo?"Revisar":"OK"}</span>
   </div>`).join("")||'<div class="muted">No hay negocios registrados.</div>';
@@ -5441,13 +5441,13 @@ SaaS.renderDemoData=function(){
   const result=document.getElementById("demoDataResult");
   if(env==="production"&&suspects.length){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">NO PUBLICAR</span><h2>${suspects.length} negocio(s) parecen de prueba</h2><p>Exporta la revisiÃ³n y limpia la fuente real antes de usar producciÃ³n.</p>`;
+    result.innerHTML=`<span class="tag">NO PUBLICAR</span><h2>${suspects.length} negocio(s) parecen de prueba</h2><p>Exporta la revisión y limpia la fuente real antes de usar producción.</p>`;
   }else if(suspects.length){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">REVISIÃ“N REQUERIDA</span><h2>${suspects.length} candidato(s) demo</h2><p>Mientras sigamos en prueba/staging no bloquea, pero deben separarse antes de producciÃ³n.</p>`;
+    result.innerHTML=`<span class="tag">REVISIÓN REQUERIDA</span><h2>${suspects.length} candidato(s) demo</h2><p>Mientras sigamos en prueba/staging no bloquea, pero deben separarse antes de producción.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin candidatos demo detectados</h2><p>La revisiÃ³n automÃ¡tica no encontrÃ³ seÃ±ales obvias; la validaciÃ³n final sigue siendo manual.</p>';
+    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin candidatos demo detectados</h2><p>La revisión automática no encontró señales obvias; la validación final sigue siendo manual.</p>';
   }
 };
 
@@ -5484,7 +5484,7 @@ SaaS.inspectCacheVersion=async function(){
   }catch{}
   SaaS.cacheVersionState=state;
   SaaS.renderCacheVersion();
-  SaaS.audit?.("SYSTEM","CachÃ© y versiÃ³n del dispositivo revisados",{
+  SaaS.audit?.("SYSTEM","Caché y versión del dispositivo revisados",{
     caches:state.cacheNames.length,
     serviceWorkers:state.serviceWorkers.length,
     version:SaaS.releaseCandidate?.version||""
@@ -5492,7 +5492,7 @@ SaaS.inspectCacheVersion=async function(){
 };
 
 SaaS.clearAppCache=async function(){
-  if(!confirm("Â¿Limpiar cachÃ© del navegador asociada a esta aplicaciÃ³n? Esto no borra los datos Firebase."))return;
+  if(!confirm("¿Limpiar caché del navegador asociada a esta aplicación? Esto no borra los datos Firebase."))return;
   let removed=0;
   try{
     if("caches" in window){
@@ -5512,8 +5512,8 @@ SaaS.clearAppCache=async function(){
     }
   }catch{}
 
-  SaaS.audit?.("SYSTEM","CachÃ© de aplicaciÃ³n limpiada",{removed},"");
-  window.App?.toast?.(`CachÃ© limpiada: ${removed} almacenamiento(s)`);
+  SaaS.audit?.("SYSTEM","Caché de aplicación limpiada",{removed},"");
+  window.App?.toast?.(`Caché limpiada: ${removed} almacenamiento(s)`);
   setTimeout(()=>location.reload(),500);
 };
 
@@ -5525,11 +5525,11 @@ SaaS.cacheVersionChecks=function(){
   const online=navigator.onLine;
 
   return [
-    {name:"VersiÃ³n candidata",status:version?"pass":"warn",detail:version||"No hay versiÃ³n candidata identificada."},
-    {name:"Candidato congelado",status:frozen?"pass":"warn",detail:frozen?"La versiÃ³n de prueba estÃ¡ congelada.":"El candidato aÃºn puede cambiar."},
+    {name:"Versión candidata",status:version?"pass":"warn",detail:version||"No hay versión candidata identificada."},
+    {name:"Candidato congelado",status:frozen?"pass":"warn",detail:frozen?"La versión de prueba está congelada.":"El candidato aún puede cambiar."},
     {name:"Service Worker",status:sw.length?"warn":"pass",detail:sw.length?`${sw.length} registro(s) detectado(s); pueden conservar recursos antiguos si no se actualizan.`:"No se detecta Service Worker activo."},
-    {name:"Cache Storage",status:cachesList.length?"warn":"pass",detail:cachesList.length?`${cachesList.length} cachÃ©(s): ${cachesList.join(", ")}`:"Sin Cache Storage detectado."},
-    {name:"Conectividad",status:online?"pass":"warn",detail:online?"Navegador online.":"Navegador offline; no se puede verificar una versiÃ³n reciÃ©n publicada."}
+    {name:"Cache Storage",status:cachesList.length?"warn":"pass",detail:cachesList.length?`${cachesList.length} caché(s): ${cachesList.join(", ")}`:"Sin Cache Storage detectado."},
+    {name:"Conectividad",status:online?"pass":"warn",detail:online?"Navegador online.":"Navegador offline; no se puede verificar una versión recién publicada."}
   ];
 };
 
@@ -5541,26 +5541,26 @@ SaaS.renderCacheVersion=function(){
   const fail=checks.filter(x=>x.status==="fail").length;
   const warn=checks.filter(x=>x.status==="warn").length;
 
-  document.getElementById("cacheLocalVersion").textContent=SaaS.releaseCandidate?.version||"â€”";
+  document.getElementById("cacheLocalVersion").textContent=SaaS.releaseCandidate?.version||"—";
   document.getElementById("cacheServiceWorkerState").textContent=sw?`${sw} ACTIVO`:"NO";
   document.getElementById("cacheStorageCount").textContent=cacheCount;
   document.getElementById("cacheVersionState").textContent=fail?"ERROR":warn?"REVISAR":"OK";
 
   box.innerHTML=checks.map(x=>`<div class="row cache-check ${x.status}">
-    <div class="diag-mark">${x.status==="pass"?"âœ“":x.status==="warn"?"!":"Ã—"}</div>
+    <div class="diag-mark">${x.status==="pass"?"✓":x.status==="warn"?"!":"×"}</div>
     <div><strong>${x.name}</strong><small>${x.detail}</small></div>
   </div>`).join("");
 
   const result=document.getElementById("cacheVersionResult");
   if(fail){
     result.className="launch-result blocked";
-    result.innerHTML='<span class="tag">BLOQUEO</span><h2>Hay un problema de versiÃ³n/cachÃ©</h2><p>Corrige antes de seguir probando el candidato.</p>';
+    result.innerHTML='<span class="tag">BLOQUEO</span><h2>Hay un problema de versión/caché</h2><p>Corrige antes de seguir probando el candidato.</p>';
   }else if(sw||cacheCount){
     result.className="launch-result";
-    result.innerHTML='<span class="tag">ATENCIÃ“N</span><h2>El navegador puede conservar una versiÃ³n anterior</h2><p>DespuÃ©s de cada deploy verifica el nÃºmero de versiÃ³n y limpia cachÃ© si un dispositivo no se actualiza.</p>';
+    result.innerHTML='<span class="tag">ATENCIÓN</span><h2>El navegador puede conservar una versión anterior</h2><p>Después de cada deploy verifica el número de versión y limpia caché si un dispositivo no se actualiza.</p>';
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin cachÃ© persistente detectada</h2><p>El dispositivo no muestra seÃ±ales locales de PWA/cachÃ© que puedan ocultar una actualizaciÃ³n.</p>';
+    result.innerHTML='<span class="tag">LIMPIO</span><h2>Sin caché persistente detectada</h2><p>El dispositivo no muestra señales locales de PWA/caché que puedan ocultar una actualización.</p>';
   }
 };
 
@@ -5577,18 +5577,18 @@ SaaS.recoveryPlan=SaaS.recoveryPlan||{prepared:false,preparedAt:null,manual:{}};
 
 SaaS.RECOVERY_STEPS=[
  {id:"freeze",title:"Detener cambios",detail:"No seguir publicando mientras se investiga el fallo."},
- {id:"identify",title:"Identificar versiÃ³n afectada",detail:"Registrar candidato, hora y sÃ­ntoma exacto."},
- {id:"backup",title:"Confirmar respaldo",detail:"Verificar snapshot/exportaciÃ³n antes de tocar datos."},
- {id:"rollback",title:"Restaurar versiÃ³n estable",detail:"Volver al Ãºltimo candidato conocido como estable mediante el mecanismo de Hosting/Git."},
- {id:"verify",title:"Smoke test despuÃ©s del rollback",detail:"Login, tenant, cita, cliente, reserva pÃºblica y aislamiento."},
- {id:"document",title:"Registrar incidente",detail:"Guardar causa, soluciÃ³n y prevenciÃ³n para que no se repita."}
+ {id:"identify",title:"Identificar versión afectada",detail:"Registrar candidato, hora y síntoma exacto."},
+ {id:"backup",title:"Confirmar respaldo",detail:"Verificar snapshot/exportación antes de tocar datos."},
+ {id:"rollback",title:"Restaurar versión estable",detail:"Volver al último candidato conocido como estable mediante el mecanismo de Hosting/Git."},
+ {id:"verify",title:"Smoke test después del rollback",detail:"Login, tenant, cita, cliente, reserva pública y aislamiento."},
+ {id:"document",title:"Registrar incidente",detail:"Guardar causa, solución y prevención para que no se repita."}
 ];
 
 SaaS.RECOVERY_MANUAL=[
- {id:"hosting",title:"Rollback de Hosting comprobado",detail:"Confirmar en el entorno real que sabemos restaurar una versiÃ³n anterior."},
- {id:"database",title:"RestauraciÃ³n de datos comprobada",detail:"Confirmar procedimiento de recuperaciÃ³n de datos sin mezclar tenants."},
- {id:"second_device",title:"Segundo dispositivo verificado",detail:"DespuÃ©s del rollback ambos dispositivos deben mostrar la misma versiÃ³n."},
- {id:"permissions",title:"Permisos despuÃ©s de restaurar",detail:"SuperAdmin, dueÃ±o y personal conservan solo sus accesos permitidos."}
+ {id:"hosting",title:"Rollback de Hosting comprobado",detail:"Confirmar en el entorno real que sabemos restaurar una versión anterior."},
+ {id:"database",title:"Restauración de datos comprobada",detail:"Confirmar procedimiento de recuperación de datos sin mezclar tenants."},
+ {id:"second_device",title:"Segundo dispositivo verificado",detail:"Después del rollback ambos dispositivos deben mostrar la misma versión."},
+ {id:"permissions",title:"Permisos después de restaurar",detail:"SuperAdmin, dueño y personal conservan solo sus accesos permitidos."}
 ];
 
 SaaS.loadRecoveryPlan=function(){
@@ -5604,7 +5604,7 @@ SaaS.prepareRecoveryPlan=function(){
  SaaS.recoveryPlan.preparedAt=new Date().toISOString();
  SaaS.recoveryPlan.version=SaaS.releaseCandidate?.version||"sin-version";
  SaaS.saveRecoveryPlan();
- SaaS.audit?.("SYSTEM","Plan de recuperaciÃ³n preparado",{version:SaaS.recoveryPlan.version},"");
+ SaaS.audit?.("SYSTEM","Plan de recuperación preparado",{version:SaaS.recoveryPlan.version},"");
  SaaS.renderRecoveryPlan();
 };
 
@@ -5623,7 +5623,7 @@ SaaS.renderRecoveryPlan=function(){
  const manual=SaaS.RECOVERY_MANUAL;
  const done=manual.filter(x=>SaaS.recoveryPlan.manual?.[x.id]).length;
 
- document.getElementById("recoveryVersion").textContent=SaaS.releaseCandidate?.version||"â€”";
+ document.getElementById("recoveryVersion").textContent=SaaS.releaseCandidate?.version||"—";
  document.getElementById("recoveryBackupState").textContent=hasBackup?"DISPONIBLE":"PENDIENTE";
  document.getElementById("recoveryRollbackState").textContent=prepared?"PREPARADO":"PENDIENTE";
  document.getElementById("recoveryState").textContent=!hasBackup?"REVISAR":prepared?"LISTO":"PENDIENTE";
@@ -5641,13 +5641,13 @@ SaaS.renderRecoveryPlan=function(){
  const result=document.getElementById("recoveryResult");
  if(!hasBackup){
   result.className="launch-result blocked";
-  result.innerHTML='<span class="tag">NO LISTO</span><h2>Falta respaldo verificable</h2><p>No debemos ensayar una restauraciÃ³n de datos sin un snapshot/exportaciÃ³n confirmado.</p>';
+  result.innerHTML='<span class="tag">NO LISTO</span><h2>Falta respaldo verificable</h2><p>No debemos ensayar una restauración de datos sin un snapshot/exportación confirmado.</p>';
  }else if(!prepared||done<manual.length){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">PREPARACIÃ“N</span><h2>Plan definido</h2><p>Faltan ${manual.length-done} prueba(s) reales de recuperaciÃ³n.</p>`;
+  result.innerHTML=`<span class="tag">PREPARACIÓN</span><h2>Plan definido</h2><p>Faltan ${manual.length-done} prueba(s) reales de recuperación.</p>`;
  }else{
   result.className="launch-result ready";
-  result.innerHTML='<span class="tag">RECUPERACIÃ“N VALIDADA</span><h2>Plan y simulacro completados</h2><p>Existe un procedimiento documentado para volver a una versiÃ³n estable y verificarla.</p>';
+  result.innerHTML='<span class="tag">RECUPERACIÓN VALIDADA</span><h2>Plan y simulacro completados</h2><p>Existe un procedimiento documentado para volver a una versión estable y verificarla.</p>';
  }
 };
 
@@ -5686,7 +5686,7 @@ SaaS.createSupportTicket=function(){
   if(window.App?.PRODUCTION_MODE){window.App?.toast?.("Este formulario antiguo no envía solicitudes. Abre Soporte SAMBRIX y envíala desde allí.");return;}
 
  const title=document.getElementById("supportTitle").value.trim();
- if(!title)return alert("Escribe el tÃ­tulo del caso.");
+ if(!title)return alert("Escribe el título del caso.");
  const businessId=document.getElementById("supportBusiness").value;
  const b=SaaS.db.businesses.find(x=>x.id===businessId);
  const t={
@@ -5726,15 +5726,15 @@ SaaS.renderOperations=function(){
  const rows=tickets.filter(t=>(!pf||t.priority===pf)&&(!sf||t.status===sf));
 
  document.getElementById("opsOpenCount").textContent=tickets.filter(t=>t.status!=="Resuelto").length;
- document.getElementById("opsCriticalCount").textContent=tickets.filter(t=>t.status!=="Resuelto"&&t.priority==="CrÃ­tica").length;
+ document.getElementById("opsCriticalCount").textContent=tickets.filter(t=>t.status!=="Resuelto"&&t.priority==="Crítica").length;
  document.getElementById("opsProgressCount").textContent=tickets.filter(t=>t.status==="En proceso").length;
  document.getElementById("opsResolvedCount").textContent=tickets.filter(t=>t.status==="Resuelto").length;
 
- box.innerHTML=[...rows].reverse().map(t=>`<div class="row ops-row ${t.priority==="CrÃ­tica"?"critical":t.priority==="Alta"?"high":""} ${t.status==="Resuelto"?"resolved":""}">
+ box.innerHTML=[...rows].reverse().map(t=>`<div class="row ops-row ${t.priority==="Crítica"?"critical":t.priority==="Alta"?"high":""} ${t.status==="Resuelto"?"resolved":""}">
    <div style="flex:1">
     <strong>${t.title}</strong>
-    <small>${t.businessName} Â· ${t.priority} Â· ${t.status}</small>
-    <div class="ops-meta">${t.assignee} Â· ${t.channel} Â· ${new Date(t.createdAt).toLocaleString()}${t.description?` Â· ${t.description}`:""}</div>
+    <small>${t.businessName} · ${t.priority} · ${t.status}</small>
+    <div class="ops-meta">${t.assignee} · ${t.channel} · ${new Date(t.createdAt).toLocaleString()}${t.description?` · ${t.description}`:""}</div>
    </div>
    <select onchange="SaaS.updateSupportStatus('${t.id}',this.value)">
     <option ${t.status==="Abierto"?"selected":""}>Abierto</option>
@@ -5744,18 +5744,18 @@ SaaS.renderOperations=function(){
    </select>
  </div>`).join("")||'<div class="muted">No hay casos con este filtro.</div>';
 
- const critical=tickets.filter(t=>t.status!=="Resuelto"&&t.priority==="CrÃ­tica").length;
+ const critical=tickets.filter(t=>t.status!=="Resuelto"&&t.priority==="Crítica").length;
  const open=tickets.filter(t=>t.status!=="Resuelto").length;
  const result=document.getElementById("operationsResult");
  if(critical){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">ATENCIÃ“N INMEDIATA</span><h2>${critical} caso(s) crÃ­tico(s)</h2><p>Estos problemas deben atenderse antes de considerarlos operaciÃ³n normal.</p>`;
+  result.innerHTML=`<span class="tag">ATENCIÓN INMEDIATA</span><h2>${critical} caso(s) crítico(s)</h2><p>Estos problemas deben atenderse antes de considerarlos operación normal.</p>`;
  }else if(open){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">OPERACIÃ“N ACTIVA</span><h2>${open} caso(s) abierto(s)</h2><p>Sin crÃ­ticos, pero todavÃ­a hay solicitudes en seguimiento.</p>`;
+  result.innerHTML=`<span class="tag">OPERACIÓN ACTIVA</span><h2>${open} caso(s) abierto(s)</h2><p>Sin críticos, pero todavía hay solicitudes en seguimiento.</p>`;
  }else{
   result.className="launch-result ready";
-  result.innerHTML='<span class="tag">OPERACIÃ“N ESTABLE</span><h2>Sin casos abiertos</h2><p>El historial permanece disponible para seguimiento y aprendizaje.</p>';
+  result.innerHTML='<span class="tag">OPERACIÓN ESTABLE</span><h2>Sin casos abiertos</h2><p>El historial permanece disponible para seguimiento y aprendizaje.</p>';
  }
 };
 
@@ -5789,7 +5789,7 @@ SaaS.closeServiceNotice=function(){document.getElementById("serviceNoticeModal")
 SaaS.createServiceNotice=function(){
  const title=document.getElementById("serviceNoticeTitle").value.trim();
  const message=document.getElementById("serviceNoticeMessage").value.trim();
- if(!title||!message)return alert("Escribe tÃ­tulo y mensaje.");
+ if(!title||!message)return alert("Escribe título y mensaje.");
  const n={
   id:"status_"+SaaS.uid(),
   type:document.getElementById("serviceNoticeType").value,
@@ -5801,7 +5801,7 @@ SaaS.createServiceNotice=function(){
   createdBy:window.FirebaseBridge?.user?.email||"SuperAdmin"
  };
  SaaS.serviceStatus.notices.push(n);SaaS.saveServiceStatus();
- SaaS.audit?.("STATUS","ComunicaciÃ³n de servicio creada",{id:n.id,type:n.type,impact:n.impact,status:n.status},"");
+ SaaS.audit?.("STATUS","Comunicación de servicio creada",{id:n.id,type:n.type,impact:n.impact,status:n.status},"");
  SaaS.closeServiceNotice();SaaS.renderServiceStatus();
  window.App?.toast?.("Estado publicado");
 };
@@ -5821,16 +5821,16 @@ SaaS.renderServiceStatus=function(){
  const active=notices.filter(n=>n.status!=="Resuelto");
  const incidents=active.filter(n=>n.type==="Incidencia");
  const maintenance=active.filter(n=>n.type==="Mantenimiento");
- const critical=active.filter(n=>n.impact==="CrÃ­tico").length;
+ const critical=active.filter(n=>n.impact==="Crítico").length;
  const high=active.filter(n=>n.impact==="Alto").length;
 
  document.getElementById("serviceIncidentCount").textContent=incidents.length;
  document.getElementById("serviceMaintenanceCount").textContent=maintenance.length;
  document.getElementById("serviceNoticeCount").textContent=notices.length;
- document.getElementById("serviceGlobalState").textContent=critical?"CRÃTICO":high?"DEGRADADO":active.length?"AVISO":"OPERATIVO";
+ document.getElementById("serviceGlobalState").textContent=critical?"CRÍTICO":high?"DEGRADADO":active.length?"AVISO":"OPERATIVO";
 
  const row=n=>`<div class="row service-row ${n.impact.toLowerCase()} ${n.status==="Resuelto"?"resolved":""}">
-   <div style="flex:1"><strong>${n.title}</strong><small>${n.type} Â· ${n.impact} Â· ${n.status} Â· ${n.scope}</small>
+   <div style="flex:1"><strong>${n.title}</strong><small>${n.type} · ${n.impact} · ${n.status} · ${n.scope}</small>
    <div class="service-message">${n.message}</div></div>
    <select onchange="SaaS.updateServiceNotice('${n.id}',this.value)">
     <option ${n.status==="Investigando"?"selected":""}>Investigando</option>
@@ -5842,15 +5842,15 @@ SaaS.renderServiceStatus=function(){
  </div>`;
 
  activeBox.innerHTML=[...active].reverse().map(row).join("")||'<div class="muted">No hay incidencias ni mantenimientos activos.</div>';
- document.getElementById("serviceNoticeList").innerHTML=[...notices].reverse().slice(0,20).map(row).join("")||'<div class="muted">TodavÃ­a no hay comunicaciones.</div>';
+ document.getElementById("serviceNoticeList").innerHTML=[...notices].reverse().slice(0,20).map(row).join("")||'<div class="muted">Todavía no hay comunicaciones.</div>';
 
  const result=document.getElementById("serviceStatusResult");
  if(critical){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">SERVICIO CRÃTICO</span><h2>${critical} comunicaciÃ³n(es) crÃ­tica(s)</h2><p>SuperAdmin debe mantener informados a los negocios hasta resolverlas.</p>`;
+  result.innerHTML=`<span class="tag">SERVICIO CRÍTICO</span><h2>${critical} comunicación(es) crítica(s)</h2><p>SuperAdmin debe mantener informados a los negocios hasta resolverlas.</p>`;
  }else if(active.length){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">AVISO ACTIVO</span><h2>${active.length} comunicaciÃ³n(es) activa(s)</h2><p>La plataforma tiene informaciÃ³n operativa que debe mantenerse actualizada.</p>`;
+  result.innerHTML=`<span class="tag">AVISO ACTIVO</span><h2>${active.length} comunicación(es) activa(s)</h2><p>La plataforma tiene información operativa que debe mantenerse actualizada.</p>`;
  }else{
   result.className="launch-result ready";
   result.innerHTML='<span class="tag">OPERATIVO</span><h2>Sin incidencias activas</h2><p>SAMBRIX aparece operando normalmente.</p>';
@@ -5866,13 +5866,13 @@ SaaS.renderAll=function(){oldRenderAll_186();SaaS.renderServiceStatus();};
 SaaS.onboarding=SaaS.onboarding||{items:[]};
 SaaS.ONBOARDING_STEPS=[
  {id:"identity",title:"Identidad y marca",detail:"Nombre, logo, colores y datos del negocio."},
- {id:"services",title:"Servicios y precios",detail:"Servicios visibles, duraciÃ³n y precios correctos."},
+ {id:"services",title:"Servicios y precios",detail:"Servicios visibles, duración y precios correctos."},
  {id:"team",title:"Equipo y permisos",detail:"Personal creado con roles apropiados."},
- {id:"hours",title:"Horarios",detail:"Disponibilidad, descansos y dÃ­as cerrados."},
- {id:"booking",title:"Reserva pÃºblica",detail:"Enlace/flujo pÃºblico probado de principio a fin."},
- {id:"owner",title:"Acceso del dueÃ±o",detail:"DueÃ±o inicia sesiÃ³n y solo ve su negocio."},
- {id:"payments",title:"Plan y facturaciÃ³n",detail:"Plan SaaS y estado comercial revisados."},
- {id:"acceptance",title:"AceptaciÃ³n final",detail:"DueÃ±o confirma que la cuenta estÃ¡ lista."}
+ {id:"hours",title:"Horarios",detail:"Disponibilidad, descansos y días cerrados."},
+ {id:"booking",title:"Reserva pública",detail:"Enlace/flujo público probado de principio a fin."},
+ {id:"owner",title:"Acceso del dueño",detail:"Dueño inicia sesión y solo ve su negocio."},
+ {id:"payments",title:"Plan y facturación",detail:"Plan SaaS y estado comercial revisados."},
+ {id:"acceptance",title:"Aceptación final",detail:"Dueño confirma que la cuenta está lista."}
 ];
 
 SaaS.loadOnboarding=function(){
@@ -5899,10 +5899,10 @@ SaaS.createOnboarding=function(){
  SaaS.onboarding.items.push({
   id:"onboard_"+SaaS.uid(),businessId,businessName:b.name,
   owner:document.getElementById("onboardingOwner").value.trim()||"SuperAdmin",
-  steps:{},status:"En activaciÃ³n",createdAt:new Date().toISOString()
+  steps:{},status:"En activación",createdAt:new Date().toISOString()
  });
  SaaS.saveOnboarding();
- SaaS.audit?.("ONBOARDING","ActivaciÃ³n iniciada",{business:b.name},businessId);
+ SaaS.audit?.("ONBOARDING","Activación iniciada",{business:b.name},businessId);
  SaaS.closeOnboarding();SaaS.renderOnboarding();
 };
 
@@ -5911,7 +5911,7 @@ SaaS.toggleOnboardingStep=function(e){
  const item=SaaS.onboarding.items.find(x=>x.id===c.dataset.item);if(!item)return;
  item.steps[c.dataset.step]=c.checked;
  const done=SaaS.ONBOARDING_STEPS.filter(s=>item.steps[s.id]).length;
- item.status=done===SaaS.ONBOARDING_STEPS.length?"Completado":"En activaciÃ³n";
+ item.status=done===SaaS.ONBOARDING_STEPS.length?"Completado":"En activación";
  item.updatedAt=new Date().toISOString();
  SaaS.saveOnboarding();
  if(item.status==="Completado")SaaS.audit?.("ONBOARDING","Negocio activado",{business:item.businessName},item.businessId);
@@ -5937,7 +5937,7 @@ SaaS.renderOnboarding=function(){
   const n=progress(i),pct=Math.round(n/totalSteps*100);
   return `<div class="row onboard-row ${pct===100?"done":i.blocked?"blocked":""}" style="display:block">
    <div style="display:flex;justify-content:space-between;gap:12px">
-    <div><strong>${i.businessName}</strong><small>${i.owner} Â· ${i.status}</small></div>
+    <div><strong>${i.businessName}</strong><small>${i.owner} · ${i.status}</small></div>
     <b>${pct}%</b>
    </div>
    <div class="onboard-progress"><span style="width:${pct}%"></span></div>
@@ -5946,21 +5946,21 @@ SaaS.renderOnboarding=function(){
     <span><strong>${s.title}</strong><small>${s.detail}</small></span>
    </label>`).join("")}</div>
   </div>`;
- }).join("")||'<div class="muted">TodavÃ­a no hay negocios en proceso de activaciÃ³n.</div>';
+ }).join("")||'<div class="muted">Todavía no hay negocios en proceso de activación.</div>';
 
  const result=document.getElementById("onboardingResult");
  if(blocked){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">ATENCIÃ“N</span><h2>${blocked} activaciÃ³n(es) bloqueada(s)</h2><p>Resuelve los bloqueos antes de entregar esas cuentas.</p>`;
+  result.innerHTML=`<span class="tag">ATENCIÓN</span><h2>${blocked} activación(es) bloqueada(s)</h2><p>Resuelve los bloqueos antes de entregar esas cuentas.</p>`;
  }else if(active){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">EN PROCESO</span><h2>${active} negocio(s) en activaciÃ³n</h2><p>Una cuenta solo se considera entregada cuando completa los ${totalSteps} controles.</p>`;
+  result.innerHTML=`<span class="tag">EN PROCESO</span><h2>${active} negocio(s) en activación</h2><p>Una cuenta solo se considera entregada cuando completa los ${totalSteps} controles.</p>`;
  }else if(done){
   result.className="launch-result ready";
   result.innerHTML=`<span class="tag">ACTIVADOS</span><h2>${done} negocio(s) completados</h2><p>Todos los procesos registrados terminaron su checklist.</p>`;
  }else{
   result.className="launch-result";
-  result.innerHTML='<span class="tag">SIN ACTIVACIONES</span><h2>Listo para el primer negocio</h2><p>Cuando demos de alta un negocio, su proceso quedarÃ¡ controlado aquÃ­.</p>';
+  result.innerHTML='<span class="tag">SIN ACTIVACIONES</span><h2>Listo para el primer negocio</h2><p>Cuando demos de alta un negocio, su proceso quedará controlado aquí.</p>';
  }
 };
 
@@ -5972,15 +5972,15 @@ SaaS.renderAll=function(){oldRenderAll_187();SaaS.renderOnboarding();};
 /* ---- js/saas/sambrix-training-handoff.js ---- */
 SaaS.trainingHandoff=SaaS.trainingHandoff||{items:[]};
 SaaS.TRAINING_HANDOFF_STEPS=[
- {id:"login",title:"Inicio de sesiÃ³n",critical:true,detail:"El dueÃ±o entra con su propia cuenta."},
- {id:"dashboard",title:"Panel principal",critical:false,detail:"Entiende mÃ©tricas, alertas y navegaciÃ³n."},
+ {id:"login",title:"Inicio de sesión",critical:true,detail:"El dueño entra con su propia cuenta."},
+ {id:"dashboard",title:"Panel principal",critical:false,detail:"Entiende métricas, alertas y navegación."},
  {id:"appointments",title:"Citas y calendario",critical:true,detail:"Crear, mover, cancelar y completar citas."},
  {id:"clients",title:"Clientes",critical:false,detail:"Buscar, crear y actualizar clientes."},
  {id:"team",title:"Personal y permisos",critical:true,detail:"Sabe agregar personal sin entregar acceso indebido."},
- {id:"booking",title:"Reserva pÃºblica",critical:true,detail:"Prueba el flujo que utilizarÃ¡n sus clientes."},
- {id:"reports",title:"Reportes y ventas",critical:false,detail:"Conoce dÃ³nde revisar actividad del negocio."},
- {id:"support",title:"Soporte SAMBRIX",critical:false,detail:"Sabe cÃ³mo reportar un problema."},
- {id:"acceptance",title:"AceptaciÃ³n de entrega",critical:true,detail:"El responsable confirma que recibiÃ³ y comprendiÃ³ la cuenta."}
+ {id:"booking",title:"Reserva pública",critical:true,detail:"Prueba el flujo que utilizarán sus clientes."},
+ {id:"reports",title:"Reportes y ventas",critical:false,detail:"Conoce dónde revisar actividad del negocio."},
+ {id:"support",title:"Soporte SAMBRIX",critical:false,detail:"Sabe cómo reportar un problema."},
+ {id:"acceptance",title:"Aceptación de entrega",critical:true,detail:"El responsable confirma que recibió y comprendió la cuenta."}
 ];
 
 SaaS.loadTrainingHandoff=function(){
@@ -6019,11 +6019,11 @@ SaaS.createTrainingHandoff=function(){
   owner:document.getElementById("trainingHandoffOwner").value.trim()||b.owner||"Responsable del negocio",
   steps:{},
   createdAt:new Date().toISOString(),
-  status:"En capacitaciÃ³n"
+  status:"En capacitación"
  });
 
  SaaS.saveTrainingHandoff();
- SaaS.audit?.("TRAINING","CapacitaciÃ³n iniciada",{business:b.name,ownerAccessStatus:access.status},businessId);
+ SaaS.audit?.("TRAINING","Capacitación iniciada",{business:b.name,ownerAccessStatus:access.status},businessId);
  SaaS.closeTrainingHandoff();
  SaaS.renderTrainingHandoff();
 };
@@ -6036,7 +6036,7 @@ SaaS.toggleTrainingHandoff=function(e){
 
  if(["login","acceptance"].includes(c.dataset.step)&&c.checked&&!access.active){
    c.checked=false;
-   return alert(`No puedes completar "${c.dataset.step==="login"?"Inicio de sesiÃ³n":"AceptaciÃ³n de entrega"}": el acceso del propietario no estÃ¡ activo.`);
+   return alert(`No puedes completar "${c.dataset.step==="login"?"Inicio de sesión":"Aceptación de entrega"}": el acceso del propietario no está activo.`);
  }
 
  item.steps[c.dataset.step]=c.checked;
@@ -6046,14 +6046,14 @@ SaaS.toggleTrainingHandoff=function(e){
  const criticalPending=steps.filter(s=>s.critical&&!item.steps[s.id]).length;
  const complete=done===steps.length&&criticalPending===0&&access.active;
 
- item.status=complete?"CapacitaciÃ³n completa":"En capacitaciÃ³n";
+ item.status=complete?"Capacitación completa":"En capacitación";
  item.updatedAt=new Date().toISOString();
 
  // Training itself does not mark the business delivered.
  // Final delivery belongs exclusively to Activation.
  if(complete&&!item.completedAt){
    item.completedAt=item.updatedAt;
-   SaaS.audit?.("TRAINING","CapacitaciÃ³n completada",{
+   SaaS.audit?.("TRAINING","Capacitación completada",{
      business:item.businessName,
      owner:item.owner,
      ownerAccessStatus:access.status
@@ -6094,7 +6094,7 @@ SaaS.renderTrainingHandoff=function(){
    <div style="display:flex;justify-content:space-between;gap:12px">
     <div>
       <strong>${i.businessName}</strong>
-      <small>${i.owner} Â· Capacita: ${i.trainer}</small>
+      <small>${i.owner} · Capacita: ${i.trainer}</small>
       <small class="training-access ${access.active?"ok":"pending"}">Acceso propietario: ${access.label}</small>
     </div>
     <b>${pct}%</b>
@@ -6104,24 +6104,24 @@ SaaS.renderTrainingHandoff=function(){
       const locked=["login","acceptance"].includes(s.id)&&!access.active;
       return `<label class="training-step ${locked?"locked":""}">
        <input type="checkbox" class="trainingHandoffCheck" data-item="${i.id}" data-step="${s.id}" ${i.steps?.[s.id]?"checked":""} ${locked?"disabled":""}>
-       <span><strong>${s.critical?"â˜… ":""}${s.title}${locked?" Â· bloqueado":""}</strong><small>${locked?"Activa primero el acceso real del propietario.":s.detail}</small></span>
+       <span><strong>${s.critical?"★ ":""}${s.title}${locked?" · bloqueado":""}</strong><small>${locked?"Activa primero el acceso real del propietario.":s.detail}</small></span>
       </label>`;
    }).join("")}</div>
-  </div>`).join("")||'<div class="muted">TodavÃ­a no hay capacitaciones registradas.</div>';
+  </div>`).join("")||'<div class="muted">Todavía no hay capacitaciones registradas.</div>';
 
  const result=document.getElementById("trainingHandoffResult");
  if(criticalPending){
   result.className="launch-result blocked";
-  result.innerHTML=`<span class="tag">NO ENTREGAR AÃšN</span><h2>${criticalPending} control(es) crÃ­tico(s) pendientes</h2><p>El acceso real, la capacitaciÃ³n y la aceptaciÃ³n deben completarse antes de la entrega final.</p>`;
+  result.innerHTML=`<span class="tag">NO ENTREGAR AÚN</span><h2>${criticalPending} control(es) crítico(s) pendientes</h2><p>El acceso real, la capacitación y la aceptación deben completarse antes de la entrega final.</p>`;
  }else if(active){
   result.className="launch-result";
-  result.innerHTML=`<span class="tag">CAPACITACIÃ“N</span><h2>${active} capacitaciÃ³n(es) en progreso</h2><p>Termina todos los pasos antes de pasar a ActivaciÃ³n.</p>`;
+  result.innerHTML=`<span class="tag">CAPACITACIÓN</span><h2>${active} capacitación(es) en progreso</h2><p>Termina todos los pasos antes de pasar a Activación.</p>`;
  }else if(complete){
   result.className="launch-result ready";
-  result.innerHTML=`<span class="tag">CAPACITACIÃ“N COMPLETA</span><h2>${complete} negocio(s) listos para validaciÃ³n final</h2><p>Ahora deben completarse desde ActivaciÃ³n y entrega.</p>`;
+  result.innerHTML=`<span class="tag">CAPACITACIÓN COMPLETA</span><h2>${complete} negocio(s) listos para validación final</h2><p>Ahora deben completarse desde Activación y entrega.</p>`;
  }else{
   result.className="launch-result";
-  result.innerHTML='<span class="tag">LISTO</span><h2>Preparado para capacitar</h2><p>La capacitaciÃ³n comenzarÃ¡ cuando haya un negocio con acceso de propietario disponible.</p>';
+  result.innerHTML='<span class="tag">LISTO</span><h2>Preparado para capacitar</h2><p>La capacitación comenzará cuando haya un negocio con acceso de propietario disponible.</p>';
  }
 };
 
@@ -6132,15 +6132,15 @@ SaaS.renderAll=function(){oldRenderAll_188();SaaS.renderTrainingHandoff();};
 
 /* ---- js/saas/sambrix-help-center.js ---- */
 SaaS.HELP_GUIDES=[
- {id:"owner-first",title:"Primer ingreso del dueÃ±o",roles:["DueÃ±o"],keywords:"login acceso contraseÃ±a negocio",steps:["Abre SAMBRIX con tu cuenta.","Confirma que aparece Ãºnicamente tu negocio.","Revisa el panel principal y el nombre del negocio.","Si ves informaciÃ³n de otro negocio, sal y reporta el caso inmediatamente."]},
- {id:"appointment-new",title:"Crear una cita",roles:["DueÃ±o","Personal"],keywords:"cita calendario cliente servicio",steps:["Abre Citas/Calendario.","Selecciona fecha y hora.","Elige o crea el cliente.","Selecciona servicio y profesional.","Guarda y confirma que aparece en el calendario."]},
- {id:"appointment-change",title:"Mover o cancelar una cita",roles:["DueÃ±o","Personal"],keywords:"mover cambiar cancelar cita",steps:["Busca la cita.","Abre sus detalles.","Cambia fecha/hora o selecciona cancelar.","Guarda y confirma el nuevo estado."]},
- {id:"client-new",title:"Registrar un cliente",roles:["DueÃ±o","Personal"],keywords:"cliente telefono correo historial",steps:["Abre Clientes.","Selecciona nuevo cliente.","Completa los datos necesarios.","Guarda y verifica que pueda encontrarse en la bÃºsqueda."]},
- {id:"employee",title:"Agregar personal con permisos correctos",roles:["DueÃ±o"],keywords:"empleado personal permiso rol acceso",steps:["Abre Equipo/Personal.","Crea o selecciona al empleado.","Asigna Ãºnicamente el rol que necesita.","Comprueba que no tenga acceso de SuperAdmin ni a otros negocios."]},
- {id:"booking-test",title:"Probar la reserva pÃºblica",roles:["DueÃ±o","SuperAdmin"],keywords:"reserva publica link cliente disponibilidad",steps:["Abre el enlace pÃºblico del negocio como cliente.","Selecciona servicio, profesional y horario.","Completa una reserva de prueba.","Confirma que aparece en el calendario correcto."]},
- {id:"cache-old",title:"El telÃ©fono muestra una versiÃ³n vieja",roles:["DueÃ±o","Personal","SuperAdmin"],keywords:"cache version vieja telefono pwa actualizar",steps:["Confirma el nÃºmero de versiÃ³n mostrado.","Cierra y vuelve a abrir SAMBRIX.","Recarga la pÃ¡gina.","Si continÃºa igual, usa el diagnÃ³stico de CachÃ©/PWA o solicita soporte."]},
- {id:"support-case",title:"Reportar un problema Ãºtilmente",roles:["DueÃ±o","SuperAdmin"],keywords:"soporte error problema ticket",steps:["Indica quÃ© negocio estÃ¡ afectado.","Describe exactamente quÃ© intentabas hacer.","Anota dispositivo/navegador y versiÃ³n SAMBRIX.","Explica los pasos para reproducir el fallo.","No compartas contraseÃ±as ni claves privadas."]},
- {id:"admin-tenant",title:"Revisar aislamiento de un negocio",roles:["SuperAdmin"],keywords:"tenant aislamiento negocio seguridad",steps:["Selecciona el negocio desde SuperAdmin.","Revisa usuario, rol y businessId.","Ejecuta las pruebas de aislamiento.","No apruebes producciÃ³n si un usuario puede leer o modificar otro tenant."]},
+ {id:"owner-first",title:"Primer ingreso del dueño",roles:["Dueño"],keywords:"login acceso contraseña negocio",steps:["Abre SAMBRIX con tu cuenta.","Confirma que aparece únicamente tu negocio.","Revisa el panel principal y el nombre del negocio.","Si ves información de otro negocio, sal y reporta el caso inmediatamente."]},
+ {id:"appointment-new",title:"Crear una cita",roles:["Dueño","Personal"],keywords:"cita calendario cliente servicio",steps:["Abre Citas/Calendario.","Selecciona fecha y hora.","Elige o crea el cliente.","Selecciona servicio y profesional.","Guarda y confirma que aparece en el calendario."]},
+ {id:"appointment-change",title:"Mover o cancelar una cita",roles:["Dueño","Personal"],keywords:"mover cambiar cancelar cita",steps:["Busca la cita.","Abre sus detalles.","Cambia fecha/hora o selecciona cancelar.","Guarda y confirma el nuevo estado."]},
+ {id:"client-new",title:"Registrar un cliente",roles:["Dueño","Personal"],keywords:"cliente telefono correo historial",steps:["Abre Clientes.","Selecciona nuevo cliente.","Completa los datos necesarios.","Guarda y verifica que pueda encontrarse en la búsqueda."]},
+ {id:"employee",title:"Agregar personal con permisos correctos",roles:["Dueño"],keywords:"empleado personal permiso rol acceso",steps:["Abre Equipo/Personal.","Crea o selecciona al empleado.","Asigna únicamente el rol que necesita.","Comprueba que no tenga acceso de SuperAdmin ni a otros negocios."]},
+ {id:"booking-test",title:"Probar la reserva pública",roles:["Dueño","SuperAdmin"],keywords:"reserva publica link cliente disponibilidad",steps:["Abre el enlace público del negocio como cliente.","Selecciona servicio, profesional y horario.","Completa una reserva de prueba.","Confirma que aparece en el calendario correcto."]},
+ {id:"cache-old",title:"El teléfono muestra una versión vieja",roles:["Dueño","Personal","SuperAdmin"],keywords:"cache version vieja telefono pwa actualizar",steps:["Confirma el número de versión mostrado.","Cierra y vuelve a abrir SAMBRIX.","Recarga la página.","Si continúa igual, usa el diagnóstico de Caché/PWA o solicita soporte."]},
+ {id:"support-case",title:"Reportar un problema útilmente",roles:["Dueño","SuperAdmin"],keywords:"soporte error problema ticket",steps:["Indica qué negocio está afectado.","Describe exactamente qué intentabas hacer.","Anota dispositivo/navegador y versión SAMBRIX.","Explica los pasos para reproducir el fallo.","No compartas contraseñas ni claves privadas."]},
+ {id:"admin-tenant",title:"Revisar aislamiento de un negocio",roles:["SuperAdmin"],keywords:"tenant aislamiento negocio seguridad",steps:["Selecciona el negocio desde SuperAdmin.","Revisa usuario, rol y businessId.","Ejecuta las pruebas de aislamiento.","No apruebes producción si un usuario puede leer o modificar otro tenant."]},
  {id:"admin-incident",title:"Gestionar una incidencia general",roles:["SuperAdmin"],keywords:"incidencia estado servicio mantenimiento",steps:["Confirma si afecta a uno o varios negocios.","Registra el caso en Soporte.","Si es general, publica Estado del Servicio.","Actualiza el estado hasta resolverlo y documenta la causa."]}
 ];
 
@@ -6152,14 +6152,14 @@ SaaS.renderHelpCenter=function(){
  const rows=guides.filter(g=>(!role||g.roles.includes(role))&&(!q||(`${g.title} ${g.keywords} ${g.roles.join(" ")}`).toLowerCase().includes(q)));
 
  document.getElementById("helpGuideCount").textContent=guides.length;
- document.getElementById("helpOwnerCount").textContent=guides.filter(g=>g.roles.includes("DueÃ±o")).length;
+ document.getElementById("helpOwnerCount").textContent=guides.filter(g=>g.roles.includes("Dueño")).length;
  document.getElementById("helpStaffCount").textContent=guides.filter(g=>g.roles.includes("Personal")).length;
  document.getElementById("helpAdminCount").textContent=guides.filter(g=>g.roles.includes("SuperAdmin")).length;
 
  box.innerHTML=rows.map(g=>`<details class="row help-guide">
-   <summary>${g.title}<div class="help-role">${g.roles.join(" Â· ")}</div></summary>
+   <summary>${g.title}<div class="help-role">${g.roles.join(" · ")}</div></summary>
    <div class="help-guide-body"><ol>${g.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div>
- </details>`).join("")||'<div class="muted">No encontrÃ© una guÃ­a con esos filtros.</div>';
+ </details>`).join("")||'<div class="muted">No encontré una guía con esos filtros.</div>';
 };
 
 const oldRenderAll_189=SaaS.renderAll;
@@ -6228,7 +6228,7 @@ SaaS.createBillingPayment=function(){
   const businessId=document.getElementById("billingBusiness").value;
   const amount=Number(document.getElementById("billingAmount").value||0);
   if(!businessId)return alert("Selecciona un negocio.");
-  if(amount<=0)return alert("Escribe un monto vÃ¡lido.");
+  if(amount<=0)return alert("Escribe un monto válido.");
 
   const b=SaaS.db.businesses.find(x=>x.id===businessId);
   const p={
@@ -6255,18 +6255,18 @@ SaaS.createBillingPayment=function(){
 SaaS.saveBillingPolicy=function(){
   SaaS.billingOps.policy.graceDays=Math.max(0,Math.min(30,Number(document.getElementById("billingGraceDays").value||3)));
   SaaS.saveBillingOps();
-  SaaS.audit?.("BILLING","PolÃ­tica de cobro actualizada",{graceDays:SaaS.billingOps.policy.graceDays},"");
+  SaaS.audit?.("BILLING","Política de cobro actualizada",{graceDays:SaaS.billingOps.policy.graceDays},"");
   SaaS.renderBillingOps();
 };
 
 SaaS.toggleBillingSuspension=function(businessId){
   const sub=SaaS.billingSubscriptionFor(businessId);
-  if(!sub)return alert("Este negocio no tiene una suscripciÃ³n registrada.");
+  if(!sub)return alert("Este negocio no tiene una suscripción registrada.");
   const currently=["Suspended","Suspendida"].includes(sub.status);
-  if(!confirm(currently?"Â¿Reactivar esta suscripciÃ³n?":"Â¿Suspender manualmente esta suscripciÃ³n?"))return;
+  if(!confirm(currently?"¿Reactivar esta suscripción?":"¿Suspender manualmente esta suscripción?"))return;
   sub.status=currently?"Active":"Suspended";
   try{localStorage.setItem("sambrix_saas_db",JSON.stringify(SaaS.db))}catch{}
-  SaaS.audit?.("BILLING",currently?"SuscripciÃ³n reactivada":"SuscripciÃ³n suspendida",{businessId},businessId);
+  SaaS.audit?.("BILLING",currently?"Suscripción reactivada":"Suscripción suspendida",{businessId},businessId);
   SaaS.renderBillingOps();
 };
 
@@ -6291,8 +6291,8 @@ SaaS.renderBillingOps=function(){
     return `<div class="row billing-row ${cls}">
       <div style="flex:1">
         <strong>${b.name}</strong>
-        <small>${status.label} Â· PrÃ³ximo vencimiento: ${next}</small>
-        <div class="billing-meta">Plan: ${sub?.planName||sub?.planId||"No definido"}${last?` Â· Ãšltimo pago: $${Number(last.amount).toFixed(2)} (${last.paidAt})`:""}</div>
+        <small>${status.label} · Próximo vencimiento: ${next}</small>
+        <div class="billing-meta">Plan: ${sub?.planName||sub?.planId||"No definido"}${last?` · Último pago: $${Number(last.amount).toFixed(2)} (${last.paidAt})`:""}</div>
       </div>
       <div class="manage-actions">
         <span class="status ${status.label==="Activa"?"ok":""}">${status.label}</span>
@@ -6302,21 +6302,21 @@ SaaS.renderBillingOps=function(){
   }).join("")||'<div class="muted">No hay negocios con este filtro.</div>';
 
   document.getElementById("billingPaymentList").innerHTML=[...SaaS.billingOps.payments].reverse().slice(0,30).map(p=>`<div class="row billing-row">
-    <div><strong>${p.businessName} Â· $${Number(p.amount).toFixed(2)}</strong><small>${p.paidAt} Â· ${p.method} Â· prÃ³ximo ${p.nextDue||"sin fecha"}</small><div class="billing-meta">${p.reference||"Sin referencia"}</div></div>
-  </div>`).join("")||'<div class="muted">TodavÃ­a no hay pagos registrados.</div>';
+    <div><strong>${p.businessName} · $${Number(p.amount).toFixed(2)}</strong><small>${p.paidAt} · ${p.method} · próximo ${p.nextDue||"sin fecha"}</small><div class="billing-meta">${p.reference||"Sin referencia"}</div></div>
+  </div>`).join("")||'<div class="muted">Todavía no hay pagos registrados.</div>';
 
   const overdue=all.filter(x=>x.label==="Atrasada").length;
   const soon=all.filter(x=>x.label==="Vence pronto").length;
   const result=document.getElementById("billingResult");
   if(overdue){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">COBROS PENDIENTES</span><h2>${overdue} suscripciÃ³n(es) atrasada(s)</h2><p>Revisa el pago y decide manualmente si corresponde suspender el negocio.</p>`;
+    result.innerHTML=`<span class="tag">COBROS PENDIENTES</span><h2>${overdue} suscripción(es) atrasada(s)</h2><p>Revisa el pago y decide manualmente si corresponde suspender el negocio.</p>`;
   }else if(soon){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">RENOVACIONES</span><h2>${soon} suscripciÃ³n(es) vencen pronto</h2><p>Conviene contactar o verificar el cobro antes de la fecha.</p>`;
+    result.innerHTML=`<span class="tag">RENOVACIONES</span><h2>${soon} suscripción(es) vencen pronto</h2><p>Conviene contactar o verificar el cobro antes de la fecha.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">AL DÃA</span><h2>Sin vencimientos urgentes</h2><p>Las suscripciones registradas no presentan atrasos segÃºn la informaciÃ³n disponible.</p>';
+    result.innerHTML='<span class="tag">AL DÍA</span><h2>Sin vencimientos urgentes</h2><p>Las suscripciones registradas no presentan atrasos según la información disponible.</p>';
   }
 };
 
@@ -6366,8 +6366,8 @@ SaaS.renewalAlertFor=function(businessId){
 
   let bucket="";
   if(days<0)bucket="Vencido";
-  else if(days<=priority)bucket="7 dÃ­as";
-  else if(days<=first)bucket="30 dÃ­as";
+  else if(days<=priority)bucket="7 días";
+  else if(days<=first)bucket="30 días";
   else return null;
 
   const b=SaaS.db.businesses.find(x=>x.id===businessId);
@@ -6398,7 +6398,7 @@ SaaS.markRenewalContacted=function(businessId,dueDate){
     });
   }
   SaaS.saveRenewalAlerts();
-  SaaS.audit?.("BILLING","Seguimiento de renovaciÃ³n registrado",{businessId,dueDate},businessId);
+  SaaS.audit?.("BILLING","Seguimiento de renovación registrado",{businessId,dueDate},businessId);
   SaaS.renderRenewalAlerts();
 };
 
@@ -6409,7 +6409,7 @@ SaaS.saveRenewalAlertPolicy=function(){
     SaaS.renewalAlerts.policy.priorityDays=SaaS.renewalAlerts.policy.firstAlertDays;
   }
   SaaS.saveRenewalAlerts();
-  SaaS.audit?.("BILLING","Ventanas de alerta de renovaciÃ³n actualizadas",SaaS.renewalAlerts.policy,"");
+  SaaS.audit?.("BILLING","Ventanas de alerta de renovación actualizadas",SaaS.renewalAlerts.policy,"");
   SaaS.renderRenewalAlerts();
   window.App?.toast?.("Alertas actualizadas");
 };
@@ -6435,12 +6435,12 @@ SaaS.renderRenewalAlerts=function(){
 
   box.innerHTML=visible.map(a=>{
     const cls=a.days<0?"overdue":a.days<=Number(SaaS.renewalAlerts.policy.priorityDays||7)?"soon":"";
-    const dayText=a.days<0?`${Math.abs(a.days)} dÃ­a(s) vencido`:a.days===0?"vence hoy":`vence en ${a.days} dÃ­a(s)`;
+    const dayText=a.days<0?`${Math.abs(a.days)} día(s) vencido`:a.days===0?"vence hoy":`vence en ${a.days} día(s)`;
     return `<div class="row renewal-row ${cls} ${a.contacted?"renewal-contacted":""}">
       <div style="flex:1">
         <strong>${a.businessName}</strong>
-        <small>${a.bucket} Â· ${a.dueDate} Â· ${dayText}</small>
-        <div class="renewal-meta">${a.contacted?"Contacto registrado para este vencimiento":"TodavÃ­a no hay contacto registrado"}</div>
+        <small>${a.bucket} · ${a.dueDate} · ${dayText}</small>
+        <div class="renewal-meta">${a.contacted?"Contacto registrado para este vencimiento":"Todavía no hay contacto registrado"}</div>
       </div>
       <div class="manage-actions">
         <span class="status ${a.contacted?"ok":""}">${a.contacted?"Contactado":"Pendiente"}</span>
@@ -6452,9 +6452,9 @@ SaaS.renderRenewalAlerts=function(){
   document.getElementById("renewalContactHistory").innerHTML=[...SaaS.renewalAlerts.contacts].reverse().slice(0,30).map(c=>{
     const b=SaaS.db.businesses.find(x=>x.id===c.businessId);
     return `<div class="row renewal-row">
-      <div><strong>${b?.name||c.businessId}</strong><small>Vencimiento ${c.dueDate} Â· contacto ${new Date(c.contactedAt).toLocaleString()} Â· ${c.by}</small></div>
+      <div><strong>${b?.name||c.businessId}</strong><small>Vencimiento ${c.dueDate} · contacto ${new Date(c.contactedAt).toLocaleString()} · ${c.by}</small></div>
     </div>`;
-  }).join("")||'<div class="muted">TodavÃ­a no hay seguimientos registrados.</div>';
+  }).join("")||'<div class="muted">Todavía no hay seguimientos registrados.</div>';
 
   const overdue=alerts.filter(a=>a.days<0&&!a.contacted).length;
   const urgent=alerts.filter(a=>a.days>=0&&a.days<=Number(SaaS.renewalAlerts.policy.priorityDays||7)&&!a.contacted).length;
@@ -6462,19 +6462,19 @@ SaaS.renderRenewalAlerts=function(){
 
   if(overdue){
     result.className="launch-result blocked";
-    result.innerHTML=`<span class="tag">ACCIÃ“N REQUERIDA</span><h2>${overdue} renovaciÃ³n(es) vencida(s) sin seguimiento</h2><p>Conviene contactar al negocio y registrar la gestiÃ³n antes de decidir cualquier suspensiÃ³n.</p>`;
+    result.innerHTML=`<span class="tag">ACCIÓN REQUERIDA</span><h2>${overdue} renovación(es) vencida(s) sin seguimiento</h2><p>Conviene contactar al negocio y registrar la gestión antes de decidir cualquier suspensión.</p>`;
   }else if(urgent){
     result.className="launch-result";
-    result.innerHTML=`<span class="tag">PRÃ“XIMOS VENCIMIENTOS</span><h2>${urgent} renovaciÃ³n(es) prioritarias</h2><p>EstÃ¡n dentro de la ventana de ${SaaS.renewalAlerts.policy.priorityDays} dÃ­as y aÃºn no tienen contacto registrado.</p>`;
+    result.innerHTML=`<span class="tag">PRÓXIMOS VENCIMIENTOS</span><h2>${urgent} renovación(es) prioritarias</h2><p>Están dentro de la ventana de ${SaaS.renewalAlerts.policy.priorityDays} días y aún no tienen contacto registrado.</p>`;
   }else{
     result.className="launch-result ready";
-    result.innerHTML='<span class="tag">CONTROLADO</span><h2>Sin renovaciones urgentes sin seguimiento</h2><p>Las alertas actuales estÃ¡n atendidas o todavÃ­a fuera de la ventana prioritaria.</p>';
+    result.innerHTML='<span class="tag">CONTROLADO</span><h2>Sin renovaciones urgentes sin seguimiento</h2><p>Las alertas actuales están atendidas o todavía fuera de la ventana prioritaria.</p>';
   }
 };
 
 SaaS.refreshRenewalAlerts=function(){
   SaaS.renderRenewalAlerts();
-  SaaS.audit?.("BILLING","Alertas de renovaciÃ³n revisadas",{},"");
+  SaaS.audit?.("BILLING","Alertas de renovación revisadas",{},"");
 };
 
 const oldRenderAll_191=SaaS.renderAll;
@@ -6513,10 +6513,10 @@ SaaS.createDiscount=function(){
  const code=document.getElementById("discountCode").value.trim().toUpperCase().replace(/\s+/g,"");
  const type=document.getElementById("discountType").value;
  const value=Number(document.getElementById("discountValue").value||0);
- if(!code)return alert("Escribe un cÃ³digo.");
- if(value<=0)return alert("Escribe un valor vÃ¡lido.");
+ if(!code)return alert("Escribe un código.");
+ if(value<=0)return alert("Escribe un valor válido.");
  if(type==="percent"&&value>100)return alert("El porcentaje no puede superar 100.");
- if(SaaS.discounts.coupons.some(c=>c.code===code))return alert("Ese cÃ³digo ya existe.");
+ if(SaaS.discounts.coupons.some(c=>c.code===code))return alert("Ese código ya existe.");
  const c={
   id:"coupon_"+SaaS.uid(),code,type,value,
   maxUses:Math.max(1,Number(document.getElementById("discountMaxUses").value||1)),
@@ -6527,7 +6527,7 @@ SaaS.createDiscount=function(){
  };
  if(c.endDate&&c.startDate&&c.endDate<c.startDate)return alert("El vencimiento no puede ser anterior al inicio.");
  SaaS.discounts.coupons.push(c);SaaS.saveDiscounts();
- SaaS.audit?.("BILLING","CupÃ³n creado",{code:c.code,type:c.type,value:c.value},"");
+ SaaS.audit?.("BILLING","Cupón creado",{code:c.code,type:c.type,value:c.value},"");
  SaaS.closeDiscountModal();SaaS.renderDiscounts();
 };
 
@@ -6544,7 +6544,7 @@ SaaS.discountState=function(c){
 SaaS.toggleDiscount=function(id){
  const c=SaaS.discounts.coupons.find(x=>x.id===id);if(!c)return;
  c.active=!c.active;SaaS.saveDiscounts();
- SaaS.audit?.("BILLING","Estado de cupÃ³n actualizado",{code:c.code,active:c.active},"");
+ SaaS.audit?.("BILLING","Estado de cupón actualizado",{code:c.code,active:c.active},"");
  SaaS.renderDiscounts();
 };
 
@@ -6553,9 +6553,9 @@ SaaS.applyDiscount=function(){
  const couponId=document.getElementById("discountApplyCoupon").value;
  const c=SaaS.discounts.coupons.find(x=>x.id===couponId);
  const b=SaaS.db.businesses.find(x=>x.id===businessId);
- if(!b||!c)return alert("Selecciona negocio y cupÃ³n.");
- if(SaaS.discountState(c)!=="Activo")return alert("Este cupÃ³n no estÃ¡ disponible.");
- if(SaaS.discounts.uses.some(u=>u.businessId===businessId&&u.couponId===couponId))return alert("Este negocio ya utilizÃ³ este cupÃ³n.");
+ if(!b||!c)return alert("Selecciona negocio y cupón.");
+ if(SaaS.discountState(c)!=="Activo")return alert("Este cupón no está disponible.");
+ if(SaaS.discounts.uses.some(u=>u.businessId===businessId&&u.couponId===couponId))return alert("Este negocio ya utilizó este cupón.");
 
  const sub=SaaS.billingSubscriptionFor?.(businessId);
  const base=Number(sub?.price||sub?.amount||0);
@@ -6567,7 +6567,7 @@ SaaS.applyDiscount=function(){
   baseAmount:base,discountAmount,finalAmount,appliedAt:new Date().toISOString()
  });
  SaaS.saveDiscounts();
- SaaS.audit?.("BILLING","CupÃ³n aplicado",{business:b.name,code:c.code,discountAmount},businessId);
+ SaaS.audit?.("BILLING","Cupón aplicado",{business:b.name,code:c.code,discountAmount},businessId);
  SaaS.renderDiscounts();
  window.App?.toast?.("Descuento registrado");
 };
@@ -6587,12 +6587,12 @@ SaaS.renderDiscounts=function(){
  box.innerHTML=[...coupons].reverse().map(c=>{
   const state=SaaS.discountState(c),count=uses.filter(u=>u.couponId===c.id).length;
   return `<div class="row discount-row ${state==="Activo"?"active":state==="Vencido"?"expired":""}">
-   <div style="flex:1"><strong>${c.code} Â· ${c.type==="percent"?c.value+"%":"$"+Number(c.value).toFixed(2)}</strong>
-   <small>${state} Â· ${count}/${c.maxUses} usos Â· ${c.startDate||"sin inicio"} â†’ ${c.endDate||"sin vencimiento"}</small>
-   <div class="discount-meta">${c.description||"Sin descripciÃ³n"}</div></div>
+   <div style="flex:1"><strong>${c.code} · ${c.type==="percent"?c.value+"%":"$"+Number(c.value).toFixed(2)}</strong>
+   <small>${state} · ${count}/${c.maxUses} usos · ${c.startDate||"sin inicio"} → ${c.endDate||"sin vencimiento"}</small>
+   <div class="discount-meta">${c.description||"Sin descripción"}</div></div>
    <button class="btn secondary tiny" onclick="SaaS.toggleDiscount('${c.id}')">${c.active?"Desactivar":"Activar"}</button>
   </div>`;
- }).join("")||'<div class="muted">TodavÃ­a no hay cupones.</div>';
+ }).join("")||'<div class="muted">Todavía no hay cupones.</div>';
 
  const bsel=document.getElementById("discountApplyBusiness");
  bsel.innerHTML=(SaaS.db.businesses||[]).map(b=>`<option value="${b.id}">${b.name}</option>`).join("");
@@ -6600,7 +6600,7 @@ SaaS.renderDiscounts=function(){
  csel.innerHTML=coupons.filter(c=>SaaS.discountState(c)==="Activo").map(c=>`<option value="${c.id}">${c.code}</option>`).join("");
 
  document.getElementById("discountUsageList").innerHTML=[...uses].reverse().slice(0,30).map(u=>`<div class="row discount-row active">
-  <div><strong>${u.businessName} Â· ${u.code}</strong><small>Base $${Number(u.baseAmount).toFixed(2)} Â· descuento $${Number(u.discountAmount).toFixed(2)} Â· final $${Number(u.finalAmount).toFixed(2)}</small>
+  <div><strong>${u.businessName} · ${u.code}</strong><small>Base $${Number(u.baseAmount).toFixed(2)} · descuento $${Number(u.discountAmount).toFixed(2)} · final $${Number(u.finalAmount).toFixed(2)}</small>
   <div class="discount-meta">${new Date(u.appliedAt).toLocaleString()}</div></div>
  </div>`).join("")||'<div class="muted">No hay descuentos aplicados.</div>';
 };
@@ -6639,7 +6639,7 @@ SaaS.openInvoiceModal=function(){
   const due=new Date(Date.now()+15*86400000).toISOString().slice(0,10);
 
   document.getElementById("invoiceNumber").value=SaaS.nextInvoiceNumber();
-  document.getElementById("invoiceConcept").value="SuscripciÃ³n SAMBRIX";
+  document.getElementById("invoiceConcept").value="Suscripción SAMBRIX";
   document.getElementById("invoiceSubtotal").value="0";
   document.getElementById("invoiceDiscount").value="0";
   document.getElementById("invoiceIssuedAt").value=today;
@@ -6665,8 +6665,8 @@ SaaS.createInvoice=function(){
   const discount=Math.max(0,Number(document.getElementById("invoiceDiscount").value||0));
 
   if(!businessId)return alert("Selecciona un negocio.");
-  if(!number)return alert("Escribe el nÃºmero de factura.");
-  if(SaaS.invoices.some(i=>i.number===number))return alert("Ese nÃºmero ya existe.");
+  if(!number)return alert("Escribe el número de factura.");
+  if(SaaS.invoices.some(i=>i.number===number))return alert("Ese número ya existe.");
   if(!concept)return alert("Escribe el concepto.");
   if(discount>subtotal)return alert("El descuento no puede superar el subtotal.");
 
@@ -6698,7 +6698,7 @@ SaaS.createInvoice=function(){
 
 SaaS.updateInvoiceStatus=function(id,status){
   const inv=SaaS.invoices.find(x=>x.id===id);if(!inv)return;
-  if(status==="Anulada"&&!confirm(`Â¿Anular ${inv.number}?`))return;
+  if(status==="Anulada"&&!confirm(`¿Anular ${inv.number}?`))return;
   inv.status=status;
   inv.updatedAt=new Date().toISOString();
   if(status==="Pagada")inv.paidAt=inv.updatedAt;
@@ -6739,9 +6739,9 @@ SaaS.renderInvoices=function(){
     const cls=i.status==="Pagada"?"paid":i.status==="Anulada"?"void":i.status==="Borrador"?"draft":"";
     return `<div class="row invoice-row ${cls}">
       <div style="flex:1">
-        <strong>${i.number} Â· ${i.businessName}</strong>
-        <small>${i.status} Â· emitida ${i.issuedAt||"â€”"} Â· vence ${i.dueAt||"â€”"}</small>
-        <div class="invoice-meta">${i.concept}${i.notes?` Â· ${i.notes}`:""}</div>
+        <strong>${i.number} · ${i.businessName}</strong>
+        <small>${i.status} · emitida ${i.issuedAt||"—"} · vence ${i.dueAt||"—"}</small>
+        <div class="invoice-meta">${i.concept}${i.notes?` · ${i.notes}`:""}</div>
       </div>
       <div style="text-align:right">
         <div class="invoice-total">$${Number(i.total||0).toFixed(2)}</div>
@@ -6789,15 +6789,15 @@ SaaS.renderAccountStatements=function(){
  document.getElementById("statementBalanceTotal").textContent="$"+totals.balance.toFixed(2);
  document.getElementById("statementDiscountTotal").textContent="$"+totals.discount.toFixed(2);
  box.innerHTML=rows.map(({b,s})=>`<div class="row statement-row ${s.overdue?"overdue":s.balance?"due":""}">
-   <div style="flex:1"><strong>${b.name}</strong><small>Facturado $${s.invoiced.toFixed(2)} Â· Pagado $${s.paid.toFixed(2)} Â· Balance $${s.balance.toFixed(2)}</small>
-   <div class="statement-meta">${s.invoices} factura(s) Â· ${s.payments} pago(s) Â· descuentos $${s.discount.toFixed(2)} Â· ${s.overdue} vencida(s)</div></div>
-   <span class="status ${!s.balance?"ok":""}">${s.balance?"Pendiente":"Al dÃ­a"}</span>
+   <div style="flex:1"><strong>${b.name}</strong><small>Facturado $${s.invoiced.toFixed(2)} · Pagado $${s.paid.toFixed(2)} · Balance $${s.balance.toFixed(2)}</small>
+   <div class="statement-meta">${s.invoices} factura(s) · ${s.payments} pago(s) · descuentos $${s.discount.toFixed(2)} · ${s.overdue} vencida(s)</div></div>
+   <span class="status ${!s.balance?"ok":""}">${s.balance?"Pendiente":"Al día"}</span>
  </div>`).join("")||'<div class="muted">No hay negocios.</div>';
  const overdue=rows.filter(x=>x.s.overdue).length;
  const result=document.getElementById("statementResult");
  if(overdue){result.className="launch-result blocked";result.innerHTML=`<span class="tag">CARTERA VENCIDA</span><h2>${overdue} negocio(s) con factura vencida</h2><p>Revisa renovaciones y seguimiento de cobro.</p>`}
  else if(totals.balance){result.className="launch-result";result.innerHTML=`<span class="tag">SALDO PENDIENTE</span><h2>$${totals.balance.toFixed(2)} por cobrar</h2><p>No hay facturas vencidas detectadas, pero existe balance abierto.</p>`}
- else{result.className="launch-result ready";result.innerHTML='<span class="tag">AL DÃA</span><h2>Sin balance pendiente registrado</h2><p>La cartera comercial aparece conciliada con los datos disponibles.</p>'}
+ else{result.className="launch-result ready";result.innerHTML='<span class="tag">AL DÍA</span><h2>Sin balance pendiente registrado</h2><p>La cartera comercial aparece conciliada con los datos disponibles.</p>'}
 };
 SaaS.refreshAccountStatements=function(){SaaS.renderAccountStatements();SaaS.audit?.("BILLING","Estados de cuenta revisados",{},"")};
 const oldRenderAll_194=SaaS.renderAll;
@@ -6827,11 +6827,11 @@ SaaS.renderSaasMetrics=function(){
 
  const groups={};
  activeSubs.forEach(s=>{const key=s.planName||s.planId||"Sin plan";groups[key]=(groups[key]||0)+1});
- planBox.innerHTML=Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([name,count])=>`<div class="row metrics-row"><div style="flex:1"><strong>${name}</strong><small>${count} suscripciÃ³n(es)</small></div><b>${count}</b></div>`).join("")||'<div class="muted">No hay suscripciones activas.</div>';
+ planBox.innerHTML=Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([name,count])=>`<div class="row metrics-row"><div style="flex:1"><strong>${name}</strong><small>${count} suscripción(es)</small></div><b>${count}</b></div>`).join("")||'<div class="muted">No hay suscripciones activas.</div>';
 
  document.getElementById("metricsRiskList").innerHTML=risks.map(({b,status})=>`<div class="row metrics-row risk"><div><strong>${b.name}</strong><small>${status.label}</small></div></div>`).join("")||'<div class="row metrics-row"><div><strong>Sin riesgo comercial inmediato</strong><small>No hay atrasos o suspensiones detectadas.</small></div></div>';
 };
-SaaS.refreshSaasMetrics=function(){SaaS.renderSaasMetrics();SaaS.audit?.("BILLING","MÃ©tricas SaaS actualizadas",{},"")};
+SaaS.refreshSaasMetrics=function(){SaaS.renderSaasMetrics();SaaS.audit?.("BILLING","Métricas SaaS actualizadas",{},"")};
 const oldRenderAll_195=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_195();SaaS.renderSaasMetrics();};
 
@@ -6840,17 +6840,17 @@ SaaS.renderAll=function(){oldRenderAll_195();SaaS.renderSaasMetrics();};
 /* ---- js/saas/sambrix-review-gate.js ---- */
 SaaS.REVIEW_VISUAL=[
  {name:"Portada SAMBRIX",detail:"Nombre, marca y acceso se ven correctos."},
- {name:"SuperAdmin",detail:"MenÃº, negocios, soporte, cobros y paneles cargan sin superponerse."},
- {name:"Negocio",detail:"Abre un tenant y confirma que se entiende quÃ© negocio estÃ¡ activo."},
- {name:"Cliente pÃºblico",detail:"La portada/reserva pÃºblica se ve clara y con la marca correcta."},
- {name:"MÃ³vil",detail:"Abre el paquete en un telÃ©fono y revisa que botones/modales no se corten."}
+ {name:"SuperAdmin",detail:"Menú, negocios, soporte, cobros y paneles cargan sin superponerse."},
+ {name:"Negocio",detail:"Abre un tenant y confirma que se entiende qué negocio está activo."},
+ {name:"Cliente público",detail:"La portada/reserva pública se ve clara y con la marca correcta."},
+ {name:"Móvil",detail:"Abre el paquete en un teléfono y revisa que botones/modales no se corten."}
 ];
 SaaS.REVIEW_REAL=[
- {name:"Login Firebase real",detail:"SuperAdmin y dueÃ±o deben entrar con cuentas reales."},
- {name:"Aislamiento",detail:"Un dueÃ±o no debe ver otro negocio."},
- {name:"SincronizaciÃ³n",detail:"Crear una cita en un telÃ©fono y verla en otro."},
- {name:"ImÃ¡genes",detail:"Subir/cambiar una imagen y verla desde otro dispositivo."},
- {name:"Reserva cliente",detail:"Reserva pÃºblica debe llegar al tenant correcto."},
+ {name:"Login Firebase real",detail:"SuperAdmin y dueño deben entrar con cuentas reales."},
+ {name:"Aislamiento",detail:"Un dueño no debe ver otro negocio."},
+ {name:"Sincronización",detail:"Crear una cita en un teléfono y verla en otro."},
+ {name:"Imágenes",detail:"Subir/cambiar una imagen y verla desde otro dispositivo."},
+ {name:"Reserva cliente",detail:"Reserva pública debe llegar al tenant correcto."},
  {name:"Reglas Firebase",detail:"Probar lecturas/escrituras permitidas y bloqueadas."}
 ];
 SaaS.renderReviewGate=function(){
@@ -6859,9 +6859,9 @@ SaaS.renderReviewGate=function(){
  document.getElementById("reviewGateRealList").innerHTML=SaaS.REVIEW_REAL.map((x,i)=>`<div class="row review-row pending"><div class="diag-mark">${i+1}</div><div><strong>${x.name}</strong><small>${x.detail}</small></div></div>`).join("");
  const result=document.getElementById("reviewGateResult");
  result.className="launch-result ready";
- result.innerHTML='<span class="tag">MOMENTO DE REVISAR</span><h2>La construcciÃ³n base llegÃ³ a un punto estable</h2><p>Ahora corresponde una revisiÃ³n visual y luego las pruebas reales de Firebase y dos dispositivos antes de seguir agregando funciones.</p>';
+ result.innerHTML='<span class="tag">MOMENTO DE REVISAR</span><h2>La construcción base llegó a un punto estable</h2><p>Ahora corresponde una revisión visual y luego las pruebas reales de Firebase y dos dispositivos antes de seguir agregando funciones.</p>';
 };
-SaaS.refreshReviewGate=function(){SaaS.renderReviewGate();SaaS.audit?.("SYSTEM","Puerta de revisiÃ³n recalculada",{},"")};
+SaaS.refreshReviewGate=function(){SaaS.renderReviewGate();SaaS.audit?.("SYSTEM","Puerta de revisión recalculada",{},"")};
 const oldRenderAll_196=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_196();SaaS.renderReviewGate();};
 
@@ -6906,13 +6906,13 @@ SaaS.buildAlerts=function(){
     const days=SaaS.daysUntil?.(b.nextPayment);
 
     if(label==="Vencido"||b.status==="Suspendido"){
-      alerts.push({id:"sub-"+b.id,severity:"critical",kind:"subscription",businessId:b.id,title:`${b.name}: suscripciÃ³n ${label.toLowerCase()}`,detail:"El negocio requiere revisiÃ³n de pago o reactivaciÃ³n.",action:"Abrir suscripciÃ³n"});
+      alerts.push({id:"sub-"+b.id,severity:"critical",kind:"subscription",businessId:b.id,title:`${b.name}: suscripción ${label.toLowerCase()}`,detail:"El negocio requiere revisión de pago o reactivación.",action:"Abrir suscripción"});
     }else if(days!==null&&days>=0&&days<=7){
-      alerts.push({id:"due-"+b.id,severity:"warning",kind:"payment",businessId:b.id,title:`${b.name}: vence en ${days} dÃ­a(s)`,detail:`PrÃ³ximo pago: ${b.nextPayment}`,action:"Revisar cobro"});
+      alerts.push({id:"due-"+b.id,severity:"warning",kind:"payment",businessId:b.id,title:`${b.name}: vence en ${days} día(s)`,detail:`Próximo pago: ${b.nextPayment}`,action:"Revisar cobro"});
     }
 
     if(!b.ownerEmail){
-      alerts.push({id:"mail-"+b.id,severity:"warning",kind:"security",businessId:b.id,title:`${b.name}: dueÃ±o sin correo`,detail:"Agrega un correo real para recuperaciÃ³n de acceso y soporte.",action:"Abrir negocio"});
+      alerts.push({id:"mail-"+b.id,severity:"warning",kind:"security",businessId:b.id,title:`${b.name}: dueño sin correo`,detail:"Agrega un correo real para recuperación de acceso y soporte.",action:"Abrir negocio"});
     }
 
     if(!b.branches?.length){
@@ -6921,17 +6921,17 @@ SaaS.buildAlerts=function(){
 
     const tenantRaw=localStorage.getItem(SaaS.tenantKey?.(b.id)||"");
     if(!tenantRaw){
-      alerts.push({id:"state-"+b.id,severity:"info",kind:"sync",businessId:b.id,title:`${b.name}: sin copia local en este dispositivo`,detail:"Puede ser normal si nunca abriste este negocio aquÃ­.",action:"Revisar"});
+      alerts.push({id:"state-"+b.id,severity:"info",kind:"sync",businessId:b.id,title:`${b.name}: sin copia local en este dispositivo`,detail:"Puede ser normal si nunca abriste este negocio aquí.",action:"Revisar"});
     }
   });
 
   const recentSupport=(SaaS.db.supportAudit||[]).filter(x=>Date.now()-new Date(x.at).getTime()<24*3600000);
   if(recentSupport.length){
-    alerts.push({id:"support-recent",severity:"info",kind:"support",title:`${recentSupport.length} acceso(s) de soporte en 24h`,detail:"Revisa la auditorÃ­a si necesitas verificar cambios realizados.",action:"Ver auditorÃ­a"});
+    alerts.push({id:"support-recent",severity:"info",kind:"support",title:`${recentSupport.length} acceso(s) de soporte en 24h`,detail:"Revisa la auditoría si necesitas verificar cambios realizados.",action:"Ver auditoría"});
   }
 
   if(!window.FirebaseBridge?.connected){
-    alerts.push({id:"firebase-offline",severity:"warning",kind:"sync",title:"Firebase no conectado",detail:"La aplicaciÃ³n puede seguir localmente, pero la sincronizaciÃ³n multi-dispositivo no estÃ¡ activa.",action:"ConfiguraciÃ³n"});
+    alerts.push({id:"firebase-offline",severity:"warning",kind:"sync",title:"Firebase no conectado",detail:"La aplicación puede seguir localmente, pero la sincronización multi-dispositivo no está activa.",action:"Configuración"});
   }
 
   SaaS.alerts=alerts;
@@ -6977,15 +6977,15 @@ SaaS.renderGlobalAudit=function(){
     const text=`${x.businessName||""} ${x.user||""} ${x.action||""} ${x.type||""}`.toLowerCase();
     return (!q||text.includes(q))&&(!type||x.type===type);
   });
-  box.innerHTML=`<table class="sambrix-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Negocio</th><th>Usuario</th><th>AcciÃ³n</th><th>Detalle</th></tr></thead><tbody>${list.map(x=>`<tr>
+  box.innerHTML=`<table class="sambrix-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Negocio</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>${list.map(x=>`<tr>
     <td><span class="audit-time">${new Date(x.at).toLocaleString()}</span></td>
-    <td>${x.type}</td><td>${x.businessName||"Plataforma"}</td><td>${x.user||"â€”"}</td><td><span class="audit-action">${x.action}</span></td>
-    <td>${Object.keys(x.detail||{}).length?JSON.stringify(x.detail):"â€”"}</td>
+    <td>${x.type}</td><td>${x.businessName||"Plataforma"}</td><td>${x.user||"—"}</td><td><span class="audit-action">${x.action}</span></td>
+    <td>${Object.keys(x.detail||{}).length?JSON.stringify(x.detail):"—"}</td>
   </tr>`).join("")}</tbody></table>`;
 };
 
 SaaS.exportAuditCSV=function(){
-  const rows=[["Fecha","Tipo","Negocio","Usuario","AcciÃ³n","Detalle"]];
+  const rows=[["Fecha","Tipo","Negocio","Usuario","Acción","Detalle"]];
   [...(SaaS.globalAudit||[])].forEach(x=>rows.push([x.at,x.type,x.businessName||"",x.user||"",x.action||"",JSON.stringify(x.detail||{})]));
   const csv=rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n");
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
@@ -6996,20 +6996,20 @@ SaaS.runHealthCheck=function(){
   const checks=[];
   const add=(name,status,detail)=>checks.push({name,status,detail});
 
-  add("Firebase",window.FirebaseBridge?.connected?"ok":"warn",window.FirebaseBridge?.connected?"Conectado a Firebase Authentication.":"Trabajando sin conexiÃ³n Firebase.");
-  add("Tiempo real",window.FirebaseBridge?.realtime?"ok":"warn",window.FirebaseBridge?.realtime?"SincronizaciÃ³n en tiempo real activa.":"Tiempo real no activo en este dispositivo.");
-  add("CatÃ¡logo de negocios",SaaS.db.businesses?.length?"ok":"bad",`${SaaS.db.businesses?.length||0} negocio(s) registrados.`);
+  add("Firebase",window.FirebaseBridge?.connected?"ok":"warn",window.FirebaseBridge?.connected?"Conectado a Firebase Authentication.":"Trabajando sin conexión Firebase.");
+  add("Tiempo real",window.FirebaseBridge?.realtime?"ok":"warn",window.FirebaseBridge?.realtime?"Sincronización en tiempo real activa.":"Tiempo real no activo en este dispositivo.");
+  add("Catálogo de negocios",SaaS.db.businesses?.length?"ok":"bad",`${SaaS.db.businesses?.length||0} negocio(s) registrados.`);
   add("Planes",SaaS.db.plans?.length>=3?"ok":"warn",`${SaaS.db.plans?.length||0} plan(es) configurados.`);
   add("Contexto actual",SaaS.getContext()?.businessId?"ok":"bad",SaaS.getContext()?.businessId||"Sin businessId.");
   add("Sucursal actual",SaaS.getContext()?.branchId?"ok":"warn",SaaS.getContext()?.branchId||"Sin branchId.");
 
   const invalidBusinesses=(SaaS.db.businesses||[]).filter(b=>!b.id||!b.name||!b.branches?.length);
-  add("Integridad de negocios",invalidBusinesses.length?"bad":"ok",invalidBusinesses.length?`${invalidBusinesses.length} negocio(s) incompletos.`:"Todos los negocios tienen estructura mÃ­nima.");
+  add("Integridad de negocios",invalidBusinesses.length?"bad":"ok",invalidBusinesses.length?`${invalidBusinesses.length} negocio(s) incompletos.`:"Todos los negocios tienen estructura mínima.");
 
   const recommendations=[];
   checks.filter(c=>c.status!=="ok").forEach(c=>{
-    if(c.name==="Firebase")recommendations.push("Conecta Firebase desde ConfiguraciÃ³n para sincronizaciÃ³n multi-dispositivo.");
-    else if(c.name==="Tiempo real")recommendations.push("Activa sincronizaciÃ³n en tiempo real despuÃ©s de conectar Firebase.");
+    if(c.name==="Firebase")recommendations.push("Conecta Firebase desde Configuración para sincronización multi-dispositivo.");
+    else if(c.name==="Tiempo real")recommendations.push("Activa sincronización en tiempo real después de conectar Firebase.");
     else if(c.name==="Integridad de negocios")recommendations.push("Revisa negocios sin nombre, ID o sucursal principal.");
     else recommendations.push(`Revisar: ${c.name}.`);
   });
@@ -7025,8 +7025,8 @@ SaaS.runHealthCheck=function(){
   document.getElementById("healthBusinesses")&&(document.getElementById("healthBusinesses").textContent=(SaaS.db.businesses||[]).length);
   document.getElementById("healthUsers")&&(document.getElementById("healthUsers").textContent=(window.FirebaseBridge?.user?1:0));
   const bad=checks.filter(c=>c.status==="bad").length,warn=checks.filter(c=>c.status==="warn").length;
-  document.getElementById("healthOverall")&&(document.getElementById("healthOverall").textContent=bad?"CrÃ­tico":warn?"AtenciÃ³n":"Excelente");
-  SaaS.audit("SYNC","RevisiÃ³n de salud del sistema",{bad,warn});
+  document.getElementById("healthOverall")&&(document.getElementById("healthOverall").textContent=bad?"Crítico":warn?"Atención":"Excelente");
+  SaaS.audit("SYNC","Revisión de salud del sistema",{bad,warn});
 };
 
 const oldStartSupport_138=SaaS.startSupport;
@@ -7034,9 +7034,9 @@ SaaS.startSupport=function(id){SaaS.audit("SUPPORT","Entrada a modo soporte",{},
 const oldExitSupport_138=SaaS.exitSupport;
 SaaS.exitSupport=function(){const id=SaaS.getContext()?.businessId;SaaS.audit("SUPPORT","Salida de modo soporte",{},id);return oldExitSupport_138()};
 const oldRenew_138=SaaS.renewBusiness;
-SaaS.renewBusiness=function(id,months){SaaS.audit("SUBSCRIPTION",`RenovaciÃ³n ${months} mes(es)`,{months},id);return oldRenew_138(id,months)};
+SaaS.renewBusiness=function(id,months){SaaS.audit("SUBSCRIPTION",`Renovación ${months} mes(es)`,{months},id);return oldRenew_138(id,months)};
 const oldSuspend_138=SaaS.suspendBusiness;
-SaaS.suspendBusiness=function(id){const b=SaaS.db.businesses.find(x=>x.id===id);SaaS.audit("SUBSCRIPTION",b?.status==="Suspendido"?"ReactivaciÃ³n":"SuspensiÃ³n",{},id);return oldSuspend_138(id)};
+SaaS.suspendBusiness=function(id){const b=SaaS.db.businesses.find(x=>x.id===id);SaaS.audit("SUBSCRIPTION",b?.status==="Suspendido"?"Reactivación":"Suspensión",{},id);return oldSuspend_138(id)};
 
 const oldRenderAll_138=SaaS.renderAll;
 SaaS.renderAll=function(){oldRenderAll_138();SaaS.renderAlerts();SaaS.renderGlobalAudit()};
@@ -7048,12 +7048,12 @@ SaaS.addons=SaaS.addons||[];
 SaaS.businessAddons=SaaS.businessAddons||{};
 
 SaaS.defaultAddons=[
-  {id:"payroll",code:"payroll",name:"NÃ³mina PRO",icon:"$",price:19,description:"Comisiones, pagos, adelantos y liquidaciÃ³n del personal."},
+  {id:"payroll",code:"payroll",name:"Nómina PRO",icon:"$",price:19,description:"Comisiones, pagos, adelantos y liquidación del personal."},
   {id:"whatsapp",code:"whatsapp_pro",name:"WhatsApp PRO",icon:"W",price:15,description:"Recordatorios, confirmaciones y mensajes operativos."},
-  {id:"loyalty",code:"loyalty",name:"FidelizaciÃ³n",icon:"â˜…",price:12,description:"Puntos, recompensas, cumpleaÃ±os y clientes frecuentes."},
-  {id:"reports",code:"advanced_reports",name:"Reportes PRO",icon:"â†—",price:18,description:"Indicadores avanzados, comparativos y anÃ¡lisis del negocio."},
-  {id:"store",code:"online_store",name:"Tienda Online",icon:"â–£",price:20,description:"CatÃ¡logo de productos, pedidos y control comercial."},
-  {id:"multibranch",code:"multi_branch",name:"Multi-sucursal",icon:"â–¦",price:25,description:"Control central de varias sucursales bajo el mismo negocio."}
+  {id:"loyalty",code:"loyalty",name:"Fidelización",icon:"★",price:12,description:"Puntos, recompensas, cumpleaños y clientes frecuentes."},
+  {id:"reports",code:"advanced_reports",name:"Reportes PRO",icon:"↗",price:18,description:"Indicadores avanzados, comparativos y análisis del negocio."},
+  {id:"store",code:"online_store",name:"Tienda Online",icon:"▣",price:20,description:"Catálogo de productos, pedidos y control comercial."},
+  {id:"multibranch",code:"multi_branch",name:"Multi-sucursal",icon:"▦",price:25,description:"Control central de varias sucursales bajo el mismo negocio."}
 ];
 
 SaaS.loadAddons=function(){
@@ -7088,12 +7088,12 @@ SaaS.renderAddons=function(){
   document.getElementById("addonActiveCount")&&(document.getElementById("addonActiveCount").textContent=active);
   document.getElementById("addonMRR")&&(document.getElementById("addonMRR").textContent=`$${mrr.toFixed(2)}`);
   document.getElementById("addonCatalogCount")&&(document.getElementById("addonCatalogCount").textContent=SaaS.addons.length);
-  document.getElementById("addonTop")&&(document.getElementById("addonTop").textContent=top&&installs[top.id]?top.name:"â€”");
+  document.getElementById("addonTop")&&(document.getElementById("addonTop").textContent=top&&installs[top.id]?top.name:"—");
 
   catalog.innerHTML=SaaS.addons.map(a=>`<article class="addon-card">
     <div class="addon-icon">${a.icon||"+"}</div><div><strong>${a.name}</strong><p>${a.description||""}</p></div>
     <div class="addon-price">$${Number(a.price||0).toFixed(2)} <small>/ mes</small></div>
-    <small>${installs[a.id]||0} instalaciÃ³n(es)</small>
+    <small>${installs[a.id]||0} instalación(es)</small>
     <div class="addon-actions"><button class="btn secondary tiny" onclick="SaaS.editAddon('${a.id}')">Editar</button></div>
   </article>`).join("");
 
@@ -7109,14 +7109,14 @@ SaaS.renderAddons=function(){
 SaaS.renderBusinessAddonManager=function(){
   const box=document.getElementById("businessAddonManager");if(!box)return;
   const businessId=document.getElementById("addonBusinessSelect")?.value||"";
-  if(!businessId){box.innerHTML='<div class="muted">Selecciona un negocio para administrar sus mÃ³dulos.</div>';return}
+  if(!businessId){box.innerHTML='<div class="muted">Selecciona un negocio para administrar sus módulos.</div>';return}
   box.innerHTML=SaaS.addons.map(a=>{
     const on=SaaS.isAddonEnabled(businessId,a.id);
     return `<article class="addon-card ${on?"enabled":""}">
       <div class="addon-switch"><div class="addon-icon">${a.icon||"+"}</div><span class="status-pill ${on?"Activo":"Suspendido"}">${on?"Activo":"Desactivado"}</span></div>
       <strong>${a.name}</strong><p>${a.description||""}</p>
       <div class="addon-price">$${Number(a.price||0).toFixed(2)} <small>/ mes</small></div>
-      <button class="btn ${on?"secondary":"primary"}" onclick="SaaS.toggleAddon('${businessId}','${a.id}')">${on?"Desactivar":"Activar mÃ³dulo"}</button>
+      <button class="btn ${on?"secondary":"primary"}" onclick="SaaS.toggleAddon('${businessId}','${a.id}')">${on?"Desactivar":"Activar módulo"}</button>
     </article>`;
   }).join("");
 };
@@ -7136,7 +7136,7 @@ SaaS.saveAddonForm=function(){
   const name=document.getElementById("addonName").value.trim();
   const price=Number(document.getElementById("addonPrice").value||0);
   const code=document.getElementById("addonCode").value.trim().replace(/\s+/g,"_").toLowerCase();
-  if(!name||!code)return alert("Nombre y cÃ³digo son obligatorios.");
+  if(!name||!code)return alert("Nombre y código son obligatorios.");
   const item={id:SaaS.editingAddonId||SaaS.uid(),name,price,code,icon:document.getElementById("addonIcon").value.trim()||"+",description:document.getElementById("addonDescription").value.trim()};
   const i=SaaS.addons.findIndex(a=>a.id===item.id);if(i>=0)SaaS.addons[i]=item;else SaaS.addons.push(item);
   SaaS.saveAddons();SaaS.audit?.("SUBSCRIPTION",i>=0?"Add-on editado":"Add-on creado",{addon:item.name});SaaS.closeAddonModal();SaaS.renderAddons();
@@ -7208,14 +7208,14 @@ SaaS.renderCRM=function(){
     ["new","Nuevos",count("new"),"Primera etapa"],
     ["recurring","Recurrentes",count("recurring"),"Ya regresaron"],
     ["vip","VIP",count("vip"),"Alto valor"],
-    ["risk","Por recuperar",count("risk"),"MÃ¡s de 60 dÃ­as"]
+    ["risk","Por recuperar",count("risk"),"Más de 60 días"]
   ].map(x=>`<div class="crm-segment"><span class="crm-badge ${x[0]}">${x[1]}</span><b>${x[2]}</b><small>${x[3]}</small></div>`).join("");
 
   const rec=[];
-  if(count("risk"))rec.push(`Hay ${count("risk")} cliente(s) que podrÃ­an recuperarse con una promociÃ³n o mensaje.`);
+  if(count("risk"))rec.push(`Hay ${count("risk")} cliente(s) que podrían recuperarse con una promoción o mensaje.`);
   if(count("new")>count("recurring"))rec.push("Conviene crear una recompensa para lograr una segunda visita.");
   if(count("vip"))rec.push(`Protege a tus ${count("vip")} cliente(s) VIP con beneficios exclusivos.`);
-  if(!rows.length)rec.push("TodavÃ­a no hay datos suficientes de clientes para generar recomendaciones.");
+  if(!rows.length)rec.push("Todavía no hay datos suficientes de clientes para generar recomendaciones.");
   document.getElementById("crmRecommendations").innerHTML=rec.map(x=>`<div class="row"><span>${x}</span></div>`).join("");
 
   SaaS.renderCRMTable();
@@ -7230,12 +7230,12 @@ SaaS.renderCRMTable=function(){
     return (!q||text.includes(q))&&(!filter||c.segment===filter);
   });
   const names={new:"Nuevo",recurring:"Recurrente",vip:"VIP",risk:"Por recuperar"};
-  box.innerHTML=`<table class="sambrix-table"><thead><tr><th>Cliente</th><th>Segmento</th><th>Visitas</th><th>Valor registrado</th><th>Ãšltima visita</th><th>Contacto</th></tr></thead><tbody>${rows.map(c=>`<tr>
+  box.innerHTML=`<table class="sambrix-table"><thead><tr><th>Cliente</th><th>Segmento</th><th>Visitas</th><th>Valor registrado</th><th>Última visita</th><th>Contacto</th></tr></thead><tbody>${rows.map(c=>`<tr>
     <td><strong>${c.name||"Cliente"}</strong></td>
     <td><span class="crm-badge ${c.segment}">${names[c.segment]}</span></td>
     <td>${c.visits}</td><td>$${Number(c.spend||0).toFixed(2)}</td>
-    <td>${c.last?c.last.toLocaleDateString():"â€”"}</td>
-    <td>${c.phone||c.email||"â€”"}</td>
+    <td>${c.last?c.last.toLocaleDateString():"—"}</td>
+    <td>${c.phone||c.email||"—"}</td>
   </tr>`).join("")}</tbody></table>`;
 };
 
@@ -7249,7 +7249,7 @@ SaaS.renderAll=function(){oldRenderAll_140();SaaS.renderCRM()};
 SaaS.openMembers=function(businessId){
   const b=SaaS.db.businesses.find(x=>x.id===businessId);if(!b)return;
   document.getElementById("businessUsersBusinessId").value=businessId;
-  document.getElementById("businessUsersTitle").textContent=`Usuarios Â· ${b.name}`;
+  document.getElementById("businessUsersTitle").textContent=`Usuarios · ${b.name}`;
   document.getElementById("businessUsersModal").classList.remove("hidden");
   SaaS.renderMembers();
 };
@@ -7260,7 +7260,7 @@ SaaS.renderMembers=async function(){
   const box=document.getElementById("businessMembersList");
   try{
     const list=await SaaSAuthAdmin.listBusinessMembers(id);
-    box.innerHTML=list.map(m=>`<div class="row"><div><strong>${m.name||m.email}</strong><small>${m.email} Â· ${m.role}${m.active===false?' Â· ACCESO SUSPENDIDO':''}</small></div>${m.role==='owner'?'':(m.active===false?`<button class="btn secondary" onclick="SaaS.reactivateMember('${m.uid}')">Reactivar</button>`:`<button class="btn danger" onclick="SaaS.removeMember('${m.uid}')">Suspender acceso</button>`)}</div>`).join("")||'<div class="muted">Sin usuarios Firebase en este negocio.</div>';
+    box.innerHTML=list.map(m=>`<div class="row"><div><strong>${m.name||m.email}</strong><small>${m.email} · ${m.role}${m.active===false?' · ACCESO SUSPENDIDO':''}</small></div>${m.role==='owner'?'':(m.active===false?`<button class="btn secondary" onclick="SaaS.reactivateMember('${m.uid}')">Reactivar</button>`:`<button class="btn danger" onclick="SaaS.removeMember('${m.uid}')">Suspender acceso</button>`)}</div>`).join("")||'<div class="muted">Sin usuarios Firebase en este negocio.</div>';
   }catch(e){box.innerHTML=`<div class="muted">${e.message}</div>`}
 };
 SaaS.createMember=async function(){
@@ -7280,7 +7280,7 @@ SaaS.createMember=async function(){
 };
 SaaS.removeMember=async function(uid){
   const businessId=document.getElementById("businessUsersBusinessId").value;
-  if(!confirm("Â¿Suspender el acceso de este usuario? PodrÃ¡s reactivarlo despuÃ©s."))return;
+  if(!confirm("¿Suspender el acceso de este usuario? Podrás reactivarlo después."))return;
   try{await SaaSAuthAdmin.removeBusinessMember(businessId,uid);await SaaS.renderMembers();window.App?.toast?.("Acceso suspendido")}catch(e){window.App?.toast?.(e.message)}
 };
 
@@ -7395,7 +7395,7 @@ SaaS.requireProtectedAction=function(action,entityId="",detail={}){
     SaaS.requestPermission(action,entityId,detail);
     window.App?.toast?.("Solicitud enviada al administrador");
   }else{
-    window.App?.toast?.("No tienes permiso para realizar esta acciÃ³n");
+    window.App?.toast?.("No tienes permiso para realizar esta acción");
   }
   return false;
 };
@@ -7407,24 +7407,24 @@ SaaS.renderSecurity=function(){
   document.getElementById("securityBusinessCount").textContent=SaaS.db.businesses.length;
   document.getElementById("securitySensitiveCount").textContent=SaaS.protectedActions.length;
   document.getElementById("securityCurrentRole").textContent=SaaS.currentSecurityRole().toUpperCase();
-  document.getElementById("securityCurrentUser").textContent=window.FirebaseBridge?.user?.email||"SesiÃ³n local";
+  document.getElementById("securityCurrentUser").textContent=window.FirebaseBridge?.user?.email||"Sesión local";
 
   list.innerHTML=[...SaaS.permissionRequests].reverse().map(r=>`<div class="row security-request ${r.status}">
-    <div><strong>${r.businessName||"Plataforma"} Â· ${r.action}</strong><small>${r.requestedBy} Â· ${new Date(r.createdAt).toLocaleString()} Â· ${r.status}</small></div>
+    <div><strong>${r.businessName||"Plataforma"} · ${r.action}</strong><small>${r.requestedBy} · ${new Date(r.createdAt).toLocaleString()} · ${r.status}</small></div>
     ${r.status==="pending"?`<div class="security-actions"><button class="btn primary tiny" onclick="SaaS.resolvePermission('${r.id}','approved')">Aprobar</button><button class="btn secondary tiny" onclick="SaaS.resolvePermission('${r.id}','denied')">Rechazar</button></div>`:""}
   </div>`).join("")||'<div class="muted">No hay solicitudes.</div>';
 
-  document.getElementById("protectedActionsList").innerHTML=SaaS.protectedActions.map(a=>`<div class="row"><div><strong>${a.name}</strong><small>${a.requestable?"Puede solicitar autorizaciÃ³n":"Solo rol autorizado"}</small></div><span class="permission-chip">${a.roles.join(", ")}</span></div>`).join("");
+  document.getElementById("protectedActionsList").innerHTML=SaaS.protectedActions.map(a=>`<div class="row"><div><strong>${a.name}</strong><small>${a.requestable?"Puede solicitar autorización":"Solo rol autorizado"}</small></div><span class="permission-chip">${a.roles.join(", ")}</span></div>`).join("");
 
-  const perms=["Ver negocio","Editar negocio","Personal","Clientes","Inventario","Caja","Solicitar eliminaciÃ³n","SuperAdmin"];
+  const perms=["Ver negocio","Editar negocio","Personal","Clientes","Inventario","Caja","Solicitar eliminación","SuperAdmin"];
   const roles=[
     ["SuperAdmin",[1,1,1,1,1,1,1,1]],
-    ["DueÃ±o",[1,1,1,1,1,1,1,0]],
+    ["Dueño",[1,1,1,1,1,1,1,0]],
     ["Gerente",[1,0,0,1,1,1,1,0]],
     ["Cajero",[1,0,0,0,0,1,1,0]],
     ["Barbero",[1,0,0,0,0,0,1,0]]
   ];
-  document.getElementById("roleMatrix").innerHTML=`<table class="sambrix-table"><thead><tr><th>Rol</th>${perms.map(p=>`<th>${p}</th>`).join("")}</tr></thead><tbody>${roles.map(r=>`<tr><td><strong>${r[0]}</strong></td>${r[1].map(v=>`<td><span class="permission-chip ${v?"yes":"no"}">${v?"SÃ­":"No"}</span></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  document.getElementById("roleMatrix").innerHTML=`<table class="sambrix-table"><thead><tr><th>Rol</th>${perms.map(p=>`<th>${p}</th>`).join("")}</tr></thead><tbody>${roles.map(r=>`<tr><td><strong>${r[0]}</strong></td>${r[1].map(v=>`<td><span class="permission-chip ${v?"yes":"no"}">${v?"Sí":"No"}</span></td>`).join("")}</tr>`).join("")}</tbody></table>`;
 };
 
 const oldRenderAll_142=SaaS.renderAll;
@@ -7434,25 +7434,25 @@ SaaS.renderAll=function(){oldRenderAll_142();SaaS.renderSecurity()};
 
 /* ---- js/saas/saas-onboarding.js ---- */
 SaaS.ONBOARDING_TIMEZONES={
- "DO":{name:"RepÃºblica Dominicana",zones:[["America/Santo_Domingo","Santo Domingo (UTC-4)"]]},
+ "DO":{name:"República Dominicana",zones:[["America/Santo_Domingo","Santo Domingo (UTC-4)"]]},
  "PR":{name:"Puerto Rico",zones:[["America/Puerto_Rico","Puerto Rico (UTC-4)"]]},
- "US":{name:"Estados Unidos",zones:[["America/New_York","Este"],["America/Chicago","Central"],["America/Denver","MontaÃ±a"],["America/Los_Angeles","PacÃ­fico"],["America/Phoenix","Arizona"],["America/Anchorage","Alaska"],["Pacific/Honolulu","HawÃ¡i"]]},
- "MX":{name:"MÃ©xico",zones:[["America/Mexico_City","Ciudad de MÃ©xico"],["America/Cancun","CancÃºn"],["America/Monterrey","Monterrey"],["America/Tijuana","Tijuana"]]},
- "CO":{name:"Colombia",zones:[["America/Bogota","BogotÃ¡"]]},
+ "US":{name:"Estados Unidos",zones:[["America/New_York","Este"],["America/Chicago","Central"],["America/Denver","Montaña"],["America/Los_Angeles","Pacífico"],["America/Phoenix","Arizona"],["America/Anchorage","Alaska"],["Pacific/Honolulu","Hawái"]]},
+ "MX":{name:"México",zones:[["America/Mexico_City","Ciudad de México"],["America/Cancun","Cancún"],["America/Monterrey","Monterrey"],["America/Tijuana","Tijuana"]]},
+ "CO":{name:"Colombia",zones:[["America/Bogota","Bogotá"]]},
  "VE":{name:"Venezuela",zones:[["America/Caracas","Caracas"]]},
  "EC":{name:"Ecuador",zones:[["America/Guayaquil","Guayaquil"]]},
- "PE":{name:"PerÃº",zones:[["America/Lima","Lima"]]},
+ "PE":{name:"Perú",zones:[["America/Lima","Lima"]]},
  "CL":{name:"Chile",zones:[["America/Santiago","Santiago"]]},
  "AR":{name:"Argentina",zones:[["America/Argentina/Buenos_Aires","Buenos Aires"]]},
- "BR":{name:"Brasil",zones:[["America/Sao_Paulo","SÃ£o Paulo"],["America/Manaus","Manaus"],["America/Recife","Recife"]]},
- "PA":{name:"PanamÃ¡",zones:[["America/Panama","PanamÃ¡"]]},
+ "BR":{name:"Brasil",zones:[["America/Sao_Paulo","São Paulo"],["America/Manaus","Manaus"],["America/Recife","Recife"]]},
+ "PA":{name:"Panamá",zones:[["America/Panama","Panamá"]]},
  "CR":{name:"Costa Rica",zones:[["America/Costa_Rica","Costa Rica"]]},
  "GT":{name:"Guatemala",zones:[["America/Guatemala","Guatemala"]]},
  "SV":{name:"El Salvador",zones:[["America/El_Salvador","El Salvador"]]},
  "HN":{name:"Honduras",zones:[["America/Tegucigalpa","Tegucigalpa"]]},
  "NI":{name:"Nicaragua",zones:[["America/Managua","Managua"]]},
- "ES":{name:"EspaÃ±a",zones:[["Europe/Madrid","PenÃ­nsula"],["Atlantic/Canary","Islas Canarias"]]},
- "CA":{name:"CanadÃ¡",zones:[["America/Toronto","Toronto"],["America/Winnipeg","Winnipeg"],["America/Edmonton","Edmonton"],["America/Vancouver","Vancouver"],["America/Halifax","Halifax"]]},
+ "ES":{name:"España",zones:[["Europe/Madrid","Península"],["Atlantic/Canary","Islas Canarias"]]},
+ "CA":{name:"Canadá",zones:[["America/Toronto","Toronto"],["America/Winnipeg","Winnipeg"],["America/Edmonton","Edmonton"],["America/Vancouver","Vancouver"],["America/Halifax","Halifax"]]},
  "GB":{name:"Reino Unido",zones:[["Europe/London","Londres"]]},
  "PT":{name:"Portugal",zones:[["Europe/Lisbon","Lisboa"]]},
  "OTHER":{name:"Otro",zones:[["UTC","UTC"]]}
@@ -7475,7 +7475,7 @@ SaaS.onboarding={step:1,planId:""};
 
 SaaS.renderOnboarding=function(){
  const b=document.getElementById("onboardingBusinessList");if(!b)return;
- b.innerHTML=(SaaS.db.businesses||[]).map(x=>`<div class="row"><div><strong>${x.name}</strong><small>${x.ownerEmail||"Sin correo"} Â· ${x.status||"â€”"}</small></div></div>`).join("")||'<div class="muted">TodavÃ­a no hay negocios creados.</div>';
+ b.innerHTML=(SaaS.db.businesses||[]).map(x=>`<div class="row"><div><strong>${x.name}</strong><small>${x.ownerEmail||"Sin correo"} · ${x.status||"—"}</small></div></div>`).join("")||'<div class="muted">Todavía no hay negocios creados.</div>';
 };
 
 SaaS.openOnboarding=function(){
@@ -7510,9 +7510,9 @@ SaaS.nextOnboarding=function(){
    const pw=document.getElementById("obOwnerPassword").value;
    const pw2=document.getElementById("obOwnerPasswordConfirm").value;
    if(!name||!email)return alert("Completa nombre y correo del propietario.");
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return alert("Escribe un correo vÃ¡lido.");
-   if(pw.length<8)return alert("La contraseÃ±a temporal debe tener al menos 8 caracteres.");
-   if(pw!==pw2)return alert("Las contraseÃ±as no coinciden.");
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return alert("Escribe un correo válido.");
+   if(pw.length<8)return alert("La contraseña temporal debe tener al menos 8 caracteres.");
+   if(pw!==pw2)return alert("Las contraseñas no coinciden.");
  }
  if(s===1){
    document.getElementById("obBranchCity").value=document.getElementById("obBusinessCity").value;
@@ -7536,16 +7536,16 @@ SaaS.showOnboardingStep=function(){
 
 SaaS.renderOnboardingSummary=function(){
  const p=SaaS.getPlan(SaaS.onboarding.planId);
- const country=SaaS.ONBOARDING_TIMEZONES[document.getElementById("obCountry").value]?.name||"â€”";
+ const country=SaaS.ONBOARDING_TIMEZONES[document.getElementById("obCountry").value]?.name||"—";
  const rows=[
   ["Negocio",document.getElementById("obBusinessName").value],
   ["Tipo",document.getElementById("obBusinessType").value],
   ["Propietario",document.getElementById("obOwnerName").value],
   ["Correo de acceso",document.getElementById("obOwnerEmail").value],
-  ["PaÃ­s",country],
+  ["País",country],
   ["Zona horaria",document.getElementById("obTimezone").value],
   ["Sucursal",document.getElementById("obBranchName").value],
-  ["Plan",p?.name||"â€”"],
+  ["Plan",p?.name||"—"],
   ["Marca",document.getElementById("obBrandName").value]
  ];
  document.getElementById("obSummary").innerHTML=rows.map(r=>`<div class="row"><span>${r[0]}</span><strong>${r[1]}</strong></div>`).join("");
@@ -7564,26 +7564,26 @@ SaaS.tryCreateOwnerAccess=async function({businessId,name,email,password}){
      if(window.App?.PRODUCTION_MODE)throw error;
      if(b){
        const local=await SaaS.createLocalReviewCredential?.(b,password);
-       return {status:"local-review",detail:`Firebase pendiente (${error?.message||"error"}). Se creÃ³ acceso local de prueba.`};
+       return {status:"local-review",detail:`Firebase pendiente (${error?.message||"error"}). Se creó acceso local de prueba.`};
      }
      return {status:"pending",detail:`Negocio creado. Acceso Firebase pendiente: ${error?.message||"no disponible"}`};
    }
  }
 
- if(window.App?.PRODUCTION_MODE)throw new Error("Firebase no estÃ¡ listo para crear el acceso del propietario.");
+ if(window.App?.PRODUCTION_MODE)throw new Error("Firebase no está listo para crear el acceso del propietario.");
  if(b&&SaaS.createLocalReviewCredential)return await SaaS.createLocalReviewCredential(b,password);
- return {status:"pending",detail:"Propietario registrado. ActivaciÃ³n Firebase pendiente."};
+ return {status:"pending",detail:"Propietario registrado. Activación Firebase pendiente."};
 };
 
 SaaS.showOnboardingSuccess=function(business,access){
  document.getElementById("obSuccessBusinessName").textContent=business.name;
- document.getElementById("obSuccessOwner").textContent=`Propietario: ${business.owner} Â· ${business.ownerEmail}`;
+ document.getElementById("obSuccessOwner").textContent=`Propietario: ${business.owner} · ${business.ownerEmail}`;
  const box=document.getElementById("obSuccessAccessState");
  box.className=access.status==="active"?"launch-result ready":"launch-result";
  box.innerHTML=access.status==="active"
   ?`<span class="tag">ACCESO ACTIVO</span><h2>Propietario creado</h2><p>${access.detail}</p>`
   :access.status==="local-review"
-    ?`<span class="tag">PRUEBA LOCAL</span><h2>Acceso local disponible</h2><p>${access.detail} No se considera acceso de producciÃ³n.</p>`
+    ?`<span class="tag">PRUEBA LOCAL</span><h2>Acceso local disponible</h2><p>${access.detail} No se considera acceso de producción.</p>`
     :`<span class="tag">NEGOCIO CREADO</span><h2>Propietario pendiente de Firebase</h2><p>${access.detail}</p>`;
  const modal=document.getElementById("onboardingSuccessModal");
  modal?.classList.remove("hidden");modal?.classList.add("open");
@@ -7607,9 +7607,9 @@ SaaS.createFromOnboarding=async function(){
 
  try{
    if(window.App?.PRODUCTION_MODE){
-     if(!window.FirebaseBridge?.connected)throw new Error("No hay conexiÃ³n con Firebase. Vuelve a iniciar sesiÃ³n e intÃ©ntalo de nuevo.");
+     if(!window.FirebaseBridge?.connected)throw new Error("No hay conexión con Firebase. Vuelve a iniciar sesión e inténtalo de nuevo.");
      await window.SaaSAuthAdmin?.refreshAccess?.();
-     if(!window.SaaSAuthAdmin?.isSuperAdmin?.())throw new Error("Tu sesiÃ³n no tiene permisos de SuperAdmin para crear negocios.");
+     if(!window.SaaSAuthAdmin?.isSuperAdmin?.())throw new Error("Tu sesión no tiene permisos de SuperAdmin para crear negocios.");
    }
    const ownerEmail=document.getElementById("obOwnerEmail").value.trim().toLowerCase();
    if((SaaS.db.businesses||[]).some(b=>String(b.ownerEmail||"").toLowerCase()===ownerEmail)){
@@ -7739,12 +7739,12 @@ SaaS.createFromOnboarding=async function(){
    }
    let message=error?.message||"No se pudo crear el negocio.";
    if(ownerAccessCreated){
-     message="El negocio y su propietario se crearon en Firebase, pero fallÃ³ la actualizaciÃ³n del catÃ¡logo general. No lo vuelvas a crear: pulsa Actualizar o vuelve a iniciar sesiÃ³n para reintentar la sincronizaciÃ³n. Detalle: "+message;
+     message="El negocio y su propietario se crearon en Firebase, pero falló la actualización del catálogo general. No lo vuelvas a crear: pulsa Actualizar o vuelve a iniciar sesión para reintentar la sincronización. Detalle: "+message;
    }
    const code=String(error?.code||"");
-   if(code.includes("email-already-in-use"))message="Ese correo ya estÃ¡ registrado en Firebase. Usa otro correo para el propietario o vincula la cuenta existente.";
-   else if(code.includes("permission-denied"))message="Firebase rechazÃ³ la operaciÃ³n por permisos. Publica las reglas de Firestore de esta versiÃ³n y vuelve a intentarlo.";
-   else if(code.includes("weak-password"))message="La contraseÃ±a del propietario no cumple la seguridad mÃ­nima.";
+   if(code.includes("email-already-in-use"))message="Ese correo ya está registrado en Firebase. Usa otro correo para el propietario o vincula la cuenta existente.";
+   else if(code.includes("permission-denied"))message="Firebase rechazó la operación por permisos. Publica las reglas de Firestore de esta versión y vuelve a intentarlo.";
+   else if(code.includes("weak-password"))message="La contraseña del propietario no cumple la seguridad mínima.";
    alert(message);
  }finally{
    if(button){button.disabled=false;button.textContent="Crear negocio y propietario";}
@@ -7787,7 +7787,7 @@ SaaS.deriveOwnerPasswordHash=async function(password,salt,iterations=SaaS.ownerC
 };
 
 SaaS.createLocalReviewCredential=async function(business,password){
-  if(!business||!password||password.length<8)throw new Error("Usa una contraseÃ±a de al menos 8 caracteres.");
+  if(!business||!password||password.length<8)throw new Error("Usa una contraseña de al menos 8 caracteres.");
   const salt=crypto.getRandomValues(new Uint8Array(16));
   const hash=await SaaS.deriveOwnerPasswordHash(password,salt);
   business.localReviewCredential={
@@ -7801,7 +7801,7 @@ SaaS.createLocalReviewCredential=async function(business,password){
   const owner=(business.members||[]).find(m=>String(m.role||"").toLowerCase()==="owner");
   if(owner)owner.authStatus="local-review";
   SaaS.save();
-  return {status:"local-review",detail:"Acceso local de prueba creado. No sustituye Firebase para producciÃ³n."};
+  return {status:"local-review",detail:"Acceso local de prueba creado. No sustituye Firebase para producción."};
 };
 
 SaaS.verifyLocalReviewCredential=async function(business,password){
@@ -7871,7 +7871,7 @@ SaaS.loginBusinessOwner=async function(email,password){
 
   // Defensive tenant assertion: never continue into another business.
   if(String(window.App?.db?.meta?.businessId||"")!==String(b.id)){
-    throw new Error("SAMBRIX bloqueÃ³ una carga de negocio incorrecta.");
+    throw new Error("SAMBRIX bloqueó una carga de negocio incorrecta.");
   }
 
   SaaS.session={
@@ -7908,7 +7908,7 @@ SaaS.renderOwnerAccessBadge=function(){
 
   if(SaaS.session?.reviewAccess){
     badge.classList.remove("hidden");
-    role.textContent="OWNER Â· PRUEBA LOCAL";
+    role.textContent="OWNER · PRUEBA LOCAL";
     business.textContent=SaaS.currentBusiness?.()?.name||"";
     badge.dataset.accessMode="local-review";
   }
@@ -7917,15 +7917,15 @@ SaaS.renderOwnerAccessBadge=function(){
 SaaS.openOwnerAccessSetup=function(businessId){
   const b=SaaS.db.businesses.find(x=>x.id===businessId);if(!b)return;
   document.getElementById("ownerAccessBusinessId").value=businessId;
-  document.getElementById("ownerAccessSetupTitle").textContent=`Acceso Â· ${b.name}`;
+  document.getElementById("ownerAccessSetupTitle").textContent=`Acceso · ${b.name}`;
   document.getElementById("ownerAccessEmail").value=b.ownerEmail||"";
   document.getElementById("ownerAccessPassword").value="";
   document.getElementById("ownerAccessPasswordConfirm").value="";
 
   const firebaseReady=!!window.FirebaseBridge?.connected && !!window.SaaSAuthAdmin?.createBusinessMember;
   document.getElementById("ownerAccessModeNote").innerHTML=firebaseReady
-    ?'<strong>ProducciÃ³n Firebase</strong><span>Se intentarÃ¡ crear un acceso real asociado a este negocio.</span>'
-    :'<strong>Modo de prueba local</strong><span>La contraseÃ±a se guarda Ãºnicamente como hash PBKDF2. Sirve para probar Business localmente, pero no cuenta como acceso de producciÃ³n.</span>';
+    ?'<strong>Producción Firebase</strong><span>Se intentará crear un acceso real asociado a este negocio.</span>'
+    :'<strong>Modo de prueba local</strong><span>La contraseña se guarda únicamente como hash PBKDF2. Sirve para probar Business localmente, pero no cuenta como acceso de producción.</span>';
 
   const modal=document.getElementById("ownerAccessSetupModal");
   modal?.classList.remove("hidden");
@@ -7947,8 +7947,8 @@ SaaS.saveOwnerAccessSetup=async function(){
   const password=document.getElementById("ownerAccessPassword").value;
   const confirmPassword=document.getElementById("ownerAccessPasswordConfirm").value;
 
-  if(password.length<8)return alert("La contraseÃ±a debe tener al menos 8 caracteres.");
-  if(password!==confirmPassword)return alert("Las contraseÃ±as no coinciden.");
+  if(password.length<8)return alert("La contraseña debe tener al menos 8 caracteres.");
+  if(password!==confirmPassword)return alert("Las contraseñas no coinciden.");
 
   const btn=document.getElementById("saveOwnerAccessSetup");
   if(btn){
@@ -7961,7 +7961,7 @@ SaaS.saveOwnerAccessSetup=async function(){
     let result=null;
     const firebaseReady=!!window.FirebaseBridge?.connected && !!window.SaaSAuthAdmin?.createBusinessMember;
     if(window.App?.PRODUCTION_MODE && !firebaseReady){
-      throw new Error("Firebase debe estar conectado para crear accesos de producciÃ³n.");
+      throw new Error("Firebase debe estar conectado para crear accesos de producción.");
     }
 
     if(firebaseReady){
@@ -7980,7 +7980,7 @@ SaaS.saveOwnerAccessSetup=async function(){
       }catch(error){
         if(window.App?.PRODUCTION_MODE) throw error;
         result=await SaaS.createLocalReviewCredential(b,password);
-        result.detail=`Firebase no pudo crear el usuario (${error?.message||"error"}). Se creÃ³ acceso local de prueba.`;
+        result.detail=`Firebase no pudo crear el usuario (${error?.message||"error"}). Se creó acceso local de prueba.`;
       }
     }else{
       result=await SaaS.createLocalReviewCredential(b,password);
@@ -8053,16 +8053,16 @@ SaaS.portal={
 
     if(mode==="superadmin"){
       if(userLabel)userLabel.childNodes[0].nodeValue="Correo";
-      if(pinLabel)pinLabel.childNodes[0].nodeValue="ContraseÃ±a";
+      if(pinLabel)pinLabel.childNodes[0].nodeValue="Contraseña";
       if(userInput){userInput.type="email";userInput.value="";userInput.placeholder="superadmin@sambrix.com";}
-      if(pinInput){pinInput.value="";pinInput.placeholder="Tu contraseÃ±a";}
+      if(pinInput){pinInput.value="";pinInput.placeholder="Tu contraseña";}
       if(hint){hint.textContent="Acceso protegido con Firebase. Solo cuentas autorizadas de SuperAdmin.";hint.classList.remove("hidden");}
     }else{
       if(userLabel)userLabel.childNodes[0].nodeValue="Correo";
-      if(pinLabel)pinLabel.childNodes[0].nodeValue="ContraseÃ±a";
+      if(pinLabel)pinLabel.childNodes[0].nodeValue="Contraseña";
       if(userInput){userInput.type="email";userInput.value="";userInput.placeholder="propietario@negocio.com";}
-      if(pinInput){pinInput.value="";pinInput.placeholder="Tu contraseÃ±a";}
-      if(hint){hint.textContent="Usa el correo y la contraseÃ±a asignados al propietario.";hint.classList.remove("hidden");}
+      if(pinInput){pinInput.value="";pinInput.placeholder="Tu contraseña";}
+      if(hint){hint.textContent="Usa el correo y la contraseña asignados al propietario.";hint.classList.remove("hidden");}
     }
   },
 
@@ -8074,7 +8074,7 @@ SaaS.portal={
     const demoBusiness={
       id:SaaS.portal._demoBusinessId,
       name:"SAMBRIX Demo Studio",
-      type:"SalÃ³n / BarberÃ­a",
+      type:"Salón / Barbería",
       owner:"Usuario Demo",
       ownerEmail:"demo@sambrix.local",
       city:"Demo",
@@ -8089,10 +8089,10 @@ SaaS.portal={
     A.db=A.clone(A.seed);
     A.db.business.name="SAMBRIX Demo Studio";
     A.db.business.clientApp.brandName="SAMBRIX Demo Studio";
-    A.db.business.clientApp.heroTitle="Reserva tu prÃ³xima cita";
-    A.db.business.clientApp.heroSubtitle="DemostraciÃ³n de la experiencia que verÃ¡ el cliente.";
+    A.db.business.clientApp.heroTitle="Reserva tu próxima cita";
+    A.db.business.clientApp.heroSubtitle="Demostración de la experiencia que verá el cliente.";
     A.db.business.clientApp.promotions=[
-      {id:"demo-promo",title:"Bienvenida SAMBRIX",text:"PromociÃ³n demostrativa"}
+      {id:"demo-promo",title:"Bienvenida SAMBRIX",text:"Promoción demostrativa"}
     ];
     A.db.meta={businessId:demoBusiness.id,branchId:"demo-main",demo:true};
     A.ensurePermissionsData?.();
@@ -8133,7 +8133,7 @@ SaaS.portal={
     SaaS.portal.prepareDemoState();
     window.App?.renderAll?.();
     window.App?.openClientApp?.();
-    window.App?.toast?.("Modo demostraciÃ³n de cliente");
+    window.App?.toast?.("Modo demostración de cliente");
   },
 
   demo(){
@@ -8194,7 +8194,7 @@ SaaS.ROLE_PAGES={
   client:[]
 };
 
-SaaS.normalizeRole=function(role){role=String(role||"").trim().toLowerCase();const map={"dueÃ±o":"owner","dueno":"owner","owner":"owner","administrador":"admin","admin":"admin","gerente":"manager","manager":"manager","cajero":"cashier","cashier":"cashier","barbero":"barber","profesional":"barber","empleado":"barber","barber":"barber","recepciÃ³n":"reception","recepcion":"reception","recepcionista":"reception","reception":"reception","superadmin":"superadmin","super_admin":"superadmin"};return map[role]||role||"guest"};
+SaaS.normalizeRole=function(role){role=String(role||"").trim().toLowerCase();const map={"dueño":"owner","dueno":"owner","owner":"owner","administrador":"admin","admin":"admin","gerente":"manager","manager":"manager","cajero":"cashier","cashier":"cashier","barbero":"barber","profesional":"barber","empleado":"barber","barber":"barber","recepción":"reception","recepcion":"reception","recepcionista":"reception","reception":"reception","superadmin":"superadmin","super_admin":"superadmin"};return map[role]||role||"guest"};
 
 // Permisos de escritura por dominio. Deben mantenerse alineados con saas-cloud.js y Firestore.
 SaaS.DOMAIN_WRITE_ROLES={
@@ -8208,7 +8208,7 @@ SaaS.DOMAIN_WRITE_ROLES={
   history:new Set(["superadmin","owner","admin","manager"])
 };
 SaaS.canWriteDomain=function(domain){const role=SaaS.normalizeRole(SaaS.session?.role);return !!SaaS.DOMAIN_WRITE_ROLES[String(domain||"").toLowerCase()]?.has(role)};
-SaaS.requireDomainWrite=function(domain,message){if(SaaS.canWriteDomain(domain))return true;window.App?.toast?.(message||"No tienes permiso para realizar esta operaciÃ³n");return false};
+SaaS.requireDomainWrite=function(domain,message){if(SaaS.canWriteDomain(domain))return true;window.App?.toast?.(message||"No tienes permiso para realizar esta operación");return false};
 
 SaaS.resolveFirebaseSession=async function(){const user=window.FirebaseBridge?.user;if(!user){SaaS.session={role:"guest",user:null,businessId:"",branchId:""};return SaaS.session}try{const access=await window.SaaSAuthAdmin?.refreshAccess?.();if(access?.superAdmin){SaaS.session={role:"superadmin",user,businessId:"",branchId:""};return SaaS.session}const resolved=await window.SaaSAuthAdmin?.resolveMyBusiness?.();if(resolved?.membership&&resolved?.business){const m=resolved.membership,b=resolved.business;if(!SaaS.db.businesses.some(x=>x.id===b.id)){SaaS.db.businesses.push(b);SaaS.save?.()}SaaS.session={role:SaaS.normalizeRole(m.role),user,businessId:b.id,branchId:b?.branches?.[0]?.id||""};if(SaaS.getContext()?.businessId!==b.id)SaaS.switchTenant?.(b.id,{branchId:SaaS.session.branchId,support:false});return SaaS.session}const memberships=await window.SaaSAuthAdmin?.myBusinessMemberships?.()||[];if(memberships.length){const m=memberships[0],b=SaaS.db.businesses.find(x=>x.id===m.businessId);if(b){SaaS.session={role:SaaS.normalizeRole(m.role),user,businessId:m.businessId,branchId:b?.branches?.[0]?.id||""};if(SaaS.getContext()?.businessId!==m.businessId)SaaS.switchTenant?.(m.businessId,{branchId:SaaS.session.branchId,support:false});return SaaS.session}}}catch(e){console.warn("[SAMBRIX session]",e)}SaaS.session={role:"guest",user,businessId:"",branchId:""};return SaaS.session};
 SaaS.pageAllowed=function(page){const role=SaaS.session?.role||"guest",pages=SaaS.ROLE_PAGES[role]||[];return pages.includes("*")||pages.includes(page)};
@@ -8545,32 +8545,32 @@ document.getElementById("maintenanceQuickToggleBtn")?.addEventListener("click",S
 
 /* ===== FASE 20.5 ALTA COMPLETA ===== */
 document.getElementById("obCountry")?.addEventListener("change",SaaS.renderOnboardingTimezones);
-/* FASE 20.6 â€” reconciliaciÃ³n comercial */
+/* FASE 20.6 — reconciliación comercial */
 if(!SaaS.db)SaaS.load?.();
 SaaS.ensureSubscriptionRecords?.();
 SaaS.renderSubscriptions?.();
 
-/* FASE 20.7 â€” normalizaciÃ³n de ciclos */
+/* FASE 20.7 — normalización de ciclos */
 SaaS.ensureRenewalDates?.();
 SaaS.ensureSubscriptionRecords?.();
 SaaS.renderSubscriptions?.();
 
-/* ===== FASE 20.8 â€” reconciliaciÃ³n de entregas ===== */
+/* ===== FASE 20.8 — reconciliación de entregas ===== */
 SaaS.reconcileDeliveryStates?.();
 SaaS.renderActivation?.();
 SaaS.renderTrainingHandoff?.();
 
-/* ===== FASE 20.9 â€” ACCESO PROPIETARIO ===== */
+/* ===== FASE 20.9 — ACCESO PROPIETARIO ===== */
 document.getElementById("closeOwnerAccessSetupModal")?.addEventListener("click",SaaS.closeOwnerAccessSetup);
 document.getElementById("cancelOwnerAccessSetup")?.addEventListener("click",SaaS.closeOwnerAccessSetup);
 document.getElementById("saveOwnerAccessSetup")?.addEventListener("click",SaaS.saveOwnerAccessSetup);
 
 
-/* ===== FASE 20.13 â€” AISLAMIENTO TENANT ===== */
+/* ===== FASE 20.13 — AISLAMIENTO TENANT ===== */
 (SaaS.db.businesses||[]).forEach(b=>SaaS.reconcileTenantIsolation?.(b.id));
 
 
-/* ===== FASE 20.15 â€” TERMINOLOGÃA DINÃMICA ===== */
+/* ===== FASE 20.15 — TERMINOLOGÍA DINÁMICA ===== */
 SaaS.businessTerms=function(business){
   const type=String(business?.type||"").toLowerCase();
 
@@ -8580,21 +8580,21 @@ SaaS.businessTerms=function(business){
   if(type.includes("barber")){
     professionalSingular="Barbero";
     professionalPlural="Barberos";
-  }else if(type.includes("salÃ³n")||type.includes("salon")||type.includes("belleza")){
+  }else if(type.includes("salón")||type.includes("salon")||type.includes("belleza")){
     professionalSingular="Estilista";
     professionalPlural="Estilistas";
-  }else if(type.includes("uÃ±a")||type.includes("nail")){
+  }else if(type.includes("uña")||type.includes("nail")){
     professionalSingular="Profesional";
     professionalPlural="Profesionales";
   }else if(type.includes("spa")){
     professionalSingular="Terapeuta";
     professionalPlural="Terapeutas";
-  }else if(type.includes("clÃ­nica")||type.includes("clinica")||type.includes("consultorio")){
+  }else if(type.includes("clínica")||type.includes("clinica")||type.includes("consultorio")){
     professionalSingular="Profesional";
     professionalPlural="Profesionales";
   }else if(type.includes("taller")){
-    professionalSingular="TÃ©cnico";
-    professionalPlural="TÃ©cnicos";
+    professionalSingular="Técnico";
+    professionalPlural="Técnicos";
   }
 
   return {
@@ -8639,7 +8639,7 @@ SaaS.applyBusinessTerminology=function(){
   });
 };
 
-/* FASE 20.15 â€” aplicar tÃ©rminos del negocio activo */
+/* FASE 20.15 — aplicar términos del negocio activo */
 const oldRenderAll_2015=SaaS.renderAll;
 SaaS.renderAll=function(){
   const r=oldRenderAll_2015();
@@ -8647,7 +8647,7 @@ SaaS.renderAll=function(){
   return r;
 };
 
-/* ===== FASE 20.16 â€” TERMINOLOGÃA BUSINESS COMPLETA ===== */
+/* ===== FASE 20.16 — TERMINOLOGÍA BUSINESS COMPLETA ===== */
 const oldRenderAll_2016=SaaS.renderAll;
 SaaS.renderAll=function(){
   const r=oldRenderAll_2016();
@@ -8656,11 +8656,11 @@ SaaS.renderAll=function(){
   return r;
 };
 
-/* ===== FASE 20.18 â€” PLAN POR NEGOCIO ===== */
+/* ===== FASE 20.18 — PLAN POR NEGOCIO ===== */
 SaaS.applyPlanUI?.();
 
 
-/* ===== FASE 20.20 â€” REGLA FINAL DE PLAN (NO TOCA SUPERADMIN) ===== */
+/* ===== FASE 20.20 — REGLA FINAL DE PLAN (NO TOCA SUPERADMIN) ===== */
 SaaS.applyPlanUI?.();
 SaaS.renderCurrentPlanBadge?.();
 
@@ -8668,7 +8668,7 @@ SaaS.renderCurrentPlanBadge?.();
 setTimeout(()=>SaaS.renderBrandingPlanAccess?.(),0);
 
 
-/* ===== FASE 20.27 â€” PERSONALIZACIÃ“N PRO ===== */
+/* ===== FASE 20.27 — PERSONALIZACIÓN PRO ===== */
 SaaS.featureAllowed=function(page,business=SaaS.currentBusiness()){
   if(!business)return false;
 
@@ -8706,7 +8706,7 @@ SaaS.applyPlanUI=function(){
   SaaS.renderBrandingPlanAccess?.();
 };
 
-/* ===== FASE 20.28 â€” REFRESCO FINAL DE PERSONALIZACIÃ“N ===== */
+/* ===== FASE 20.28 — REFRESCO FINAL DE PERSONALIZACIÓN ===== */
 setTimeout(()=>{
   SaaS.renderBrandingPlanAccess?.();
   SaaS.renderWhiteLabel?.();
@@ -8717,7 +8717,7 @@ setTimeout(()=>{
 ;
 
 /* ---- js/agenda-20-30.js ---- */
-/* Compatibilidad temporal: la lÃ³gica activa de agenda vive en agenda-scheduling.js. */
+/* Compatibilidad temporal: la lógica activa de agenda vive en agenda-scheduling.js. */
 (function(){
  const A=window.App;if(!A)return;
  const load=()=>{
@@ -8733,7 +8733,7 @@ setTimeout(()=>{
 ;
 
 /* ---- js/client-accounts-20-31.js ---- */
-/* Compatibilidad temporal: la lÃ³gica activa vive en client-accounts.js. */
+/* Compatibilidad temporal: la lógica activa vive en client-accounts.js. */
 (function(){
  if(window.__sambrixClientAccountsLoaded)return;
  window.__sambrixClientAccountsLoaded=true;
@@ -8745,7 +8745,7 @@ setTimeout(()=>{
 ;
 
 /* ---- js/appointment-approval-20-32.js ---- */
-/* Compatibilidad temporal: la lÃ³gica activa vive en appointment-approval.js. */
+/* Compatibilidad temporal: la lógica activa vive en appointment-approval.js. */
 (function(){
  if(window.__sambrixAppointmentApprovalLoaded)return;
  window.__sambrixAppointmentApprovalLoaded=true;
@@ -8757,7 +8757,7 @@ setTimeout(()=>{
 ;
 
 /* ---- js/saas/sambrix-production-v5.js ---- */
-/* SAMBRIX 1.0 â€” cierre financiero idempotente de citas */
+/* SAMBRIX 1.0 — cierre financiero idempotente de citas */
 (function(){
   const A=window.App,S=window.SaaS;if(!A)return;const finalizing=new Set();
   function canFinalize(){
@@ -8775,18 +8775,18 @@ setTimeout(()=>{
     finalizing.add(id);
     let rollbackOnError=null,persistCompleted=false;
     try{
-      const s=(A.db.services||[]).find(x=>x.id===a.serviceId),c=(A.db.clients||[]).find(x=>x.id===a.clientId),branchId=a.branchId||S?.getContext?.()?.branchId||A.db?.meta?.branchId||'',total=Number(amount==null?(a.price??s?.price??0):amount);if(!Number.isFinite(total)||total<0||Math.abs(total*100-Math.round(total*100))>1e-7){A.toast('Monto invÃ¡lido');return false}
+      const s=(A.db.services||[]).find(x=>x.id===a.serviceId),c=(A.db.clients||[]).find(x=>x.id===a.clientId),branchId=a.branchId||S?.getContext?.()?.branchId||A.db?.meta?.branchId||'',total=Number(amount==null?(a.price??s?.price??0):amount);if(!Number.isFinite(total)||total<0||Math.abs(total*100-Math.round(total*100))>1e-7){A.toast('Monto inválido');return false}
       const linkedSales=(A.db.sales||[]).filter(x=>x.appointmentId===a.id),linkedCash=(A.db.cash||[]).filter(x=>x.appointmentId===a.id&&x.type==='Ingreso');if(linkedSales.length>1||linkedCash.length>1){A.toast('Se detectaron registros financieros duplicados. Revisa esta cita antes de continuar.');console.error('[SAMBRIX] Duplicidad financiera detectada',{appointmentId:a.id,sales:linkedSales.length,cash:linkedCash.length});return false}
       const existingSale=linkedSales[0]||null,existingCash=linkedCash[0]||null,targetBusinessId=businessId||appointmentBusinessId;if(existingSale||existingCash){A.toast('Existe un cierre previo. Contacta a soporte para conciliarlo.');return false}
       const appointmentSnapshot={...a},clientSnapshot=c?{...c}:null,saleSnapshot=existingSale?JSON.parse(JSON.stringify(existingSale)):null,cashSnapshot=existingCash?JSON.parse(JSON.stringify(existingCash)):null;
       const restoreObject=(target,snapshot)=>{if(!target||!snapshot)return;Object.keys(target).forEach(k=>delete target[k]);Object.assign(target,JSON.parse(JSON.stringify(snapshot)))};
       const rollbackLocal=()=>{restoreObject(a,appointmentSnapshot);if(c&&clientSnapshot)restoreObject(c,clientSnapshot);if(existingSale&&saleSnapshot)restoreObject(existingSale,saleSnapshot);else if(sale)A.db.sales=(A.db.sales||[]).filter(x=>x!==sale);if(existingCash&&cashSnapshot)restoreObject(existingCash,cashSnapshot);else A.db.cash=(A.db.cash||[]).filter(x=>x.appointmentId!==a.id)};rollbackOnError=rollbackLocal;
-      if(existingSale?.businessId&&targetBusinessId&&existingSale.businessId!==targetBusinessId){A.toast('Se detectÃ³ un recibo vinculado a otro negocio');return false}if(existingCash?.businessId&&targetBusinessId&&existingCash.businessId!==targetBusinessId){A.toast('Se detectÃ³ un movimiento de caja vinculado a otro negocio');return false}if(existingCash?.saleId&&existingSale?.id&&existingCash.saleId!==existingSale.id){A.toast('La cita tiene vÃ­nculos financieros inconsistentes. Revisa caja y recibos.');return false}
+      if(existingSale?.businessId&&targetBusinessId&&existingSale.businessId!==targetBusinessId){A.toast('Se detectó un recibo vinculado a otro negocio');return false}if(existingCash?.businessId&&targetBusinessId&&existingCash.businessId!==targetBusinessId){A.toast('Se detectó un movimiento de caja vinculado a otro negocio');return false}if(existingCash?.saleId&&existingSale?.id&&existingCash.saleId!==existingSale.id){A.toast('La cita tiene vínculos financieros inconsistentes. Revisa caja y recibos.');return false}
       const firstFinalize=!a.finalizedAccountingAt,now=new Date().toISOString();a.businessId=targetBusinessId;a.branchId=branchId;a.status='Finalizada';a.price=total;a.paymentMethod=method;a.finalizedAt=a.finalizedAt||now;a.finalizedAccountingAt=a.finalizedAccountingAt||now;
       if(c&&firstFinalize){c.lastVisit=a.date;c.points=Number(c.points||0)+Number(A.db.business.pointsPerService||10);c.visits=Number(c.visits||0)+1}
       let sale=existingSale;if(!sale){sale={id:A.uid(),number:A.nextReceiptNumber(),date:a.date,time:a.time,clientId:a.clientId,clientName:A.clientName(a.clientId),barberId:a.barberId,barberName:A.barberName(a.barberId),serviceId:a.serviceId,appointmentId:a.id,publicRequestId:a.publicRequestId||'',businessId:a.businessId,branchId,currency:A.db.business.currency,paymentMethod:method,total,items:[{type:'Servicio',serviceId:a.serviceId,name:s?.name||'Servicio',qty:1,unit:total,total}],createdAt:now};A.db.sales=A.db.sales||[];A.db.sales.push(sale)}else{sale.paymentMethod=method;sale.total=total;sale.businessId=a.businessId;sale.branchId=branchId;sale.clientId=sale.clientId||a.clientId;sale.barberId=sale.barberId||a.barberId;sale.serviceId=sale.serviceId||a.serviceId;sale.appointmentId=a.id;if(sale.items?.[0]){sale.items[0].unit=total;sale.items[0].total=total;sale.items[0].type=sale.items[0].type||'Servicio'}}
       if(!existingCash){A.db.cash=A.db.cash||[];A.db.cash.push({id:A.uid(),type:'Ingreso',concept:`${s?.name||'Servicio'} - ${A.clientName(a.clientId)}`,amount:total,method,date:a.date,appointmentId:a.id,saleId:sale.id,clientId:a.clientId,businessId:a.businessId,branchId,currency:A.db.business.currency,createdAt:now})}else{existingCash.amount=total;existingCash.method=method;existingCash.saleId=sale.id;existingCash.businessId=a.businessId;existingCash.branchId=branchId}
-      A.logAction?.('Cita finalizada','Citas',`${A.clientName(a.clientId)} Â· ${a.date} ${a.time} Â· ${method} Â· ${A.money(total)}`);const persisted=A.persist();if(persisted===false){rollbackLocal();A.toast('No se pudo guardar el cierre financiero');return false}persistCompleted=true
+      A.logAction?.('Cita finalizada','Citas',`${A.clientName(a.clientId)} · ${a.date} ${a.time} · ${method} · ${A.money(total)}`);const persisted=A.persist();if(persisted===false){rollbackLocal();A.toast('No se pudo guardar el cierre financiero');return false}persistCompleted=true
       const actor=window.FirebaseBridge?.user?.uid;
       const confirmed=window.SaaSCloudProduction?.waitForTenantCommit?.(businessId);
       if(confirmed)Promise.resolve(confirmed).then(async()=>{
@@ -8801,7 +8801,7 @@ setTimeout(()=>{
       return sale;
     }catch(error){if(!persistCompleted&&rollbackOnError){try{rollbackOnError();A.renderAll?.()}catch(rollbackError){console.error('[SAMBRIX] Error al revertir cierre financiero',rollbackError)}}console.error('[SAMBRIX] Error al finalizar cita',error);A.toast('No se pudo completar el cierre financiero');return false}finally{finalizing.delete(id)}
   };
-  A.finishAppointment=function(id){if(!canFinalize())return;const a=(A.db.appointments||[]).find(x=>x.id===id);if(!a)return;if(a.status==='Finalizada')return A.toast('Esta cita ya fue finalizada');if(a.status==='Cancelada')return A.toast('Una cita cancelada no puede finalizarse');const s=(A.db.services||[]).find(x=>x.id===a.serviceId),defaultAmount=Number(a.price??s?.price??0);if(typeof A.openFormModal!=='function')return A.commitAppointmentFinalization(id,{method:'Efectivo',amount:defaultAmount});A.openFormModal({tag:'COBRO',title:'Finalizar servicio',saveText:'Finalizar y cobrar',note:`${A.clientName(a.clientId)} Â· ${s?.name||'Servicio'} Â· ${a.date} ${a.time}`,fields:[{name:'paymentMethod',label:'MÃ©todo de pago',type:'select',value:a.paymentMethod||'Efectivo',options:['Efectivo','Pago mÃ³vil','Transferencia','Divisa','Tarjeta','Otro'].map(x=>({value:x,label:x}))},{name:'amount',label:'Total cobrado',type:'number',step:'0.01',value:defaultAmount}],onSave:()=>{const amount=Number(A.readModal('amount'));if(!Number.isFinite(amount)||amount<0)return A.toast('Escribe un monto vÃ¡lido');const method=A.readModal('paymentMethod')||'Efectivo',sale=A.commitAppointmentFinalization(id,{method,amount});if(sale){A.closeModal();A.toast(`Cierre en verificación · Recibo #${sale.number}`)}}})};
+  A.finishAppointment=function(id){if(!canFinalize())return;const a=(A.db.appointments||[]).find(x=>x.id===id);if(!a)return;if(a.status==='Finalizada')return A.toast('Esta cita ya fue finalizada');if(a.status==='Cancelada')return A.toast('Una cita cancelada no puede finalizarse');const s=(A.db.services||[]).find(x=>x.id===a.serviceId),defaultAmount=Number(a.price??s?.price??0);if(typeof A.openFormModal!=='function')return A.commitAppointmentFinalization(id,{method:'Efectivo',amount:defaultAmount});A.openFormModal({tag:'COBRO',title:'Finalizar servicio',saveText:'Finalizar y cobrar',note:`${A.clientName(a.clientId)} · ${s?.name||'Servicio'} · ${a.date} ${a.time}`,fields:[{name:'paymentMethod',label:'Método de pago',type:'select',value:a.paymentMethod||'Efectivo',options:['Efectivo','Pago móvil','Transferencia','Divisa','Tarjeta','Otro'].map(x=>({value:x,label:x}))},{name:'amount',label:'Total cobrado',type:'number',step:'0.01',value:defaultAmount}],onSave:()=>{const amount=Number(A.readModal('amount'));if(!Number.isFinite(amount)||amount<0)return A.toast('Escribe un monto válido');const method=A.readModal('paymentMethod')||'Efectivo',sale=A.commitAppointmentFinalization(id,{method,amount});if(sale){A.closeModal();A.toast(`Cierre en verificación · Recibo #${sale.number}`)}}})};
   A.repairFinancialLinks=function(){if(!A.db)return;const businessId=S?.getContext?.()?.businessId||A.db?.meta?.businessId||'',branchId=S?.getContext?.()?.branchId||A.db?.meta?.branchId||'';(A.db.sales||[]).forEach(s=>{if(!s.businessId)s.businessId=businessId;if(!s.branchId)s.branchId=branchId;s.paymentMethod=s.paymentMethod||'No especificado'});(A.db.cash||[]).forEach(c=>{if(!c.businessId)c.businessId=businessId;if(!c.branchId)c.branchId=branchId})};
   const oldRenderAll=A.renderAll;if(oldRenderAll&&!A.__financialRenderHook){A.renderAll=function(){A.repairFinancialLinks();return oldRenderAll.apply(A,arguments)};A.__financialRenderHook=true}A.repairFinancialLinks();
 })();
