@@ -215,7 +215,7 @@
           <label>Servicio<select id="apptService"></select></label>
           <label>Fecha<input id="apptDate" type="date"></label>
           <label>Hora<input id="apptTime" type="time"></label>
-          <label>Estado<select id="apptStatus"><option>Pendiente</option><option>Confirmada</option></select></label>
+          <label>Estado<select id="apptStatus"><option value="Pendiente">Pendiente</option><option value="Confirmada">Confirmada</option></select></label>
         </div>
         <div class="actions">
           <button class="btn secondary" id="cancelAppointmentForm">Cancelar</button>
@@ -276,10 +276,10 @@
       </div>
       <div id="cashForm" class="panel hidden">
         <div class="form-grid">
-          <label>Tipo<select id="cashType"><option>Ingreso</option><option>Gasto</option></select></label>
+          <label>Tipo<select id="cashType"><option value="Ingreso">Ingreso</option><option value="Gasto">Gasto</option></select></label>
           <label>Concepto<input id="cashConcept"></label>
           <label>Monto<input id="cashAmount" type="number" step=".01"></label>
-          <label>Método<select id="cashMethod"><option>Efectivo</option><option>Pago móvil</option><option>Transferencia</option><option>Divisa</option></select></label>
+          <label>Método<select id="cashMethod"><option value="Efectivo">Efectivo</option><option value="Pago móvil">Pago móvil</option><option value="Transferencia">Transferencia</option><option value="Divisa">Divisa</option></select></label>
           <label>Fecha<input id="cashDate" type="date"></label>
         </div>
         <div class="actions">
@@ -313,7 +313,7 @@
         <input id="productEditId" type="hidden">
         <div class="form-grid">
           <label>Producto<input id="productName"></label>
-          <label>Categoría<select id="productCategory"><option>Insumo</option><option>Venta</option><option>Herramienta</option><option>Limpieza</option></select></label>
+          <label>Categoría<select id="productCategory"><option value="Insumo">Insumo</option><option value="Venta">Venta</option><option value="Herramienta">Herramienta</option><option value="Limpieza">Limpieza</option></select></label>
           <label>Stock<input id="productStock" type="number"></label>
           <label>Mínimo<input id="productMin" type="number"></label>
           <label>Costo<input id="productCost" type="number" step=".01"></label>
@@ -366,7 +366,7 @@
           <label>Nombre<input id="userName"></label>
           <label>Usuario<input id="userLogin"></label>
           <label>PIN<input id="userPin" inputmode="numeric"></label>
-          <label>Rol<select id="userRole"><option>Administrador</option><option>Recepción</option><option>Profesional</option></select></label>
+          <label>Rol<select id="userRole"><option value="Administrador">Administrador</option><option value="Recepción">Recepción</option><option value="Profesional">Profesional</option></select></label>
         </div>
         <div id="rolePreview" class="permission-box"></div>
         <div class="actions">
@@ -612,7 +612,7 @@
         <input id="employeeEditId" type="hidden">
         <div class="form-grid">
           <label>Nombre<input id="employeeName"></label>
-          <label>Cargo<select id="employeeRole"><option>Profesional</option><option>Recepción</option><option>Administrador</option><option>Asistente</option></select></label>
+          <label>Cargo<select id="employeeRole"><option value="Profesional">Profesional</option><option value="Recepción">Recepción</option><option value="Administrador">Administrador</option><option value="Asistente">Asistente</option></select></label>
           <label>Teléfono<input id="employeePhone"></label>
           <label>PIN<input id="employeePin" inputmode="numeric"></label>
           <label>Comisión servicios %<input id="employeeServiceCommission" type="number" value="40"></label>
@@ -702,7 +702,7 @@
       <div class="panel">
         <div class="form-grid">
           <label>Empleado<select id="absenceEmployee"></select></label>
-          <label>Tipo<select id="absenceType"><option>Día libre</option><option>Ausencia justificada</option><option>Ausencia no justificada</option><option>Vacaciones</option><option>Permiso</option></select></label>
+          <label>Tipo<select id="absenceType"><option value="Día libre">Día libre</option><option value="Ausencia justificada">Ausencia justificada</option><option value="Ausencia no justificada">Ausencia no justificada</option><option value="Vacaciones">Vacaciones</option><option value="Permiso">Permiso</option></select></label>
           <label>Desde<input id="absenceFrom" type="date"></label>
           <label>Hasta<input id="absenceTo" type="date"></label>
         </div>
@@ -950,7 +950,7 @@
         <div class="panel premium-panel"><div class="panel-head"><div><span class="tag">SOPORTE</span><h3>Actividad reciente</h3></div><button class="btn tiny" data-page-jump="saasSupport">Abrir soporte</button></div><div id="saasRecentSupport" class="stack"></div></div>
       </div>
       <div class="panel">
-        <div class="panel-head"><div><span class="tag">NEGOCIOS</span><h3>Todos los negocios</h3></div><div class="table-filters"><select id="businessStatusFilter"><option value="">Todos los estados</option><option>Activo</option><option>Prueba</option><option>Vencido</option><option>Suspendido</option></select><select id="businessPlanFilter"><option value="">Todos los planes</option></select></div></div>
+        <div class="panel-head"><div><span class="tag">NEGOCIOS</span><h3>Todos los negocios</h3></div><div class="table-filters"><select id="businessStatusFilter"><option value="">Todos los estados</option><option value="Activo">Activo</option><option value="Prueba">Prueba</option><option value="Vencido">Vencido</option><option value="Suspendido">Suspendido</option></select><select id="businessPlanFilter"><option value="">Todos los planes</option></select></div></div>
         <div id="saasBusinessTable" class="sambrix-business-table"></div>
       </div>
 </section>
@@ -1059,7 +1059,7 @@
       <div class="panel">
         <div class="form-grid">
           <label>Buscar<input id="globalAuditSearch" placeholder="Negocio, usuario, acción..."></label>
-          <label>Tipo<select id="auditTypeFilter"><option value="">Todos</option><option>SUPPORT</option><option>BUSINESS</option><option>SUBSCRIPTION</option><option>SECURITY</option><option>SYNC</option></select></label>
+          <label>Tipo<select id="auditTypeFilter"><option value="">Todos</option><option value="SUPPORT">SUPPORT</option><option value="BUSINESS">BUSINESS</option><option value="SUBSCRIPTION">SUBSCRIPTION</option><option value="SECURITY">SECURITY</option><option value="SYNC">SYNC</option></select></label>
         </div>
       </div>
       <div class="panel">
@@ -1208,7 +1208,7 @@
         <div class="form-grid">
           <label>Nombre del negocio<input id="obBusinessName" autocomplete="organization"></label>
           <label>Tipo<select id="obBusinessType">
-            <option>Barbería</option><option>Salón de belleza</option><option>Uñas</option><option>Spa</option><option>Estética</option><option>Clínica</option><option>Taller</option><option>Consultorio</option><option>Otro</option>
+            <option value="Barbería">Barbería</option><option value="Salón de belleza">Salón de belleza</option><option value="Uñas">Uñas</option><option value="Spa">Spa</option><option value="Estética">Estética</option><option value="Clínica">Clínica</option><option value="Taller">Taller</option><option value="Consultorio">Consultorio</option><option value="Otro">Otro</option>
           </select></label>
           <label>Teléfono<input id="obBusinessPhone" autocomplete="tel"></label>
           <label>Ciudad<input id="obBusinessCity"></label>
@@ -1310,7 +1310,7 @@
         <div class="panel-head">
           <div><span class="tag">BANDEJA</span><h3>Solicitudes del negocio</h3></div>
           <div class="table-filters">
-            <select id="bookingStatusFilter"><option value="">Todas</option><option>Pendiente</option><option>Aprobada</option><option>Rechazada</option></select>
+            <select id="bookingStatusFilter"><option value="">Todas</option><option value="Pendiente">Pendiente</option><option value="Aprobada">Aprobada</option><option value="Rechazada">Rechazada</option></select>
             <input id="bookingSearch" placeholder="Buscar cliente...">
           </div>
         </div>
@@ -1419,7 +1419,7 @@
       <div class="form-grid">
         <label>Negocio<input id="billingPaymentBusinessName" disabled></label>
         <label>Monto<input id="billingPaymentAmount" type="number" min="0" step="0.01"></label>
-        <label>Método<select id="billingPaymentMethod"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Zelle</option><option>Otro</option></select></label>
+        <label>Método<select id="billingPaymentMethod"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Zelle">Zelle</option><option value="Otro">Otro</option></select></label>
         <label>Referencia<input id="billingPaymentReference"></label>
         <label class="full">Nota<input id="billingPaymentNote"></label>
       </div>
@@ -1498,7 +1498,7 @@
       <div class="grid2">
         <div class="panel">
           <div class="panel-head"><div><span class="tag">TICKETS</span><h3>Solicitudes de negocios</h3></div>
-            <select id="supportStatusFilter"><option value="">Todos</option><option>Abierto</option><option>En progreso</option><option>Resuelto</option></select>
+            <select id="supportStatusFilter"><option value="">Todos</option><option value="Abierto">Abierto</option><option value="En progreso">En progreso</option><option value="Resuelto">Resuelto</option></select>
           </div>
           <div id="supportTicketsList" class="stack"></div>
         </div>
@@ -1522,7 +1522,7 @@
       <div class="modal-head"><div><span class="tag">SOPORTE</span><h3>Nuevo ticket</h3></div><button class="icon-btn" id="closeSupportTicketModal">×</button></div>
       <div class="form-grid">
         <label>Asunto<input id="supportTicketSubject"></label>
-        <label>Prioridad<select id="supportTicketPriority"><option>Normal</option><option>Alta</option><option>Urgente</option></select></label>
+        <label>Prioridad<select id="supportTicketPriority"><option value="Normal">Normal</option><option value="Alta">Alta</option><option value="Urgente">Urgente</option></select></label>
         <label class="full">Descripción<textarea id="supportTicketDescription"></textarea></label>
       </div>
       <div class="modal-actions"><button class="btn secondary" id="cancelSupportTicket">Cancelar</button><button class="btn primary" id="saveSupportTicket">Enviar a SAMBRIX</button></div>
@@ -1933,7 +1933,7 @@
       <div class="stack">
         <label>Negocio<select id="incidentBusiness"></select></label>
         <label>Título<input id="incidentTitle" placeholder="Ej. No sincronizan las citas"></label>
-        <label>Prioridad<select id="incidentPriority"><option>Baja</option><option selected>Media</option><option>Alta</option><option>Crítica</option></select></label>
+        <label>Prioridad<select id="incidentPriority"><option value="Baja">Baja</option><option selected value="Media">Media</option><option value="Alta">Alta</option><option value="Crítica">Crítica</option></select></label>
         <label>Descripción<textarea id="incidentDescription" placeholder="Qué ocurrió, desde cuándo y a quién afecta..."></textarea></label>
         <label>Responsable<input id="incidentOwner" placeholder="SuperAdmin / soporte"></label>
       </div>
@@ -2392,7 +2392,7 @@
 
         <div class="form-grid">
           <label>Título<input id="bugTitle" placeholder="Ej. La cita no aparece en el segundo teléfono"></label>
-          <label>Severidad<select id="bugSeverity"><option>Baja</option><option>Media</option><option>Alta</option><option>Crítica</option></select></label>
+          <label>Severidad<select id="bugSeverity"><option value="Baja">Baja</option><option value="Media">Media</option><option value="Alta">Alta</option><option value="Crítica">Crítica</option></select></label>
           <label>Negocio<select id="bugBusiness"></select></label>
           <label>Página actual<input id="bugPage" disabled></label>
           <label class="full">Qué pasó<textarea id="bugDescription" placeholder="Describe el problema..."></textarea></label>
@@ -2649,7 +2649,7 @@
         </div>
         <div class="form-grid">
           <label>Negocio<select id="privacyBusiness"></select></label>
-          <label>Tipo<select id="privacyRequestType"><option>Exportación</option><option>Corrección</option><option>Eliminación</option></select></label>
+          <label>Tipo<select id="privacyRequestType"><option value="Exportación">Exportación</option><option value="Corrección">Corrección</option><option value="Eliminación">Eliminación</option></select></label>
           <label>Cliente / persona<input id="privacySubjectName" placeholder="Nombre"></label>
           <label>Identificador<input id="privacySubjectId" placeholder="ID, correo o teléfono"></label>
           <label class="full">Detalle<textarea id="privacyRequestDetail" placeholder="Qué solicita la persona..."></textarea></label>
@@ -2883,8 +2883,8 @@
         <div class="panel-head">
           <div><span class="tag">CASOS</span><h3>Soporte de negocios</h3></div>
           <div class="actions">
-            <select id="opsPriorityFilter"><option value="">Todas las prioridades</option><option>Crítica</option><option>Alta</option><option>Media</option><option>Baja</option></select>
-            <select id="opsStatusFilter"><option value="">Todos los estados</option><option>Abierto</option><option>En proceso</option><option>Esperando negocio</option><option>Resuelto</option></select>
+            <select id="opsPriorityFilter"><option value="">Todas las prioridades</option><option value="Crítica">Crítica</option><option value="Alta">Alta</option><option value="Media">Media</option><option value="Baja">Baja</option></select>
+            <select id="opsStatusFilter"><option value="">Todos los estados</option><option value="Abierto">Abierto</option><option value="En proceso">En proceso</option><option value="Esperando negocio">Esperando negocio</option><option value="Resuelto">Resuelto</option></select>
           </div>
         </div>
         <div id="operationsTicketList" class="stack"></div>
@@ -2904,11 +2904,11 @@
         </div>
         <div class="form-grid">
           <label>Negocio<select id="supportBusiness"></select></label>
-          <label>Prioridad<select id="supportPriority"><option>Media</option><option>Alta</option><option>Crítica</option><option>Baja</option></select></label>
+          <label>Prioridad<select id="supportPriority"><option value="Media">Media</option><option value="Alta">Alta</option><option value="Crítica">Crítica</option><option value="Baja">Baja</option></select></label>
           <label class="full">Título<input id="supportTitle" placeholder="Ej. No aparecen las citas"></label>
           <label class="full">Descripción<textarea id="supportDescription" placeholder="Qué ocurre, desde cuándo y qué ya se intentó..."></textarea></label>
           <label>Responsable<input id="supportAssignee" placeholder="SuperAdmin / soporte"></label>
-          <label>Canal<select id="supportChannel"><option>Panel</option><option>Teléfono</option><option>WhatsApp</option><option>Email</option><option>Otro</option></select></label>
+          <label>Canal<select id="supportChannel"><option value="Panel">Panel</option><option value="Teléfono">Teléfono</option><option value="WhatsApp">WhatsApp</option><option value="Email">Email</option><option value="Otro">Otro</option></select></label>
         </div>
         <div class="modal-actions">
           <button class="btn secondary" id="cancelSupportTicketBtn">Cancelar</button>
@@ -2959,10 +2959,10 @@
           <button class="icon-btn" id="closeServiceNoticeModal">×</button>
         </div>
         <div class="form-grid">
-          <label>Tipo<select id="serviceNoticeType"><option>Incidencia</option><option>Mantenimiento</option><option>Información</option></select></label>
-          <label>Impacto<select id="serviceNoticeImpact"><option>Bajo</option><option>Medio</option><option>Alto</option><option>Crítico</option></select></label>
-          <label>Estado<select id="serviceNoticeStatus"><option>Investigando</option><option>Identificado</option><option>Monitoreando</option><option>Programado</option><option>Resuelto</option></select></label>
-          <label>Alcance<select id="serviceNoticeScope"><option>Todos los negocios</option><option>SuperAdmin solamente</option></select></label>
+          <label>Tipo<select id="serviceNoticeType"><option value="Incidencia">Incidencia</option><option value="Mantenimiento">Mantenimiento</option><option value="Información">Información</option></select></label>
+          <label>Impacto<select id="serviceNoticeImpact"><option value="Bajo">Bajo</option><option value="Medio">Medio</option><option value="Alto">Alto</option><option value="Crítico">Crítico</option></select></label>
+          <label>Estado<select id="serviceNoticeStatus"><option value="Investigando">Investigando</option><option value="Identificado">Identificado</option><option value="Monitoreando">Monitoreando</option><option value="Programado">Programado</option><option value="Resuelto">Resuelto</option></select></label>
+          <label>Alcance<select id="serviceNoticeScope"><option value="Todos los negocios">Todos los negocios</option><option value="SuperAdmin solamente">SuperAdmin solamente</option></select></label>
           <label class="full">Título<input id="serviceNoticeTitle" placeholder="Ej. Mantenimiento programado"></label>
           <label class="full">Mensaje<textarea id="serviceNoticeMessage" placeholder="Explica qué ocurre y qué debe saber el negocio..."></textarea></label>
         </div>
@@ -3076,7 +3076,7 @@
         </div>
         <div class="actions">
           <input id="helpSearch" placeholder="Buscar: citas, clientes, empleados..." style="min-width:260px">
-          <select id="helpRoleFilter"><option value="">Todos</option><option>Dueño</option><option>Personal</option><option>SuperAdmin</option></select>
+          <select id="helpRoleFilter"><option value="">Todos</option><option value="Dueño">Dueño</option><option value="Personal">Personal</option><option value="SuperAdmin">SuperAdmin</option></select>
         </div>
       </div>
 
@@ -3168,7 +3168,7 @@
           <label>Monto<input id="billingAmount" type="number" min="0" step="0.01" placeholder="0.00"></label>
           <label>Fecha de pago<input id="billingPaidAt" type="date"></label>
           <label>Próximo vencimiento<input id="billingNextDue" type="date"></label>
-          <label>Método<select id="billingMethod"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Otro</option></select></label>
+          <label>Método<select id="billingMethod"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Otro">Otro</option></select></label>
           <label>Referencia<input id="billingReference" placeholder="Número / nota"></label>
         </div>
         <div class="modal-actions">
@@ -3318,10 +3318,10 @@
           <div class="actions">
             <select id="invoiceStatusFilter">
               <option value="">Todos</option>
-              <option>Borrador</option>
-              <option>Emitida</option>
-              <option>Pagada</option>
-              <option>Anulada</option>
+              <option value="Borrador">Borrador</option>
+              <option value="Emitida">Emitida</option>
+              <option value="Pagada">Pagada</option>
+              <option value="Anulada">Anulada</option>
             </select>
             <input id="invoiceSearch" placeholder="Buscar factura o negocio...">
           </div>
@@ -3353,7 +3353,7 @@
           <label>Descuento<input id="invoiceDiscount" type="number" min="0" step="0.01" value="0"></label>
           <label>Fecha de emisión<input id="invoiceIssuedAt" type="date"></label>
           <label>Fecha de vencimiento<input id="invoiceDueAt" type="date"></label>
-          <label>Estado<select id="invoiceStatus"><option>Borrador</option><option selected>Emitida</option><option>Pagada</option></select></label>
+          <label>Estado<select id="invoiceStatus"><option value="Borrador">Borrador</option><option selected value="Emitida">Emitida</option><option value="Pagada">Pagada</option></select></label>
           <label class="full">Notas<textarea id="invoiceNotes" placeholder="Referencia, método esperado, condiciones..."></textarea></label>
         </div>
         <div class="modal-actions">
@@ -3551,7 +3551,7 @@
     <div id="businessMembersList" class="stack"></div>
   </div>
 </div>
-<div id="businessModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><span class="tag">NUEVO NEGOCIO</span><h3>Crear negocio</h3></div><button class="btn secondary" id="closeBusinessModal">Cerrar</button></div><div class="form-grid"><label>Nombre<input id="newBusinessName"></label><label>Tipo<select id="newBusinessType"><option>Barbería</option><option>Salón de belleza</option><option>Uñas</option><option>Spa</option></select></label><label>Dueño<input id="newBusinessOwner"></label><label>Correo dueño<input id="newBusinessEmail" type="email"></label><label>Contraseña inicial<input id="newBusinessPassword" type="password" minlength="6" placeholder="Mínimo 6 caracteres"></label><label>Ciudad<input id="newBusinessCity"></label><label>Plan<select id="newBusinessPlan"></select></label><label>Estado<select id="newBusinessStatus"><option>Prueba</option><option>Activo</option><option>Vencido</option><option>Suspendido</option></select></label><label>Próximo pago<input id="newBusinessNextPayment" type="date"></label></div><div class="actions"><button class="btn secondary" id="cancelBusinessModal">Cancelar</button><button class="btn primary" id="saveBusinessBtn">Crear negocio</button></div></div></div>
+<div id="businessModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><span class="tag">NUEVO NEGOCIO</span><h3>Crear negocio</h3></div><button class="btn secondary" id="closeBusinessModal">Cerrar</button></div><div class="form-grid"><label>Nombre<input id="newBusinessName"></label><label>Tipo<select id="newBusinessType"><option value="Barbería">Barbería</option><option value="Salón de belleza">Salón de belleza</option><option value="Uñas">Uñas</option><option value="Spa">Spa</option></select></label><label>Dueño<input id="newBusinessOwner"></label><label>Correo dueño<input id="newBusinessEmail" type="email"></label><label>Contraseña inicial<input id="newBusinessPassword" type="password" minlength="6" placeholder="Mínimo 6 caracteres"></label><label>Ciudad<input id="newBusinessCity"></label><label>Plan<select id="newBusinessPlan"></select></label><label>Estado<select id="newBusinessStatus"><option value="Prueba">Prueba</option><option value="Activo">Activo</option><option value="Vencido">Vencido</option><option value="Suspendido">Suspendido</option></select></label><label>Próximo pago<input id="newBusinessNextPayment" type="date"></label></div><div class="actions"><button class="btn secondary" id="cancelBusinessModal">Cancelar</button><button class="btn primary" id="saveBusinessBtn">Crear negocio</button></div></div></div>
 <div id="confirmModal" class="modal hidden">
   <div class="modal-card confirm-card">
     <div class="confirm-icon">!</div>
@@ -3583,7 +3583,7 @@
 
 <script src="js/bundle-core.js?v=utf8-1"></script>
 <script src="js/bundle-saas.js?v=utf8-1"></script>
-<script src="js/saas/ui-language.js?v=3"></script>
+<script src="js/saas/ui-language.js?v=4"></script>
 <script defer src="js/saas/superadmin-workspace.js?v=2.0.5"></script>
 <script defer src="js/saas/business-workspace.js?v=2.0.8"></script>
 <script type="module" src="js/firebase/firebase-main.js?v=1.0.11"></script>
