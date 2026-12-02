@@ -329,3 +329,24 @@ test("server POS: full returns restore all items exactly once and keep original 
  for(const item of multi.items)assert.equal(final.products.find(x=>x.id===item.refId).stock,after.products.find(x=>x.id===item.refId).stock+item.qty);
  assert.deepEqual((await getDoc(fin)).data().payload.sales,finance.sales);
 });
+
+test("commercial invitations are single-use and applications private",async()=>{
+ const root=actor("root"),guest=env.unauthenticatedContext().firestore(),tenant=actor("owner");
+ const id="a".repeat(32),expired="b".repeat(32),disabled="c".repeat(32);
+ const invitation={enabled:true,expiresAt:new Date("2099-01-01T00:00:00Z"),plans:{"plan-pro":{name:"Pro",price:39}}};
+ const ref=(db,key)=>path(db,"commercial_invites",key),app=(db,key)=>path(db,"commercial_applications",key);
+ const application={businessName:"Empresa QA",ownerName:"Owner QA",email:"qa@example.com",phone:"123456789",category:"Barbería",planId:"plan-pro",note:"",status:"Pendiente",createdAt:serverTimestamp()};
+ await assertFails(setDoc(ref(guest,id),invitation));await assertFails(setDoc(ref(tenant,id),invitation));
+ await assertSucceeds(setDoc(ref(root,id),invitation));
+ await assertSucceeds(setDoc(ref(root,expired),{...invitation,expiresAt:new Date("2000-01-01T00:00:00Z")}));
+ await assertSucceeds(setDoc(ref(root,disabled),{...invitation,enabled:false}));
+ await assertSucceeds(getDoc(ref(guest,id)));await assertFails(getDoc(ref(guest,expired)));
+ await assertFails(setDoc(app(guest,expired),application));await assertFails(setDoc(app(guest,disabled),application));
+ await assertFails(setDoc(app(guest,id),{...application,planId:"bad"}));
+ await assertFails(setDoc(app(guest,id),{...application,status:"Aprobada"}));
+ await assertSucceeds(setDoc(app(guest,id),application));await assertFails(setDoc(app(guest,id),application));
+ await assertFails(getDoc(app(guest,id)));await assertFails(getDoc(app(tenant,id)));
+ await assertFails(updateDoc(app(tenant,id),{status:"Aprobada"}));
+ await assertSucceeds(updateDoc(app(root,id),{status:"Aprobada",reviewNote:"QA",reviewedAt:serverTimestamp(),reviewedBy:"root"}));
+ await assertSucceeds(getDoc(app(root,id)));
+});
