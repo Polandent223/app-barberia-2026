@@ -263,12 +263,12 @@ test("new app registration syncs without a booking; existing phone requires veri
   await owner.page.waitForFunction(()=>SaaSCloudProduction.isTenantReady(SaaS.session.businessId)&&!SambrixClientIdentity.status().busy,{timeout:30000});
   await owner.page.evaluate(()=>App.go("clienteConfig"));
   await owner.page.waitForSelector("#saveClientCustomizationBtn",{visible:true,timeout:20000});
-  await owner.page.evaluate(()=>{for(const [id,value] of [["clientBrandName","Studio QA"],["clientHeroTitle","Reserva QA"],["clientThemeMode","soft"],["clientPrimaryColor","#d18ba5"],["clientSecondaryColor","#27394f"]])document.getElementById(id).value=value;});
+  await owner.page.evaluate(()=>{for(const [id,value] of [["clientBrandName","Studio QA"],["clientHeroTitle","Reserva QA"],["clientThemeMode","soft"],["clientPrimaryColor","#d18ba5"],["clientSecondaryColor","#27394f"]]){const field=document.getElementById(id);field.value=value;field.dispatchEvent(new Event("input",{bubbles:true}));field.dispatchEvent(new Event("change",{bubbles:true}));}});
   const beforePreview=(await seed.db.doc("public_businesses/"+BUSINESS).get()).data().branding;
   const privateBefore=(await seed.db.doc("businesses/"+BUSINESS+"/state/config").get()).data().payload.business.clientApp;
   await owner.page.evaluate(()=>{App.markClientDesignDirty();App.addPromotion();const items=App.clientDesignPromotions();App.updatePromotion(items.length-1,"title","Promoción de prueba QA");App.updatePromotion(items.length-1,"text","Oferta ficticia");});
   const otherBefore=(await seed.db.doc("public_businesses/"+SECOND).get()).data()?.branding;
-  await owner.page.evaluate(()=>{for(const [id,value] of [["clientLayout","gallery"],["clientCoverFit","contain"],["clientButtonShape","pill"],["clientPromotionPosition","top"],["clientShowProfessionals","yes"]])document.getElementById(id).value=value;});
+  await owner.page.evaluate(()=>{for(const [id,value] of [["clientLayout","gallery"],["clientCoverFit","contain"],["clientButtonShape","pill"],["clientPromotionPosition","top"],["clientShowProfessionals","yes"]]){const field=document.getElementById(id);field.value=value;field.dispatchEvent(new Event("input",{bubbles:true}));field.dispatchEvent(new Event("change",{bubbles:true}));}});
   await owner.page.click("#previewClientBtn");
   await owner.page.waitForSelector("#clientDesignerPreview[open] .client-home-services",{visible:true,timeout:15000});
   assert.equal(await owner.page.evaluate(()=>document.querySelector("#clientDesignerPreview .client-preview-root").dataset.clientLayout),"gallery");
