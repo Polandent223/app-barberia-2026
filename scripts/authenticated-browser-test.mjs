@@ -97,6 +97,29 @@ test("SuperAdmin modular navigation, search and responsive directory",{timeout:1
  }finally{await context.close();}
 });
 
+test("operational backup creation and review preserve live tenant data",{timeout:90000},async()=>{
+ const {page,context}=await openPage();
+ try{
+  await login(page,"superadmin");await state(page,"superadmin","");
+  await page.waitForFunction(id=>window.SambrixBackup&&SaaS.db.businesses.some(b=>b.id===id),{timeout:30000},BUSINESS);
+  const ref=seed.db.doc("businesses/"+BUSINESS+"/state/crm"),other=seed.db.doc("businesses/"+SECOND+"/state/crm");
+  const before=(await ref.get()).data(),otherBefore=(await other.get()).data();
+  await page.evaluate(id=>SambrixBackup.open(id),BUSINESS);
+  await page.waitForFunction(()=>document.querySelector("#cloudBackupRoot [role=status]")?.textContent.includes("Mostrando"),{timeout:30000});
+  await page.type("#cloudBackupRoot input","QA respaldo operativo");
+  const accept=d=>void d.accept();page.on("dialog",accept);
+  try{await clickText(page,"#cloudBackupRoot button","Crear respaldo");await page.waitForFunction(()=>document.querySelector("#cloudBackupRoot [role=status]")?.textContent.includes("guardado"),{timeout:30000});}finally{page.off("dialog",accept);}
+  const copies=await seed.db.collection("tenant_backups/"+BUSINESS+"/snapshots").where("reason","==","QA respaldo operativo").get();
+  assert.equal(copies.size,1);const copy=copies.docs[0];assert.equal(copy.data().businessId,BUSINESS);
+  assert.deepEqual((await copy.ref.collection("parts").doc("crm").get()).data().payload,before.payload);
+  await page.type("#cloudBackupRoot input","QA revisión");
+  await clickText(page,"#cloudBackupRoot button","Revisar");
+  await page.waitForFunction(()=>document.querySelector("#cloudBackupRoot [role=status]")?.textContent.includes("Comparación completada"),{timeout:30000});
+  assert.ok(await page.evaluate(()=>document.querySelector("#cloudBackupRoot").textContent.includes("Sin diferencias")));
+  assert.deepEqual((await ref.get()).data(),before);assert.deepEqual((await other.get()).data(),otherBefore);
+ }finally{await context.close();}
+});
+
 test("owner manages real Firebase access without altering other tenants or owner accounts",{timeout:150000},async()=>{
  const {page,context}=await openPage(390,844);
  const email="new-staff@sambrix-qa.example";
