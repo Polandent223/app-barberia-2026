@@ -348,4 +348,47 @@ test("scheduled collection review remains off by default, rechecks eligibility a
   const events=await db.collection("support_access_events").where("businessId","==","qa-auto-due").get();assert.equal(events.size,1);
  }finally{await cfg.set(cs.data());if(ps.exists)await policy.set(ps.data());else await policy.delete();await catalog.set(ls.data());}
 });
+
+test("commercial invitation: admin issues, guest submits, admin approves and prepares onboarding without creating a company",{timeout:120000},async()=>{
+ const admin=await openPage(),guest=await openPage(390,844),db=seed.db;
+ const dialog="dialog.cloud-support-dialog[open]",root="#commercialIntakeRoot";
+ const beforeCompanies=(await db.collection("businesses").get()).size,beforePayments=(await db.collection("commercial_payments").get()).size;
+ const accept=async d=>{if(d.type()==="confirm")await d.accept();else await d.dismiss();};
+ try{
+  await login(admin.page,"superadmin");await state(admin.page,"superadmin","");
+  await admin.page.evaluate(()=>App.go("saasOnboarding"));
+  await admin.page.waitForSelector(root,{visible:true,timeout:20000});
+  admin.page.on("dialog",accept);
+  try{await clickText(admin.page,root+" button","Crear invitación comercial");await admin.page.waitForSelector(dialog+" input[readonly]",{visible:true,timeout:30000});}finally{admin.page.off("dialog",accept);}
+  const url=await admin.page.$eval(dialog+" input[readonly]",e=>e.value),id=new URL(url).searchParams.get("solicitud");
+  assert.match(id,/^[a-f0-9]{32}$/);
+  const inv=(await db.doc("commercial_invites/"+id).get()).data();assert.equal(inv.enabled,true);assert.ok(inv.plans["plan-pro"]);assert.ok(inv.expiresAt.toMillis()>Date.now());
+  await clickText(admin.page,dialog+" button","Cerrar");
+  await ready(guest.page,"/?solicitud="+id);
+  await guest.page.waitForSelector(dialog+" form",{visible:true,timeout:30000});
+  await guest.page.type(dialog+' input[autocomplete="organization"]',"Empresa Comercial QA");
+  await guest.page.type(dialog+' input[autocomplete="name"]',"Propietario QA");
+  await guest.page.type(dialog+' input[type="email"]',"prospecto@sambrix-qa.example");
+  await guest.page.type(dialog+' input[type="tel"]',"5552223333");
+  await guest.page.evaluate(sel=>{const selects=document.querySelectorAll(sel+" select");selects[0].value="Barbería";selects[1].value="plan-pro";document.querySelector(sel+' input[type="checkbox"]').click();},dialog);
+  await clickText(guest.page,dialog+" button","Enviar solicitud");
+  await guest.page.waitForFunction(sel=>document.querySelector(sel)?.textContent.includes("Solicitud recibida."),{timeout:30000},dialog);
+  const application=db.doc("commercial_applications/"+id);
+  assert.equal((await application.get()).data().status,"Pendiente");
+  await clickText(admin.page,root+" button","Actualizar");
+  await admin.page.waitForFunction(sel=>document.querySelector(sel)?.textContent.includes("Empresa Comercial QA"),{timeout:30000},root);
+  await clickText(admin.page,root+" button","Revisar solicitud");
+  await admin.page.waitForSelector(dialog+" select",{visible:true});await admin.page.select(dialog+" select","Aprobada");
+  await clickText(admin.page,dialog+" button","Guardar");
+  await admin.page.waitForFunction(sel=>!document.querySelector("dialog.cloud-support-dialog[open]")&&document.querySelector(sel)?.textContent.includes("Preparar alta"),{timeout:30000},root);
+  assert.equal((await application.get()).data().status,"Aprobada");
+  await clickText(admin.page,root+" button","Preparar alta");
+  await admin.page.waitForFunction(()=>document.querySelector("#obBusinessName")?.value==="Empresa Comercial QA",{timeout:30000});
+  assert.equal(await admin.page.$eval("#obOwnerEmail",e=>e.value),"prospecto@sambrix-qa.example");
+  assert.equal((await db.collection("businesses").get()).size,beforeCompanies);
+  assert.equal((await db.collection("commercial_payments").get()).size,beforePayments);
+  console.log("QA comercial: invitación, solicitud privada, aprobación y alta preparada sin crear empresa ni cobrar.");
+ }finally{await admin.context.close();await guest.context.close();}
+});
+
 test.after(async()=>{await browser.close();await qa.close();await seed.close();assert.deepEqual(external,[],"No se permite conexión fuera de loopback");assert.deepEqual(failures,[],"Errores JS de la interfaz");});
