@@ -30,6 +30,7 @@ async function login(page,role){
 }
 async function state(page,role,id){
  await page.waitForFunction((r,b)=>window.SaaS?.session?.role===r&&window.SaaS.session.businessId===b&&!document.getElementById("adminApp").classList.contains("hidden")&&(r==="superadmin"||window.SaaSCloudProduction?.isTenantReady(b)&&window.App?.db?.meta?.businessId===b),{timeout:45000},role,id);
+ if(role!=="superadmin")await page.waitForSelector("#sambrixCloudHydrationLock",{hidden:true,timeout:45000});
  return page.evaluate(()=>({role:SaaS.session.role,uid:FirebaseBridge.user?.uid,business:SaaS.session.businessId,clients:App.db?.clients?.map(x=>x.name)||[],active:document.querySelector("#adminApp .page.active")?.id,root:document.documentElement.scrollWidth,viewport:innerWidth}));
 }
 test("authenticated SuperAdmin can access modular administration",{timeout:90000},async()=>{
@@ -302,7 +303,7 @@ test("commercial center: grace policy, reminder, verified payment, suspension an
  const batch=seed.db.batch();batch.update(company,{nextPayment:due});batch.update(catalog,{businesses:d.businesses.map(b=>b.id===SECOND?{...b,nextPayment:due}:b)});await batch.commit();
  const dialog="dialog.cloud-support-dialog[open]",cards="#commercialRoot .cloud-ticket";
  const clickRow=async label=>{await page.waitForFunction((sel,t)=>Array.from(document.querySelectorAll(sel)).some(x=>x.textContent.includes("Empresa Aislada QA")&&Array.from(x.querySelectorAll("button")).some(b=>b.textContent.includes(t))),{timeout:30000},cards,label);await page.evaluate((sel,t)=>Array.from(document.querySelectorAll(sel)).find(x=>x.textContent.includes("Empresa Aislada QA")).querySelectorAll("button")&&Array.from(Array.from(document.querySelectorAll(sel)).find(x=>x.textContent.includes("Empresa Aislada QA")).querySelectorAll("button")).find(b=>b.textContent.includes(t)).click(),cards,label);};
- const fill=async(label,value)=>page.evaluate((sel,t,v)=>{const x=Array.from(document.querySelectorAll(sel+" label")).find(l=>l.textContent.includes(t))?.querySelector("input,select");if(!x)throw Error("Campo no encontrado: "+t);x.value=v;x.dispatchEvent(new Event("input",{bubbles:true}));x.dispatchEvent(new Event("change",{bubbles:true}));},dialog,label,value);
+ const fill=async(label,value)=>{await page.waitForFunction((sel,t)=>Array.from(document.querySelectorAll(sel+" label")).some(l=>l.textContent.includes(t)&&l.querySelector("input,select")),{timeout:15000},dialog,label);return page.evaluate((sel,t,v)=>{const x=Array.from(document.querySelectorAll(sel+" label")).find(l=>l.textContent.includes(t))?.querySelector("input,select");if(!x)throw Error("Campo no encontrado: "+t);x.value=v;x.dispatchEvent(new Event("input",{bubbles:true}));x.dispatchEvent(new Event("change",{bubbles:true}));},dialog,label,value);};
  const accept=async d=>{if(d.type()==="confirm")await d.accept();else await d.dismiss();};page.on("dialog",accept);
  const verified=async()=>{await page.waitForFunction(()=>document.querySelector("#commercialRoot [role=status]")?.textContent.includes("Datos comerciales verificados"),{timeout:30000});};
  const closed=async()=>{await page.waitForFunction(sel=>!document.querySelector(sel),{timeout:30000},dialog);await verified();};
@@ -365,7 +366,7 @@ test("commercial invitation: admin issues, guest submits, admin approves and pre
   const inv=(await db.doc("commercial_invites/"+id).get()).data();assert.equal(inv.enabled,true);assert.ok(inv.plans["plan-pro"]);assert.ok(inv.expiresAt.toMillis()>Date.now());
   await clickText(admin.page,dialog+" button","Cerrar");
   await ready(guest.page,"/?solicitud="+id);
-  await guest.page.waitForSelector(dialog+" form",{visible:true,timeout:30000});
+  try{await guest.page.waitForSelector(dialog+" form",{visible:true,timeout:30000});}catch(e){const info=await guest.page.evaluate(()=>({url:location.href,dialog:Array.from(document.querySelectorAll("dialog")).filter(d=>d.open).map(d=>d.textContent.slice(0,300)),button:!!document.getElementById("portalApplyBtn"),role:window.SaaS?.session?.role}));throw Error("Invitación no abrió el formulario: "+JSON.stringify(info),{cause:e});}
   await guest.page.type(dialog+' input[autocomplete="organization"]',"Empresa Comercial QA");
   await guest.page.type(dialog+' input[autocomplete="name"]',"Propietario QA");
   await guest.page.type(dialog+' input[type="email"]',"prospecto@sambrix-qa.example");

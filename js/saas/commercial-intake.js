@@ -21,7 +21,7 @@ function inviteUrl(id){const u=new URL(location.pathname,location.origin);u.sear
 async function publicForm(id){
  const {d,body}=dialog("Solicitar activación de SAMBRIX"),status=ui("p","Consultando invitación…","cloud-message");status.setAttribute("role","status");body.append(status);
  if(!validToken(id)){const code=input("text",32);body.append(field("Código de invitación",code),btn("Consultar",()=>{const v=code.value.trim().toLowerCase();if(!validToken(v)){status.textContent="Código de invitación inválido.";return;}d.close();publicForm(v);}));status.textContent="Solicita un enlace de invitación a SAMBRIX.";return;}
- let invite;try{const s=await getDocFromServer(inviteRef(id));invite=s.exists()?s.data():null;}catch{}
+ let invite;try{await auth.authStateReady();const s=await getDocFromServer(inviteRef(id));invite=s.exists()?s.data():null;}catch(e){if(!d.open)return;console.warn("[SAMBRIX invite read]",e?.code||"error");status.textContent="No se pudo verificar la invitación. Revisa la conexión o solicita un enlace nuevo.";body.append(btn("Volver a consultar",()=>{d.close();publicForm(id);}));return;}
  if(!d.open)return;
  if(!invite?.enabled||!invite.expiresAt?.toMillis||invite.expiresAt.toMillis()<=Date.now()){status.textContent="Invitación no disponible o vencida.";return;}
  const plans=Object.entries(invite.plans||{}).filter(([k,p])=>k&&typeof p?.name==="string"&&Number.isFinite(p.price)&&p.price>=0);

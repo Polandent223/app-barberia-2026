@@ -18,7 +18,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const bid=()=>String(new URLSearchParams(location.search).get("business")||window.App?.db?.meta?.businessId||"").trim();
 const safeBusiness=v=>String(v||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,80);
 const authEmail=(businessId,phone)=>`${safeBusiness(businessId)}.${normPhone(phone)}@clients.sambrix.app`;
-let profile=null,profileBusiness="",profileUid="",bookings=[],changes=[],bookingUnsub=null,changeUnsub=null,profileUnsub=null,ready=false,profileGeneration=0;
+let profile=null,profileBusiness="",profileUid="",bookings=[],changes=[],bookingUnsub=null,changeUnsub=null,profileUnsub=null,ready=false,profileGeneration=0,registrationPending=false;
 const notify=()=>document.dispatchEvent(new Event("sambrix-client-cloud-change"));
 
 function profileRef(businessId,uid){return doc(db,"public_businesses",businessId,"client_accounts",uid)}
@@ -75,6 +75,9 @@ async function register(name,phone,pin){
   name=String(name||"").trim().replace(/\x27/g,"’");phone=String(phone||"").trim();
   if(!safePublicIdentity(name,phone))throw new Error("Escribe un nombre y WhatsApp válidos.");
   if(!/^\d{8}$/.test(pin))throw new Error("Por seguridad, el PIN nuevo debe tener 8 números");
+  if(registrationPending)throw Error("Ya se está registrando una cuenta.");
+  registrationPending=true;profileGeneration++;stopBookings();
+  try {
   const c=await createUserWithEmailAndPassword(auth,authEmail(businessId,p),pin);
   const clientId=`client_${c.user.uid}`;
   try {
@@ -91,7 +94,8 @@ async function register(name,phone,pin){
     } catch(cleanupError) { console.warn("[SAMBRIX client registration cleanup]",cleanupError); }
     throw error;
   }
-  await loadProfile();watchBookings();rerender();return profile;
+  await loadProfile();if(!currentClient())throw Error("No se pudo verificar la nueva sesión. Vuelve a iniciar sesión.");watchBookings();rerender();return profile;
+  } finally {registrationPending=false;}
 }
 async function login(phone,pin){
   const businessId=bid(),p=normPhone(phone);
@@ -166,7 +170,8 @@ window.SambrixClientCloud={auth,db,register,login,logout,verifiedAvailability,cu
 
 onAuthStateChanged(auth,async u=>{
   ready=true;
-  if(u){try{await loadProfile();if(profile?.status==="Activo")watchBookings();else if(profile)await signOut(auth)}catch(e){console.error("[SAMBRIX Client auth]",e)}}
+  if(registrationPending)return;
+  if(u){try{const verified=await loadProfile();if(registrationPending||auth.currentUser?.uid!==u.uid)return;if(verified?.status==="Activo"&&currentClient())watchBookings();else if(verified&&verified.status!=="Activo")await signOut(auth)}catch(e){console.error("[SAMBRIX Client auth]",e)}}
   else{profileGeneration++;profile=null;profileBusiness="";profileUid="";stopBookings()}
   rerender();
 });
