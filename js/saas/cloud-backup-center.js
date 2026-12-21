@@ -101,6 +101,33 @@ async function exportBackup(backup){
   const url=URL.createObjectURL(blob),a=n("a");a.href=url;a.download="sambrix-respaldo-"+backup+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   alertText("Archivo cifrado preparado para descarga. Conserva su contraseña.");
 }
+async function verifyExport(){
+  const id=selected,actor=uid(),g=generation;
+  if(!id)throw Error("Selecciona una empresa.");
+  const fileInput=n("input");fileInput.type="file";fileInput.accept=".json,application/json";
+  const dialog=n("dialog","","cloud-support-dialog"),form=n("form"),password=n("input");
+  password.type="password";password.autocomplete="off";password.required=true;password.setAttribute("aria-label","Contraseña del respaldo");
+  fileInput.required=true;fileInput.setAttribute("aria-label","Archivo cifrado");
+  const ok=btn("Verificar archivo",()=>{},"primary");ok.type="submit";
+  form.append(n("h2","Verificar archivo cifrado"),n("p","Solo lectura. No modifica datos."),fileInput,password,btn("Cancelar",()=>dialog.close()),ok);
+  dialog.append(form);document.body.append(dialog);
+  const choice=await new Promise(resolve=>{let result=null;form.addEventListener("submit",e=>{e.preventDefault();result={file:fileInput.files[0],password:password.value};dialog.close();});dialog.addEventListener("close",()=>{password.value="";dialog.remove();resolve(result);},{once:true});dialog.showModal();});
+  if(!choice||!same(actor,id,g))return;
+  if(!choice.file||choice.file.size>15000000)throw Error("Archivo ausente o demasiado grande.");
+  const envelope=JSON.parse(await choice.file.text());
+  if(envelope.format!=="SAMBRIX-OPERATIONAL-ENC-1"||envelope.kdf!=="PBKDF2-SHA256"||envelope.iterations!==600000||envelope.cipher!=="AES-256-GCM")throw Error("Formato de respaldo no compatible.");
+  const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const salt=decode(envelope.salt),iv=decode(envelope.iv),cipher=decode(envelope.data);
+  if(salt.length!==16||iv.length!==12||cipher.length<16)throw Error("Archivo inválido.");
+  const material=await crypto.subtle.importKey("raw",encoder.encode(choice.password),"PBKDF2",false,["deriveKey"]);
+  choice.password="";
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["decrypt"]);
+  let data;try{data=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,cipher)));}catch{throw Error("Contraseña incorrecta o archivo alterado.");}
+  verifyParts(data.manifest,data.parts,id);
+  if(!same(actor,id,g))return;
+  details.replaceChildren(n("h3","Archivo cifrado verificado"),n("p","Empresa: "+id),n("p","Módulos verificados: "+data.parts.map(p=>LABEL[p.domain]).join(", ")),n("p","No se restauró ni modificó información."));
+  alertText("Archivo descifrado e integridad verificada.");
+}
 function open(id){
   if(!admin())return;window.App?.go?.("backupCenter");populate();if(id&&Array.from(picker.options).some(o=>o.value===id)){picker.value=id;selected=id;refresh();}
 }
@@ -111,7 +138,7 @@ function boot(){
   root.append(n("h2","Respaldos por empresa"),n("p","Copias operativas privadas, inmutables y auditadas. No incluyen cuentas de autenticación, reservas públicas, archivos externos ni datos locales no sincronizados."));
   picker=n("select");picker.addEventListener("change",()=>{selected=picker.value;refresh();});
   reason=n("input");reason.placeholder="Motivo de la operación";reason.maxLength=500;reason.setAttribute("aria-label","Motivo de la operación");
-  const actions=n("div","","cloud-actions");actions.append(btn("Crear respaldo",()=>task(create),"primary"),btn("Actualizar",refresh));
+  const actions=n("div","","cloud-actions");actions.append(btn("Crear respaldo",()=>task(create),"primary"),btn("Actualizar",refresh),btn("Verificar archivo cifrado",()=>task(verifyExport)));
   status=n("p","Selecciona una empresa.","cloud-message");status.setAttribute("role","status");
   list=n("div");details=n("div");root.append(picker,reason,actions,status,list,details);page.prepend(root);
   window.SambrixBackup={open};
