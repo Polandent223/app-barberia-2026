@@ -25,7 +25,7 @@ function field(label,input){const l=node("label","cloud-field");l.append(node("s
 function select(values,value){const s=node("select");for(const v of values){const o=node("option","",v);o.value=v;s.append(o);}s.value=value;return s;}
 function message(parent,text,kind=""){const p=node("p","cloud-message "+kind,text);parent.append(p);return p;}
 function busy(btn,task){if(btn.disabled)return;btn.disabled=true;return Promise.resolve().then(task).catch(e=>{console.warn("[SAMBRIX Support]",e);toast("No se pudo completar. Revisa permisos y conexión.");}).finally(()=>btn.disabled=false);}
-function dialog(title){const d=node("dialog","cloud-support-dialog");const h=node("div","cloud-dialog-head");h.append(node("h2","",title),button("Cerrar",()=>d.close()));const body=node("div","cloud-dialog-body");d.append(h,body);document.body.append(d);d.addEventListener("close",()=>body.replaceChildren());return {d,body};}
+function dialog(title){const d=node("dialog","cloud-support-dialog sambrix-support-owned-dialog");const h=node("div","cloud-dialog-head");h.append(node("h2","",title),button("Cerrar",()=>d.close()));const body=node("div","cloud-dialog-body");d.append(h,body);document.body.append(d);d.addEventListener("close",()=>body.replaceChildren());return {d,body};}
 function still(id,owner,gen){return admin()&&uid()===owner&&detailLoad===gen&&companyDialog?.d.open&&selected===id;}
 function addValue(parent,label,value){const x=node("div","cloud-value");const name=node("span","",label);name.dataset.uiLabel="";x.append(name,node("strong","",value));parent.append(x);}
 function eventData(id,action,reason,caseId=""){return {businessId:id,action,reason,caseId,actorUid:uid(),createdAt:serverTimestamp()};}
@@ -216,7 +216,7 @@ function boot(){
   document.addEventListener("visibilitychange",check);new MutationObserver(check).observe($("adminApp"),{attributes:true,attributeFilter:["class"]});
   new MutationObserver(check).observe($("supportCenter"),{attributes:true,attributeFilter:["class"]});
   new MutationObserver(check).observe(document.body,{attributes:true,attributeFilter:["data-sambrix-role"]});
-  onAuthStateChanged(auth,()=>{stopResponses();activeLoad++;detailLoad++;lastCases=[];selected="";for(const d of document.querySelectorAll("dialog.cloud-support-dialog[open]"))d.close();$("cloudSupportCases")?.replaceChildren();$("cloudSupportCompanies")?.replaceChildren();$("cloudSupportCounts")?.replaceChildren();visible=false;check();});
+  onAuthStateChanged(auth,()=>{stopResponses();activeLoad++;detailLoad++;lastCases=[];selected="";for(const d of document.querySelectorAll("dialog.sambrix-support-owned-dialog[open]"))d.close();$("cloudSupportCases")?.replaceChildren();$("cloudSupportCompanies")?.replaceChildren();$("cloudSupportCounts")?.replaceChildren();visible=false;check();});
   check();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
