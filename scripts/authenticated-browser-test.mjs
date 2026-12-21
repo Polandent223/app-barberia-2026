@@ -97,7 +97,7 @@ test("SuperAdmin modular navigation, search and responsive directory",{timeout:1
  }finally{await context.close();}
 });
 
-test("operational backup creation and review preserve live tenant data",{timeout:90000},async()=>{
+test("operational backup creation, review and encrypted verification preserve live tenant data",{timeout:150000},async()=>{
  const {page,context}=await openPage();
  try{
   await login(page,"superadmin");await state(page,"superadmin","");
@@ -117,6 +117,54 @@ test("operational backup creation and review preserve live tenant data",{timeout
   await page.waitForFunction(()=>document.querySelector("#cloudBackupRoot [role=status]")?.textContent.includes("Comparación completada"),{timeout:30000});
   assert.ok(await page.evaluate(()=>document.querySelector("#cloudBackupRoot").textContent.includes("Sin diferencias")));
   assert.deepEqual((await ref.get()).data(),before);assert.deepEqual((await other.get()).data(),otherBefore);
+  // Capture the actual encrypted export in memory (QA data only).
+  const password="QA-test-only-very-long-password";
+  await page.evaluate(()=>{
+   window.qaEncryptedExport=null;
+   const create=URL.createObjectURL.bind(URL),click=HTMLAnchorElement.prototype.click;
+   URL.createObjectURL=blob=>{if(blob.type==="application/json")window.qaEncryptedExport=blob.text();return create(blob);};
+   HTMLAnchorElement.prototype.click=function(){if(this.download.startsWith("sambrix-respaldo-"))return;return click.call(this);};
+  });
+  await clickText(page,"#cloudBackupRoot button","Exportar cifrado");
+  const dialog="dialog.cloud-support-dialog[open]";
+  await page.waitForSelector(dialog+' input[aria-label="Contraseña del archivo"]',{visible:true});
+  await page.type(dialog+' input[aria-label="Contraseña del archivo"]',password);
+  await page.type(dialog+' input[aria-label="Repetir contraseña"]',password);
+  await clickText(page,dialog+" button","Cifrar archivo");
+  await page.waitForFunction(()=>document.querySelector("#cloudBackupRoot [role=status]")?.textContent.includes("preparado para descarga"),{timeout:30000});
+  const encrypted=JSON.parse(await page.evaluate(()=>window.qaEncryptedExport));
+  assert.equal(encrypted.format,"SAMBRIX-OPERATIONAL-ENC-1");assert.equal(encrypted.cipher,"AES-256-GCM");assert.equal(encrypted.iterations,600000);
+  assert.equal(encrypted.manifest,undefined);assert.equal(encrypted.parts,undefined);
+  const allStates=async()=>Promise.all([BUSINESS,SECOND].map(async id=>(await seed.db.collection("businesses/"+id+"/state").get()).docs.map(d=>[d.id,d.data()])));
+  const statesBefore=await allStates();
+  const auditBefore=(await seed.db.collection("support_access_events").get()).size;
+  const snapBefore=(await seed.db.collection("tenant_backups/"+BUSINESS+"/snapshots").get()).size;
+  async function verify(envelope,secret,expected,error=false){
+   await clickText(page,"#cloudBackupRoot button","Verificar archivo cifrado");
+   await page.waitForSelector(dialog+' input[type=file]',{visible:true});
+   await page.evaluate((selector,contents)=>{
+    const file=new File([JSON.stringify(contents)],"qa-respaldo.json",{type:"application/json"});
+    const dt=new DataTransfer();dt.items.add(file);
+    document.querySelector(selector+' input[type=file]').files=dt.files;
+   },dialog,envelope);
+   await page.type(dialog+' input[aria-label="Contraseña del respaldo"]',secret);
+   await clickText(page,dialog+" button","Verificar archivo");
+   await page.waitForFunction((match,isError)=>!document.querySelector("dialog.cloud-support-dialog[open]")&&document.querySelector("#cloudBackupRoot [role=status]")?.textContent.includes(match)&&document.querySelector("#cloudBackupRoot [role=status]").classList.contains("error")===isError,{timeout:30000},expected,error);
+   assert.equal(await page.evaluate(()=>document.querySelector("#cloudBackupRoot").textContent.includes("Archivo cifrado verificado")),!error);
+  }
+  await verify(encrypted,password,"integridad verificada");
+  await verify(encrypted,"QA-incorrect-password","Contraseña incorrecta",true);
+  const tampered=Buffer.from(encrypted.data,"base64");tampered[0]^=1;
+  await verify({...encrypted,data:tampered.toString("base64")},password,"Contraseña incorrecta",true);
+  await verify({...encrypted,format:"unsupported"},password,"Formato de respaldo no compatible",true);
+  await page.evaluate(id=>SambrixBackup.open(id),SECOND);
+  await page.waitForFunction(()=>document.querySelector("#cloudBackupRoot [role=status]")?.textContent.includes("Mostrando"),{timeout:30000});
+  await verify(encrypted,password,"Manifiesto de respaldo inválido",true);
+  assert.equal((await seed.db.collection("support_access_events").get()).size,auditBefore);
+  assert.equal((await seed.db.collection("tenant_backups/"+BUSINESS+"/snapshots").get()).size,snapBefore);
+  assert.deepEqual(await allStates(),statesBefore);
+  assert.deepEqual((await ref.get()).data(),before);assert.deepEqual((await other.get()).data(),otherBefore);
+  console.log("QA respaldo: exportación real, clave correcta, clave incorrecta, alteración, formato inválido y otra empresa; sin escrituras de verificación.");
  }finally{await context.close();}
 });
 

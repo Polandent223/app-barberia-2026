@@ -21,7 +21,7 @@ const date=t=>t?.toDate?.().toLocaleString("es")||"Fecha sin verificar";
 function alertText(text,error=false){status.textContent=text;status.classList.toggle("error",error);}
 function requireReason(){const why=reason.value.trim();if(why.length<3)throw Error("Escribe un motivo de al menos 3 caracteres.");return why;}
 function verifyParts(manifest,parts,id){
-  if(manifest.businessId!==id||manifest.schemaVersion!==1||!Array.isArray(manifest.domains)||!manifest.domains.length||new Set(manifest.domains).size!==manifest.domains.length||manifest.domains.some(d=>!DOMAINS.includes(d))||parts.length!==manifest.domains.length)throw Error("Manifiesto de respaldo inválido.");
+  if(!manifest||!Array.isArray(parts)||manifest.businessId!==id||manifest.schemaVersion!==1||!Array.isArray(manifest.domains)||!manifest.domains.length||new Set(manifest.domains).size!==manifest.domains.length||manifest.domains.some(d=>!DOMAINS.includes(d))||parts.length!==manifest.domains.length)throw Error("Manifiesto de respaldo inválido.");
   for(let i=0;i<parts.length;i++){const p=parts[i];if(!p||p.businessId!==id||p.domain!==manifest.domains[i]||!p.payload||typeof p.payload!=="object"||Array.isArray(p.payload))throw Error("Respaldo incompleto o inconsistente.");}
 }
 async function loadBackup(id,backup){
@@ -30,7 +30,7 @@ async function loadBackup(id,backup){
   const docs=await Promise.all(m.domains.map(d=>getDocFromServer(partRef(id,backup,d))));
   const parts=docs.map(d=>d.exists()?d.data():null);verifyParts(m,parts,id);return {manifest:m,parts};
 }
-async function task(fn){if(working||!admin())return;working=true;try{await fn();}catch(e){console.warn("[SAMBRIX backup]",e);alertText(e?.code==="permission-denied"?"Firebase no autorizó la operación. Verifica las reglas.":String(e?.message||"No se completó la operación."),true);}finally{working=false;}}
+async function task(fn){if(working||!admin())return;const actor=uid(),id=selected,g=generation;working=true;try{await fn();}catch(e){console.warn("[SAMBRIX backup]",e);if(same(actor,id,g))alertText(e?.code==="permission-denied"?"Firebase no autorizó la operación. Verifica las reglas.":String(e?.message||"No se completó la operación."),true);}finally{working=false;}}
 async function refresh(){
   const id=selected,actor=uid(),g=++generation;list.replaceChildren();details.replaceChildren();if(!id||!admin())return;
   alertText("Consultando respaldos de Firebase…");
@@ -104,6 +104,7 @@ async function exportBackup(backup){
 async function verifyExport(){
   const id=selected,actor=uid(),g=generation;
   if(!id)throw Error("Selecciona una empresa.");
+  details.replaceChildren();alertText("Selecciona el archivo cifrado y escribe su contraseña.");
   const fileInput=n("input");fileInput.type="file";fileInput.accept=".json,application/json";
   const dialog=n("dialog","","cloud-support-dialog"),form=n("form"),password=n("input");
   password.type="password";password.autocomplete="off";password.required=true;password.setAttribute("aria-label","Contraseña del respaldo");
@@ -112,17 +113,20 @@ async function verifyExport(){
   form.append(n("h2","Verificar archivo cifrado"),n("p","Solo lectura. No modifica datos."),fileInput,password,btn("Cancelar",()=>dialog.close()),ok);
   dialog.append(form);document.body.append(dialog);
   const choice=await new Promise(resolve=>{let result=null;form.addEventListener("submit",e=>{e.preventDefault();result={file:fileInput.files[0],password:password.value};dialog.close();});dialog.addEventListener("close",()=>{password.value="";dialog.remove();resolve(result);},{once:true});dialog.showModal();});
-  if(!choice||!same(actor,id,g))return;
+  if(!same(actor,id,g))return;
+  if(!choice){alertText("Verificación cancelada.");return;}
+  alertText("Verificando archivo cifrado…");
   if(!choice.file||choice.file.size>15000000)throw Error("Archivo ausente o demasiado grande.");
-  const envelope=JSON.parse(await choice.file.text());
-  if(envelope.format!=="SAMBRIX-OPERATIONAL-ENC-1"||envelope.kdf!=="PBKDF2-SHA256"||envelope.iterations!==600000||envelope.cipher!=="AES-256-GCM")throw Error("Formato de respaldo no compatible.");
+  let envelope;try{envelope=JSON.parse(await choice.file.text());}catch{throw Error("El archivo no contiene un respaldo JSON válido.");}
+  if(!envelope||envelope.format!=="SAMBRIX-OPERATIONAL-ENC-1"||envelope.kdf!=="PBKDF2-SHA256"||envelope.iterations!==600000||envelope.cipher!=="AES-256-GCM")throw Error("Formato de respaldo no compatible.");
   const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-  const salt=decode(envelope.salt),iv=decode(envelope.iv),cipher=decode(envelope.data);
+  let salt,iv,cipher;try{if([envelope.salt,envelope.iv,envelope.data].some(v=>typeof v!=="string"))throw Error();salt=decode(envelope.salt);iv=decode(envelope.iv);cipher=decode(envelope.data);}catch{throw Error("Archivo cifrado inválido.");}
   if(salt.length!==16||iv.length!==12||cipher.length<16)throw Error("Archivo inválido.");
   const material=await crypto.subtle.importKey("raw",encoder.encode(choice.password),"PBKDF2",false,["deriveKey"]);
   choice.password="";
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["decrypt"]);
   let data;try{data=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv},key,cipher)));}catch{throw Error("Contraseña incorrecta o archivo alterado.");}
+  if(!data||typeof data!=="object")throw Error("Contenido del respaldo inválido.");
   verifyParts(data.manifest,data.parts,id);
   if(!same(actor,id,g))return;
   details.replaceChildren(n("h3","Archivo cifrado verificado"),n("p","Empresa: "+id),n("p","Módulos verificados: "+data.parts.map(p=>LABEL[p.domain]).join(", ")),n("p","No se restauró ni modificó información."));
