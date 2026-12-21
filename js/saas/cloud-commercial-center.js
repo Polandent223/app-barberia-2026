@@ -42,7 +42,7 @@ function patchCatalog(d,id,patch){return d.businesses.map(b=>b.id===id?{...b,...
 function auditRecord(action,id,actor,reason){return {action,businessId:id,actorUid:actor,reason,createdAt:serverTimestamp()};}
 async function hash(text){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,"0")).join("");}
 async function run(btn,fn){if(actionBusy||!admin())return;actionBusy=true;if(btn)btn.disabled=true;try{await fn();}catch(e){console.warn("[SAMBRIX commercial]",e);toast(e?.code==="permission-denied"?"Firebase no autorizó el cambio. Revisa las reglas.":String(e.message||"No se pudo completar."));}finally{actionBusy=false;if(btn)btn.disabled=false;}}
-function showDialog(title){body.replaceChildren(el("h2",title),button("Cerrar",()=>dialog.close()));if(!dialog.open)dialog.showModal();}
+function showDialog(title){body.replaceChildren(el("h2",title),button("Cerrar",()=>{if(!actionBusy)dialog.close();}));if(!dialog.open)dialog.showModal();}
 function currentPlan(id){return plans.find(p=>p.id===id);}
 const cancelled=b=>String(b?.status||"").toLowerCase()==="cancelada";
 const accountState=(b,today)=>cancelled(b)?"Cancelada":commercialState(b,today,policy);
@@ -107,7 +107,7 @@ async function paymentForm(id){
       tx.set(receipt,{businessId:id,businessName:String(current.name||id).slice(0,180),planId:p.id,planName:planName(active).slice(0,180),amountCents:expected,currency:"USD",months:period,paidAt:paymentDate,previousDue:current.nextPayment||"",nextDue:next,method:methodValue,reference,note:notes,createdBy:actor,createdAt:serverTimestamp()});
       tx.set(event,auditRecord("PAYMENT",id,actor,"Pago "+paymentId));result={existing:false,next};
     });
-    if(uid()!==actor)return;dialog.close();let shared=false;try{await publishReceipt(id,paymentId,actor);shared=true;}catch(e){console.warn("Comprobante para propietario pendiente",e);}if(!admin()||uid()!==actor)return;toast((result.existing?"Ese pago ya estaba registrado. No se duplicó.":"Pago registrado. Vence: "+result.next)+(shared?"":" · Comprobante del propietario pendiente de publicación."));await refresh();
+    if(!admin()||uid()!==actor)return;let shared=false;try{await publishReceipt(id,paymentId,actor);shared=true;}catch(e){console.warn("Comprobante para propietario pendiente",e);}if(!admin()||uid()!==actor)return;await refresh();if(!admin()||uid()!==actor)return;dialog.close();toast((result.existing?"Ese pago ya estaba registrado. No se duplicó.":"Pago registrado. Vence: "+result.next)+(shared?"":" · Comprobante del propietario pendiente de publicación."));
   }),"primary");body.append(save);
 }
 function dueDateForm(id){
@@ -298,7 +298,7 @@ function boot(){
   filter=select([["","Todos"],["next-five","Vencen en los próximos 5 días"],...["Al día","Por vencer","En gracia","Vencida","Bloqueada","Cancelada","Prueba","Fecha pendiente"].map(x=>[x,x])]);filter.addEventListener("change",render);
   const financial=el("div","","cloud-values");financial.id="commercialFinancialSummary";const income=el("p","Ingresos registrados: pendiente de consulta.","cloud-message");income.id="commercialRealIncome";root.append(el("h3","Resumen financiero"),income,financial,el("p","Estimaciones sobre empresas verificadas: excluyen pruebas, bloqueadas y canceladas. Pendiente representa una mensualidad por empresa con vencimiento hasta hoy, no deuda acumulada. Los ingresos registrados corresponden al libro central.","muted"));table=el("div");root.append(status,counts,search,filter,table);page.prepend(root);
   planRoot=el("div","","cloud-support");planRoot.id="commercialPlanRoot";planRoot.append(el("h2","Planes y mensualidades"),el("p","Conserva los planes y permisos existentes. El cambio de precio queda auditado."),button("Actualizar",refresh));plansList=el("div");planRoot.append(plansList);planPage.prepend(planRoot);
-  dialog=el("dialog","","cloud-support-dialog");dialog.id="commercialDialog";body=el("div","","cloud-dialog-body");dialog.append(body);document.body.append(dialog);dialog.addEventListener("close",()=>body.replaceChildren());
+  dialog=el("dialog","","cloud-support-dialog");dialog.id="commercialDialog";body=el("div","","cloud-dialog-body");dialog.append(body);document.body.append(dialog);dialog.addEventListener("close",()=>body.replaceChildren());dialog.addEventListener("cancel",e=>{if(actionBusy)e.preventDefault();});
   window.SambrixCommercial={open};
   const S=window.SaaS;
   // Retain historical local records, but do not allow legacy commercial writers to create new ones.
