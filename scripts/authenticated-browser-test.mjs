@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import puppeteer from "puppeteer";
 import {createQaServer} from "./qa-browser-server.mjs";
 import {seedQa,BUSINESS,SECOND,PHONE,PIN} from "./qa-browser-seed.mjs";
+import {rehearseEncryptedRecovery} from "./qa-backup-recovery.mjs";
 const qa=await createQaServer(),seed=await seedQa();
 const browser=await puppeteer.launch({headless:true,args:["--no-sandbox","--disable-setuid-sandbox"]});
 const external=[],failures=[];
@@ -187,6 +188,19 @@ test("operational backup creation, review and encrypted verification preserve li
   assert.equal((await seed.db.collection("support_access_events").get()).size,auditBefore);
   assert.equal((await seed.db.collection("tenant_backups/"+BUSINESS+"/snapshots").get()).size,snapBefore);
   assert.deepEqual(await allStates(),statesBefore);
+  const drillOptions={envelope:encrypted,password,businessId:BUSINESS,drillId:"qa-encrypted-recovery"};
+  await assert.rejects(rehearseEncryptedRecovery(seed.db,{...drillOptions,businessId:SECOND}),/Identidad o manifiesto inválido/);
+  await assert.rejects(rehearseEncryptedRecovery(seed.db,{...drillOptions,password:"QA-invalid-password"}),/Contraseña incorrecta/);
+  assert.equal((await seed.db.doc("qa_recovery_drills/"+drillOptions.drillId).get()).exists,false);
+  const recovery=await rehearseEncryptedRecovery(seed.db,drillOptions);
+  try{
+   assert.equal(recovery.restored.length,8);
+   const exact=statesBefore[0].map(([domain,d])=>({domain,businessId:d.businessId,payload:d.payload,syncRevision:d.syncRevision})).sort((a,b)=>a.domain.localeCompare(b.domain));
+   assert.deepEqual(recovery.restored.sort((a,b)=>a.domain.localeCompare(b.domain)),exact);
+   await assert.rejects(rehearseEncryptedRecovery(seed.db,drillOptions),/No se sobrescribirá/);
+   assert.deepEqual(await allStates(),statesBefore);
+   console.log("QA recuperación: 8 módulos reconstruidos desde el archivo cifrado en un espacio de ensayo aislado; ningún dato operativo modificado.");
+  }finally{await seed.db.recursiveDelete(recovery.drill);}
   assert.deepEqual((await ref.get()).data(),before);assert.deepEqual((await other.get()).data(),otherBefore);
   console.log("QA respaldo: exportación real, clave correcta, clave incorrecta, alteración, formato inválido y otra empresa; sin escrituras de verificación; simulación con cambios y módulo ausente.");
  }finally{await context.close();}
