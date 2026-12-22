@@ -7,7 +7,8 @@ import {protectHistory,protectedLists} from "./protected-history.js?v=2.0.9";
 
 const PLATFORM="platform";
 const BUSINESSES="businesses";
-let catalogUnsub=null,stateUnsubs=[];
+let catalogUnsub=null,stateUnsubs=[],watchEpoch=0;
+function stopTenantWatch(){watchEpoch++;stateUnsubs.forEach(u=>u());stateUnsubs=[];}
 const baselines=new Map(), pending=new Map();
 const tenantKey=(id,uid=authUid())=>uid+":"+id;
 const draftKey=key=>"sambrix_sync_pending_v1:"+key;
@@ -235,10 +236,14 @@ export async function downloadTenant(businessId){
   if(!sessionCanReadTenant(businessId,startedUid))throw new Error("La sesión actual no puede leer este negocio.");
   const names=["operations","config","history","crm","schedule","finance","inventory","staff","attendance"];
   const key=tenantKey(businessId,startedUid);
-  if(tenantSyncBlocked(businessId))throw new Error("Existen cambios locales pendientes de revisión.");
+  // Never replace the server baseline while a local transaction is in flight.
+  await awaitTenantWrites(businessId);
+  if(!sessionCanReadTenant(businessId,startedUid))return false;
+  stopTenantWatch();
   const snaps=await Promise.all(names.map(n=>getDocFromServer(doc(firestore,BUSINESSES,businessId,"state",n))));
   // La sesión puede cambiar mientras Firestore responde. En ese caso descartamos completamente la descarga.
   if(!sessionCanReadTenant(businessId,startedUid))return false;
+  if(tenantSyncBusy(businessId)||tenantSyncBlocked(businessId))throw Error("La sincronización cambió durante la lectura. No se reemplazaron los datos.");
   if(!snaps.some(s=>s.exists()))return false;
   // Firebase es la fuente autoritativa al hidratar un tenant. No mezclar aquí
   // datos operativos antiguos de localStorage, porque podrían pertenecer a una
@@ -257,10 +262,10 @@ export async function downloadTenant(businessId){
 export function watchCatalog(){if(catalogUnsub)catalogUnsub();catalogUnsub=onSnapshot(doc(firestore,PLATFORM,"business_catalog"),s=>{if(!s.exists())return;const d=s.data();if(Array.isArray(d.businesses))SaaS.db.businesses=d.businesses;if(Array.isArray(d.plans))SaaS.db.plans=d.plans;if(Array.isArray(d.supportAudit))SaaS.db.supportAudit=d.supportAudit;SaaS.__applyingCloudCatalog=true;try{SaaS.save();SaaS.renderAll?.()}finally{SaaS.__applyingCloudCatalog=false}},e=>console.error("[SAMBRIX catalog listener]",e))}
 
 export function watchCurrentTenant(){
-  stateUnsubs.forEach(u=>u());stateUnsubs=[];const b=SaaS.currentBusiness();if(!b)return;const watchedBusinessId=b.id,watchedUid=authUid();if(!sessionCanReadTenant(watchedBusinessId,watchedUid))return;
-  ["config","crm","schedule","finance","inventory","staff","attendance","history"].forEach(name=>{stateUnsubs.push(onSnapshot(doc(firestore,BUSINESSES,watchedBusinessId,"state",name),{includeMetadataChanges:true},s=>{if(!s.exists()||!s.data()?.payload||s.metadata.fromCache||s.metadata.hasPendingWrites||tenantSyncBusy(watchedBusinessId)||tenantSyncBlocked(watchedBusinessId))return;if(!sessionCanReadTenant(watchedBusinessId,watchedUid))return;if(SaaS.getContext().businessId!==watchedBusinessId)return;const docBusinessId=String(s.data()?.businessId||watchedBusinessId);if(docBusinessId!==watchedBusinessId){console.error(`[SAMBRIX tenant listener:${name}] identidad inválida`,{expected:watchedBusinessId,found:docBusinessId});return}const state=normalizeTenantState(watchedBusinessId,{...SaaS.loadTenantState(watchedBusinessId),...s.data().payload});if(!sessionCanReadTenant(watchedBusinessId,watchedUid))return;const key=tenantKey(watchedBusinessId,watchedUid),base=baselines.get(key);
+  stopTenantWatch();const epoch=watchEpoch,b=SaaS.currentBusiness();if(!b)return;const watchedBusinessId=b.id,watchedUid=authUid();if(!sessionCanReadTenant(watchedBusinessId,watchedUid))return;
+  ["config","crm","schedule","finance","inventory","staff","attendance","history"].forEach(name=>{stateUnsubs.push(onSnapshot(doc(firestore,BUSINESSES,watchedBusinessId,"state",name),{includeMetadataChanges:true},s=>{if(epoch!==watchEpoch||!s.exists()||!s.data()?.payload||s.metadata.fromCache||s.metadata.hasPendingWrites||tenantSyncBusy(watchedBusinessId)||tenantSyncBlocked(watchedBusinessId))return;if(!sessionCanReadTenant(watchedBusinessId,watchedUid))return;if(SaaS.getContext().businessId!==watchedBusinessId)return;const docBusinessId=String(s.data()?.businessId||watchedBusinessId);if(docBusinessId!==watchedBusinessId){console.error(`[SAMBRIX tenant listener:${name}] identidad inválida`,{expected:watchedBusinessId,found:docBusinessId});return}const state=normalizeTenantState(watchedBusinessId,{...SaaS.loadTenantState(watchedBusinessId),...s.data().payload});if(!sessionCanReadTenant(watchedBusinessId,watchedUid))return;const key=tenantKey(watchedBusinessId,watchedUid),base=baselines.get(key);
     if(!base)return;
     base.raw[name]=cloneJSON(s.data().payload);base.logical=cloneJSON(split(state));
     SaaS.saveTenantState(watchedBusinessId,state);if(SaaS.getContext().businessId===watchedBusinessId){A().db=state;A().ensurePermissionsData?.();A().ensureStaff?.();localStorage.setItem(A().KEY,JSON.stringify(state));A().renderAll?.()}},e=>console.error(`[SAMBRIX tenant listener:${name}]`,e)))});
 }
-export function stopSaaSCloud(){if(catalogUnsub)catalogUnsub();catalogUnsub=null;stateUnsubs.forEach(u=>u());stateUnsubs=[]}
+export function stopSaaSCloud(){if(catalogUnsub)catalogUnsub();catalogUnsub=null;stopTenantWatch()}

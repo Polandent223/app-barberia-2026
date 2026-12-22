@@ -174,6 +174,19 @@ test("owner manages real Firebase access without altering other tenants or owner
  try{
   await login(page,"owner");await state(page,"owner",BUSINESS);
   await page.waitForFunction(uid=>App.db.clients.some(c=>c.firebaseUid===uid)&&SaaSCloudProduction.isTenantReady(SaaS.session.businessId),{timeout:30000},seed.users.client.uid);
+  // Force a save and concurrent refresh; a reload must observe the confirmed write.
+  const crmRef=seed.db.doc("businesses/"+BUSINESS+"/state/crm");
+  const style="QA concurrent refresh";
+  await page.evaluate(async value=>{
+   const company=SaaS.session.businessId,client=App.db.clients.find(c=>c.id==="c1");
+   client.style=value;
+   if(App.persist()===false)throw Error("QA save rejected");
+   await Promise.all([SaaSCloudProduction.refreshTenant(company),SaaSCloudProduction.syncForCurrentSession()]);
+   await SaaSCloudProduction.awaitTenantWrites(company);
+  },style);
+  assert.equal((await crmRef.get()).data().payload.clients.find(c=>c.id==="c1").style,style);
+  assert.equal(await page.evaluate(()=>App.db.clients.find(c=>c.id==="c1").style),style);
+  assert.equal(await page.evaluate(()=>SaaSCloudProduction.isTenantReady(SaaS.session.businessId)),true);
   await clickText(page,"#businessWorkspace button","Personal");
   await clickText(page,"#businessWorkspace button","Usuarios y permisos");
   await page.waitForFunction(()=>document.querySelector("#tenantMembersDialog [role=status]")?.textContent.includes("consultados"),{timeout:25000});
