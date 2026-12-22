@@ -22,6 +22,18 @@ async function clickText(page,selector,label){
  await page.waitForFunction((s,t)=>Array.from(document.querySelectorAll(s)).some(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().height>0&&!b.disabled&&b.textContent.includes(t)),{timeout:20000},selector,label);
  await page.evaluate((s,t)=>Array.from(document.querySelectorAll(s)).find(b=>b.getBoundingClientRect().width>0&&b.getBoundingClientRect().height>0&&!b.disabled&&b.textContent.includes(t)).click(),selector,label);
 }
+// Use a real click and wait out the hydration shield rather than bypassing it.
+async function clickWhenTenantReady(page,selector,id){
+ const deadline=Date.now()+35000;
+ while(Date.now()<deadline){
+  await page.waitForFunction((s,b)=>{
+   const el=document.querySelector(s),lock=document.getElementById("sambrixCloudHydrationLock");
+   return !!el&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&!el.disabled&&SaaSCloudProduction.isTenantReady(b)&&(!lock||lock.hidden||getComputedStyle(lock).display==="none");
+  },{timeout:Math.max(1,deadline-Date.now())},selector,id);
+  try{await page.click(selector);return;}catch(e){if(!String(e.message).includes("sambrixCloudHydrationLock"))throw e;}
+ }
+ throw Error("QA: la interfaz no se desbloqueó para "+selector);
+}
 async function login(page,role){
  await ready(page);const u=seed.users[role];
  await page.waitForSelector('[data-portal-role="'+(role==="superadmin"?"superadmin":"business")+'"]',{visible:true});
@@ -139,8 +151,8 @@ test("operational backup creation, review and encrypted verification preserve li
   const statesBefore=await allStates();
   const auditBefore=(await seed.db.collection("support_access_events").get()).size;
   const snapBefore=(await seed.db.collection("tenant_backups/"+BUSINESS+"/snapshots").get()).size;
-  async function verify(envelope,secret,expected,error=false){
-   await clickText(page,"#cloudBackupRoot button","Verificar archivo cifrado");
+  async function verify(envelope,secret,expected,error=false,simulate=false){
+   await clickText(page,"#cloudBackupRoot button",simulate?"Simular recuperación":"Verificar archivo cifrado");
    await page.waitForSelector(dialog+' input[type=file]',{visible:true});
    await page.evaluate((selector,contents)=>{
     const file=new File([JSON.stringify(contents)],"qa-respaldo.json",{type:"application/json"});
@@ -153,6 +165,18 @@ test("operational backup creation, review and encrypted verification preserve li
    assert.equal(await page.evaluate(()=>document.querySelector("#cloudBackupRoot").textContent.includes("Archivo cifrado verificado")),!error);
   }
   await verify(encrypted,password,"integridad verificada");
+  await verify(encrypted,password,"Simulación completada",false,true);
+  assert.ok(await page.evaluate(()=>document.querySelector("#cloudBackupRoot").textContent.includes("Coinciden: 8 · Cambiaron: 0 · Faltan: 0")));
+  const staffRef=seed.db.doc("businesses/"+BUSINESS+"/state/staff"),staffBefore=(await staffRef.get()).data();
+  try{
+   // Deliberately change emulator-only fixtures, then verify simulation never writes.
+   await ref.update({payload:{...before.payload,clients:[...before.payload.clients,{id:"qa-simulation-new",businessId:BUSINESS,name:"QA nuevo"}]}});
+   await staffRef.delete();
+   const changedStates=await allStates();
+   await verify(encrypted,password,"Simulación completada",false,true);
+   assert.ok(await page.evaluate(()=>document.querySelector("#cloudBackupRoot").textContent.includes("Coinciden: 6 · Cambiaron: 1 · Faltan: 1")));
+   assert.deepEqual(await allStates(),changedStates);
+  }finally{await ref.set(before);await staffRef.set(staffBefore);}
   await verify(encrypted,"QA-incorrect-password","Contraseña incorrecta",true);
   const tampered=Buffer.from(encrypted.data,"base64");tampered[0]^=1;
   await verify({...encrypted,data:tampered.toString("base64")},password,"Contraseña incorrecta",true);
@@ -164,7 +188,7 @@ test("operational backup creation, review and encrypted verification preserve li
   assert.equal((await seed.db.collection("tenant_backups/"+BUSINESS+"/snapshots").get()).size,snapBefore);
   assert.deepEqual(await allStates(),statesBefore);
   assert.deepEqual((await ref.get()).data(),before);assert.deepEqual((await other.get()).data(),otherBefore);
-  console.log("QA respaldo: exportación real, clave correcta, clave incorrecta, alteración, formato inválido y otra empresa; sin escrituras de verificación.");
+  console.log("QA respaldo: exportación real, clave correcta, clave incorrecta, alteración, formato inválido y otra empresa; sin escrituras de verificación; simulación con cambios y módulo ausente.");
  }finally{await context.close();}
 });
 
@@ -408,7 +432,7 @@ test("commercial center: grace policy, reminder, verified payment, suspension an
   await clickRow("Historial / comprobantes");await clickText(page,dialog+" button","Ver comprobante interno");await page.waitForSelector(dialog+" .subscription-receipt",{visible:true});assert.ok((await page.$eval(dialog+" .subscription-receipt",el=>el.textContent)).includes("SAMBRIX"));await clickText(page,dialog+" button","Cerrar");
   await clickText(page,"#commercialRoot button","Métodos de pago");await page.evaluate(sel=>{const x=Array.from(document.querySelectorAll(sel+" label")).find(l=>l.textContent.includes("USDT"))?.querySelector("input");if(x)x.checked=false;},dialog);await clickText(page,dialog+" button","Guardar y publicar condiciones");await closed();
   assert.ok(!(await seed.db.doc("platform/subscription_terms").get()).data().methods.includes("USDT"));
-  const owner=await openPage();try{await login(owner.page,"other");await state(owner.page,"owner",SECOND);await owner.page.waitForSelector("[data-owner-subscription]",{visible:true});await owner.page.click("[data-owner-subscription]");await owner.page.waitForFunction(()=>document.querySelector("#ownerSubscriptionDialog")?.textContent.includes("Historial de mensualidades"),{timeout:30000});const receipt=await owner.page.$eval("#ownerSubscriptionDialog",el=>el.textContent);assert.ok(receipt.includes("Empresa Aislada QA"));assert.ok(!receipt.includes("USDT"));assert.ok(!receipt.includes("Estudio SAMBRIX QA"));await clickText(owner.page,"#ownerSubscriptionDialog button","Ver comprobante");await owner.page.waitForSelector("#ownerSubscriptionDialog .subscription-receipt",{visible:true});assert.ok((await owner.page.$eval("#ownerSubscriptionDialog .subscription-receipt",el=>el.textContent)).includes("QA-COMMERCIAL-UNIQUE"));
+  const owner=await openPage();try{await login(owner.page,"other");await state(owner.page,"owner",SECOND);await clickWhenTenantReady(owner.page,"[data-owner-subscription]",SECOND);await owner.page.waitForFunction(()=>document.querySelector("#ownerSubscriptionDialog")?.textContent.includes("Historial de mensualidades"),{timeout:30000});const receipt=await owner.page.$eval("#ownerSubscriptionDialog",el=>el.textContent);assert.ok(receipt.includes("Empresa Aislada QA"));assert.ok(!receipt.includes("USDT"));assert.ok(!receipt.includes("Estudio SAMBRIX QA"));await clickText(owner.page,"#ownerSubscriptionDialog button","Ver comprobante");await owner.page.waitForSelector("#ownerSubscriptionDialog .subscription-receipt",{visible:true});assert.ok((await owner.page.$eval("#ownerSubscriptionDialog .subscription-receipt",el=>el.textContent)).includes("QA-COMMERCIAL-UNIQUE"));
   await clickText(owner.page,"#ownerSubscriptionDialog button","Volver a mi suscripción");await owner.page.waitForSelector("#ownerSubscriptionDialog select",{visible:true});await owner.page.select("#ownerSubscriptionDialog select","plan-pro");await clickText(owner.page,"#ownerSubscriptionDialog button","Enviar solicitud");await owner.page.waitForFunction(()=>document.querySelector("#ownerSubscriptionDialog")?.textContent.includes("Escribe el motivo del cambio"),{timeout:15000});await owner.page.type('#ownerSubscriptionDialog textarea[aria-label="Comentario"]',"Necesito ajustar mi plan para la prueba QA.");
   owner.page.on("dialog",accept);try{await clickText(owner.page,"#ownerSubscriptionDialog button","Enviar solicitud");await owner.page.waitForFunction(()=>document.querySelector("#ownerSubscriptionDialog")?.textContent.includes("Solicitud registrada en Firebase"),{timeout:30000});}finally{owner.page.off("dialog",accept);}
   const requests=await seed.db.collection("support_cases").where("businessId","==",SECOND).get();assert.ok(requests.docs.some(d=>d.data().subject==="Solicitud de cambio de plan"&&d.data().description.includes("Pro")));assert.equal((await company.get()).data().planId,"plan-premium");

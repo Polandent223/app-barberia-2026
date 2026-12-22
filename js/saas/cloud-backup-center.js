@@ -101,7 +101,7 @@ async function exportBackup(backup){
   const url=URL.createObjectURL(blob),a=n("a");a.href=url;a.download="sambrix-respaldo-"+backup+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   alertText("Archivo cifrado preparado para descarga. Conserva su contraseña.");
 }
-async function verifyExport(){
+async function verifyExport(simulate=false){
   const id=selected,actor=uid(),g=generation;
   if(!id)throw Error("Selecciona una empresa.");
   details.replaceChildren();alertText("Selecciona el archivo cifrado y escribe su contraseña.");
@@ -110,7 +110,7 @@ async function verifyExport(){
   password.type="password";password.autocomplete="off";password.required=true;password.setAttribute("aria-label","Contraseña del respaldo");
   fileInput.required=true;fileInput.setAttribute("aria-label","Archivo cifrado");
   const ok=btn("Verificar archivo",()=>{},"primary");ok.type="submit";
-  form.append(n("h2","Verificar archivo cifrado"),n("p","Solo lectura. No modifica datos."),fileInput,password,btn("Cancelar",()=>dialog.close()),ok);
+  form.append(n("h2",simulate?"Simular recuperación":"Verificar archivo cifrado"),n("p",simulate?"Compara el respaldo con Firebase. No escribe ni elimina datos.":"Solo lectura. No modifica datos."),fileInput,password,btn("Cancelar",()=>dialog.close()),ok);
   dialog.append(form);document.body.append(dialog);
   const choice=await new Promise(resolve=>{let result=null;form.addEventListener("submit",e=>{e.preventDefault();result={file:fileInput.files[0],password:password.value};dialog.close();});dialog.addEventListener("close",()=>{password.value="";dialog.remove();resolve(result);},{once:true});dialog.showModal();});
   if(!same(actor,id,g))return;
@@ -131,6 +131,31 @@ async function verifyExport(){
   if(!same(actor,id,g))return;
   details.replaceChildren(n("h3","Archivo cifrado verificado"),n("p","Empresa: "+id),n("p","Módulos verificados: "+data.parts.map(p=>LABEL[p.domain]).join(", ")),n("p","No se restauró ni modificó información."));
   alertText("Archivo descifrado e integridad verificada.");
+  if(simulate)await simulateRecovery(data,id,actor,g);
+}
+async function simulateRecovery(data,id,actor,g){
+  if(!same(actor,id,g))return;
+  alertText("Comparando respaldo cifrado con Firebase…");
+  const [company,...current]=await Promise.all([getDocFromServer(doc(firestore,"businesses",id)),...DOMAINS.map(domain=>getDocFromServer(activeRef(id,domain)))]);
+  if(!same(actor,id,g))return;
+  if(!company.exists()||(company.data().id&&company.data().id!==id))throw Error("Empresa actual no verificada.");
+  const parts=new Map(data.parts.map(p=>[p.domain,p]));
+  const plan=n("section","","cloud-ticket");plan.append(n("h3","Simulación de recuperación"),n("p","Comparación de solo lectura. El archivo no se ha aplicado a la empresa."));
+  const counts={equal:0,changed:0,missing:0,extra:0,invalid:0};
+  for(let i=0;i<DOMAINS.length;i++){
+    const domain=DOMAINS[i],p=parts.get(domain),s=current[i],d=s.exists()?s.data():null;
+    if(!p&&!d)continue;
+    let label;
+    if(d&&(d.businessId!==id||!d.payload||typeof d.payload!=="object"||Array.isArray(d.payload))){counts.invalid++;label="Identidad o módulo actual no verificado";}
+    else if(!p){counts.extra++;label="No incluido en el respaldo · preservar";}
+    else if(!d){counts.missing++;label="Falta actualmente · evaluar recuperación";}
+    else if(fingerprint(JSON.parse(JSON.stringify(d.payload)))===fingerprint(p.payload)){counts.equal++;label="Sin diferencias · conservar";}
+    else{counts.changed++;label="Contiene diferencias · revisar, no sobrescribir";}
+    const row=n("div","","cloud-company-row");row.append(n("strong",LABEL[domain]),n("span",label));plan.append(row);
+  }
+  plan.append(n("p","Coinciden: "+counts.equal+" · Cambiaron: "+counts.changed+" · Faltan: "+counts.missing+" · Sin respaldo: "+counts.extra+" · No verificados: "+counts.invalid));
+  plan.append(n("p","No es una restauración completa: no incluye cuentas de autenticación, reservas públicas, archivos externos, datos sin sincronizar ni registros de otras colecciones. Caja, ventas e inventario requieren revisar sus registros relacionados antes de recuperar cambios.","cloud-message"));
+  details.append(plan);alertText("Simulación completada. No se modificó información.");
 }
 function open(id){
   if(!admin())return;window.App?.go?.("backupCenter");populate();if(id&&Array.from(picker.options).some(o=>o.value===id)){picker.value=id;selected=id;refresh();}
@@ -142,7 +167,7 @@ function boot(){
   root.append(n("h2","Respaldos por empresa"),n("p","Copias operativas privadas, inmutables y auditadas. No incluyen cuentas de autenticación, reservas públicas, archivos externos ni datos locales no sincronizados."));
   picker=n("select");picker.addEventListener("change",()=>{selected=picker.value;refresh();});
   reason=n("input");reason.placeholder="Motivo de la operación";reason.maxLength=500;reason.setAttribute("aria-label","Motivo de la operación");
-  const actions=n("div","","cloud-actions");actions.append(btn("Crear respaldo",()=>task(create),"primary"),btn("Actualizar",refresh),btn("Verificar archivo cifrado",()=>task(verifyExport)));
+  const actions=n("div","","cloud-actions");actions.append(btn("Crear respaldo",()=>task(create),"primary"),btn("Actualizar",refresh),btn("Verificar archivo cifrado",()=>task(verifyExport)),btn("Simular recuperación",()=>task(()=>verifyExport(true))));
   status=n("p","Selecciona una empresa.","cloud-message");status.setAttribute("role","status");
   list=n("div");details=n("div");root.append(picker,reason,actions,status,list,details);page.prepend(root);
   window.SambrixBackup={open};
