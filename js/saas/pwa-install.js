@@ -2,6 +2,7 @@
 const ROOT=new URL("../../",import.meta.url),path=name=>new URL(name,ROOT);
 const params=new URLSearchParams(location.search),business=params.get("business")||"";
 const isClient=params.get("cliente")==="app"&&/^[A-Za-z0-9_-]{1,80}$/.test(business);
+const isOwner=!isClient&&params.get("empresa")==="app"&&/^[A-Za-z0-9_-]{1,80}$/.test(business);
 const BRAND_CACHE="sambrix-public-install-brand-v1";
 const PUSH_TEST=params.get("pwaPushTest")==="1";
 const PUSH_CACHE="sambrix-device-push-optin-v1";
@@ -12,9 +13,20 @@ const copy={
  en:{install:"Install app",heading:"Installation and alerts",native:"Install now",instructions:"In Chrome or Edge, open the menu and install the app. On iPhone, open Safari, tap Share and Add to Home Screen.",installed:"You are using the installed app.",wait:"Preparing branded installation…",allow:"Enable device alerts",test:"Test notification",off:"Disable alerts for this app",close:"Close",enabled:"Device alerts enabled. Appointment alerts arrive while the app is open or running in the background with a connection. Closed-app alerts require a configured push sender.",denied:"Permission was not granted. Change it in browser settings.",unsupported:"This browser does not support this feature or HTTPS is required.",disabled:"Alerts disabled for this app.",testSent:"Test sent. Check your notification center.",booking:"New appointment request. Check your business.",change:"An appointment status changed. Check the app.",testBody:"This is a SAMBRIX test notification."},
  pt:{install:"Instalar app",heading:"Instalação e avisos",native:"Instalar agora",instructions:"No Chrome ou Edge, abra o menu e instale o aplicativo. No iPhone, use Safari, Compartilhar e Adicionar à Tela de Início.",installed:"Você está usando o aplicativo instalado.",wait:"Preparando a instalação personalizada…",allow:"Ativar avisos do dispositivo",test:"Testar notificação",off:"Desativar avisos deste app",close:"Fechar",enabled:"Avisos do dispositivo ativados. Os avisos de agendamento chegam com o app aberto ou em segundo plano com conexão. Avisos com o app fechado exigem um emissor push configurado.",denied:"Permissão negada. Altere nas configurações do navegador.",unsupported:"Este navegador não suporta a função ou exige HTTPS.",disabled:"Avisos desativados para este aplicativo.",testSent:"Teste enviado. Confira o centro de notificações.",booking:"Novo pedido de agendamento. Consulte seu negócio.",change:"O estado de um agendamento mudou. Consulte o app.",testBody:"Esta é uma notificação de teste do SAMBRIX."}
 };
-const t=k=>copy[lang()][k],key="sambrix-device-alerts-v1:"+(isClient?business:"business");
-let prompt=null,reg=null,brandReady=!isClient,brand=null,dialog=null,status=null,brandGeneration=0;
-function currentURL(){const u=path("index.html");if(isClient){u.searchParams.set("cliente","app");u.searchParams.set("business",business);}return u.href;}
+const t=k=>copy[lang()][k],key="sambrix-device-alerts-v1:"+(isClient?business:isOwner?"owner:"+business:"business");
+let prompt=null,reg=null,brandReady=!isClient&&!isOwner,brand=null,dialog=null,status=null,brandGeneration=0;
+function ownerURL(id){const u=path("index.html");u.searchParams.set("empresa","app");u.searchParams.set("business",id);return u.href;}
+function currentURL(){const u=path("index.html");if(isOwner)return ownerURL(business);if(isClient){u.searchParams.set("cliente","app");u.searchParams.set("business",business);}return u.href;}
+function ownerData(){
+ const saas=window.SaaS,session=saas?.session,uid=window.FirebaseBridge?.user?.uid,id=String(session?.businessId||"");
+ if(!uid||uid!==session?.user?.uid||!["owner","admin"].includes(session?.role)||saas?.isSuperAdmin?.()||!/^[-\w]{1,80}$/.test(id))return null;
+ const ctx=saas.getContext?.(),state=window.App?.db,b=saas.currentBusiness?.();
+ if(ctx?.support||ctx?.businessId!==id||b?.id!==id||state?.meta?.businessId!==id||!window.SaaSCloudProduction?.isTenantReady?.(id)||!["Activo","Prueba"].includes(b.status))return null;
+ const config=state.business?.clientApp||{};
+ return {id,name:String(config.brandName||b.brand?.name||b.name||"SAMBRIX").trim().slice(0,52)||"SAMBRIX",color:validColor(config.primary||b.brand?.primaryColor),logo:config.logo||""};
+}
+const ownerMessages={es:{wait:"Inicia sesión con el propietario autorizado de esta empresa y espera la sincronización para instalar su app.",open:"Abrir instalación personalizada",invalid:"Esta instalación corresponde a otra empresa. Entra con su cuenta autorizada."},en:{wait:"Sign in with the authorized business owner and wait for synchronization.",open:"Open branded installation",invalid:"This installation belongs to another business. Sign in with its authorized account."},pt:{wait:"Entre com o proprietário autorizado e aguarde a sincronização.",open:"Abrir instalação personalizada",invalid:"Esta instalação pertence a outra empresa. Entre com sua conta autorizada."}};
+const ownerText=k=>ownerMessages[lang()][k];
 function el(tag,text){const x=document.createElement(tag);if(text)x.textContent=text;return x;}
 function btn(text,fn){const b=el("button",text);b.type="button";b.className="btn secondary";b.addEventListener("click",fn);return b;}
 function enabled(){try{return localStorage.getItem(key)==="1";}catch{return false;}}
@@ -26,14 +38,14 @@ function touchIcon(href){const u=new URL(href,ROOT);if(u.origin!==ROOT.origin)re
 const validColor=v=>/^#[0-9a-f]{6}$/i.test(v||"")?v:"#142d40";
 function safeLogo(v){if(typeof v!=="string")return "";if(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<600000)return v;try{const u=new URL(v);return u.protocol==="https:"&&!u.username&&!u.password?u.href:"";}catch{return "";}}
 async function loadLogo(src){return await new Promise(resolve=>{if(!src)return resolve(null);const img=new Image();let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);resolve(v);};const timer=setTimeout(()=>finish(null),2500);img.crossOrigin="anonymous";img.onload=()=>finish(img);img.onerror=()=>finish(null);img.src=src;});}
-async function brandIcons(b,name,color){
+async function brandIcons(b,name,color,variant="client"){
  const logo=await loadLogo(safeLogo(b.logo)),cache=await caches.open(BRAND_CACHE);
  for(const n of [192,512]){
   const canvas=document.createElement("canvas");canvas.width=n;canvas.height=n;const c=canvas.getContext("2d");c.fillStyle=color;c.fillRect(0,0,n,n);
   if(logo&&logo.naturalWidth&&logo.naturalHeight){const scale=.78*n/Math.max(logo.naturalWidth,logo.naturalHeight),w=logo.naturalWidth*scale,h=logo.naturalHeight*scale;c.fillStyle="#fff";c.fillRect(.06*n,.06*n,.88*n,.88*n);c.drawImage(logo,(n-w)/2,(n-h)/2,w,h);}
   else{c.fillStyle="#fff";c.font="bold "+Math.round(n*.51)+"px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillText(Array.from(name.trim())[0]?.toUpperCase()||"S",n/2,n/2);}
   let blob;try{blob=await new Promise(r=>canvas.toBlob(r,"image/png"));}catch{blob=null;}
-  if(blob)await cache.put(path("pwa/client-icon-"+n+".png?business="+encodeURIComponent(business)).href,new Response(blob,{headers:{"Content-Type":"image/png"}}));
+  if(blob)await cache.put(path("pwa/"+variant+"-icon-"+n+".png?business="+encodeURIComponent(business)).href,new Response(blob,{headers:{"Content-Type":"image/png"}}));
  }
 }
 async function setClientBrand(data){
@@ -48,9 +60,34 @@ async function setClientBrand(data){
   brandReady=true;document.title=name;document.querySelector('meta[name="theme-color"]')?.setAttribute("content",color);
  }catch(e){console.warn("[SAMBRIX install]",e);}
 }
+let ownerBrandKey="",ownerPendingKey="";
+async function syncOwnerBrand(){
+ if(!isOwner)return;
+ const data=ownerData();
+ if(!data||data.id!==business){
+  if(brand||ownerPendingKey){++brandGeneration;brand=null;brandReady=false;prompt=null;ownerBrandKey="";ownerPendingKey="";document.querySelector('link[rel="manifest"]')?.remove();touchIcon(path("pwa/icon-192.png").href);document.title="SAMBRIX · Business Platform";}
+  return;
+ }
+ if(!reg||!navigator.serviceWorker.controller)return;
+ const identity=JSON.stringify(data);
+ if(identity===ownerBrandKey||identity===ownerPendingKey)return;
+ ownerPendingKey=identity;const generation=++brandGeneration;
+ try{
+  await brandIcons(data,data.name,data.color,"owner");
+  const verified=ownerData();
+  if(generation!==brandGeneration||!verified||JSON.stringify(verified)!==identity)return;
+  const m=path("pwa/owner.webmanifest");m.searchParams.set("business",business);m.searchParams.set("name",data.name+" · Gestión");m.searchParams.set("color",data.color);
+  brand={name:data.name,color:data.color};prompt=null;
+  manifest(m.href);touchIcon(path("pwa/owner-icon-192.png?business="+encodeURIComponent(business)).href);
+  brandReady=true;ownerBrandKey=identity;document.title=data.name+" · Gestión";document.querySelector('meta[name="theme-color"]')?.setAttribute("content",data.color);
+ }catch(e){console.warn("[SAMBRIX owner install]",e);}finally{if(generation===brandGeneration)ownerPendingKey="";}
+}
 async function show(body,tag){
  if(!reg||!enabled()||typeof Notification==="undefined"||Notification.permission!=="granted")return false;
- await reg.showNotification("SAMBRIX",{body,tag,icon:path("pwa/icon-192.png").href,data:{url:currentURL()}});return true;
+ if(isOwner&&(!brandReady||ownerData()?.id!==business))return false;
+ const branded=(isOwner||isClient)&&brandReady&&brand;
+ const icon=branded?path("pwa/"+(isOwner?"owner":"client")+"-icon-192.png?business="+encodeURIComponent(business)).href:path("pwa/icon-192.png").href;
+ await reg.showNotification(branded?brand.name:"SAMBRIX",{body,tag,icon,data:{url:currentURL()}});return true;
 }
 async function linkPushTest(publicKey){
  if(!PUSH_TEST||!reg||!(/^[A-Za-z0-9_-]{85,90}$/.test(publicKey)))throw Error("Clave pública Web Push inválida.");
@@ -65,9 +102,13 @@ async function linkPushTest(publicKey){
 }
 async function unlinkPushTest(){setEnabled(false);await (await caches.open(PUSH_CACHE)).delete(path("pwa/push-device-optin").href);if(testMessaging){await testMessaging.api.deleteToken(testMessaging.messaging);testMessaging=null;testToken="";}else if(reg){const sub=await reg.pushManager?.getSubscription();if(sub)await sub.unsubscribe();}setEnabled(false);}
 function open(){
+ const owner=ownerData();
+ if(!isClient&&!isOwner&&owner){location.assign(ownerURL(owner.id));return;}
+ const waitingOwner=!isClient&&!isOwner&&["owner","admin"].includes(window.SaaS?.session?.role);
  if(dialog)dialog.remove();dialog=el("dialog");dialog.className="sambrix-pwa-dialog";dialog.setAttribute("aria-label",t("heading"));
- const h=el("h2",t("heading")),help=el("p",installed()?t("installed"):isClient&&!brandReady?t("wait"):t("instructions"));status=el("p");status.setAttribute("role","status");
+ const h=el("h2",t("heading")),help=el("p",(waitingOwner||isOwner&&!brandReady)?(owner&&owner.id!==business?ownerText("invalid"):ownerText("wait")):installed()?t("installed"):isClient&&!brandReady?t("wait"):t("instructions"));status=el("p");status.setAttribute("role","status");
  const actions=el("div");actions.className="sambrix-pwa-actions";
+ if(waitingOwner||isOwner&&!brandReady){actions.append(btn(t("close"),()=>dialog.close()));dialog.append(h,help,actions,status);document.body.append(dialog);dialog.showModal();void syncOwnerBrand();return;}
  if(!installed()&&prompt&&brandReady)actions.append(btn(t("native"),async()=>{const p=prompt;prompt=null;try{await p.prompt();await p.userChoice;}catch(e){console.warn(e);}dialog.close();}));
  actions.append(btn(t("allow"),async()=>{
   if(!reg||typeof Notification==="undefined"){setStatus(t("unsupported"));return;}
@@ -91,8 +132,8 @@ document.addEventListener("sambrix-pwa-client-change",e=>{
 });
 window.SambrixPWA={mount,setClientBrand};
 async function boot(){
- if(!isClient){manifest(path("pwa/business.webmanifest").href);touchIcon(path("pwa/icon-192.png").href);mount(document.querySelector(".portal-header-actions"));mount(document.querySelector(".top-actions"));}
+ if(!isClient){if(!isOwner){manifest(path("pwa/business.webmanifest").href);touchIcon(path("pwa/icon-192.png").href);}mount(document.querySelector(".portal-header-actions"));mount(document.querySelector(".top-actions"));}
  if(!window.isSecureContext||!("serviceWorker" in navigator))return;
- try{reg=await navigator.serviceWorker.register(path("sambrix-sw.js").href,{scope:ROOT.pathname});await navigator.serviceWorker.ready;if(brand)await setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(brand)void setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});});}catch(e){console.warn("[SAMBRIX service worker]",e);}
+ try{reg=await navigator.serviceWorker.register(path("sambrix-sw.js").href,{scope:ROOT.pathname});await navigator.serviceWorker.ready;if(isOwner){void syncOwnerBrand();setInterval(syncOwnerBrand,800);}if(isClient&&brand)await setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(isOwner){ownerBrandKey="";void syncOwnerBrand();}if(isClient&&brand)void setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});});}catch(e){console.warn("[SAMBRIX service worker]",e);}
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else void boot();

@@ -37,6 +37,26 @@ try{
   const out=await page.evaluate(async()=>{const m=await(await fetch(document.querySelector('link[rel="manifest"]').href)).json(),r=await fetch(m.icons[0].src);return {m,icon:r.headers.get("content-type"),size:(await r.blob()).size};});
   assert.equal(out.m.name,"Empresa "+name);assert.ok(out.m.start_url.includes("business="+name));assert.equal(out.icon,"image/png");assert.ok(out.size>300);ids.push(out.m.id);
  }
- assert.notEqual(ids[0],ids[1]);assert.deepEqual(errors,[]);
+ assert.notEqual(ids[0],ids[1]);
+ const ownerIds=[];
+ for(const id of ["qa-one","qa-two"]){
+  await page.goto(origin+"/index.html?empresa=app&business="+id);
+  await page.waitForFunction(()=>navigator.serviceWorker.controller&&window.SambrixPWA);
+  assert.equal(await page.$('link[rel="manifest"]'),null);
+  await page.evaluate(id=>{
+   window.FirebaseBridge={user:{uid:"qa-owner"}};
+   window.SaaS={session:{role:"owner",user:{uid:"qa-owner"},businessId:id},getContext:()=>({businessId:id}),currentBusiness:()=>({id,name:"Empresa "+id,status:"Activo"}),isSuperAdmin:()=>false};
+   window.SaaSCloudProduction={isTenantReady:()=>true};
+   window.App={db:{meta:{businessId:id},business:{clientApp:{brandName:"Empresa "+id,primary:"#123456"}}}};
+  },id);
+  await page.waitForFunction(()=>document.querySelector('link[rel="manifest"]')?.href.includes("owner.webmanifest"));
+  const out=await page.evaluate(async()=>{const m=await(await fetch(document.querySelector('link[rel="manifest"]').href)).json();const r=await fetch(m.icons[0].src);return {m,icon:r.headers.get("content-type"),size:(await r.blob()).size};});
+  assert.equal(out.m.name,"Empresa "+id+" · Gestión");assert.ok(out.m.start_url.includes("empresa=app"));assert.equal(out.icon,"image/png");assert.ok(out.size>300);ownerIds.push(out.m.id);
+  await click("Instalar app");await click("Activar avisos del dispositivo");await page.waitForFunction(id=>localStorage.getItem("sambrix-device-alerts-v1:owner:"+id)==="1",{},id);
+  await click("Probar notificación");await page.waitForFunction(()=>document.querySelector(".sambrix-pwa-dialog [role=status]").textContent.includes("Prueba enviada"));
+  await page.evaluate(()=>{window.SaaS.session.businessId="other";});
+  await page.waitForFunction(()=>!document.querySelector('link[rel="manifest"]'));
+ }
+ assert.notEqual(ownerIds[0],ownerIds[1]);assert.ok(ownerIds.every(id=>!ids.includes(id)));assert.deepEqual(errors,[]);
  console.log("PWA QA: instalación Business / clientes separados, iconos PNG, permiso, notificación local y desactivación aprobados.");
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

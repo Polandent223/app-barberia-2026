@@ -9,16 +9,17 @@ self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch",e=>{
  const u=new URL(e.request.url);
  if(e.request.method!=="GET"||u.origin!==ROOT.origin)return;
- if(u.pathname===path("pwa/client.webmanifest").pathname){
+ if([path("pwa/client.webmanifest").pathname,path("pwa/owner.webmanifest").pathname].includes(u.pathname)){
+  const owner=u.pathname===path("pwa/owner.webmanifest").pathname;
   const id=u.searchParams.get("business");
   if(!clientId(id))return;
-  const start=path("index.html");start.searchParams.set("cliente","app");start.searchParams.set("business",id);
+  const start=path("index.html");start.searchParams.set(owner?"empresa":"cliente","app");start.searchParams.set("business",id);
   const name=(u.searchParams.get("name")||"SAMBRIX Cliente").slice(0,60);
   const color=/^#[0-9a-f]{6}$/i.test(u.searchParams.get("color")||"")?u.searchParams.get("color"):"#142d40";
-  const icons=[192,512].map(size=>({src:path("pwa/client-icon-"+size+".png?business="+encodeURIComponent(id)).href,sizes:size+"x"+size,type:"image/png",purpose:"any"}));
+  const icons=[192,512].map(size=>({src:path("pwa/"+(owner?"owner":"client")+"-icon-"+size+".png?business="+encodeURIComponent(id)).href,sizes:size+"x"+size,type:"image/png",purpose:"any"}));
   e.respondWith(new Response(JSON.stringify({id:start.pathname+start.search,name,short_name:name.slice(0,22),start_url:start.href,scope:ROOT.href,display:"standalone",background_color:"#ffffff",theme_color:color,icons}),{headers:{"Content-Type":"application/manifest+json","Cache-Control":"no-store"}}));
  }
- if(/^client-icon-(192|512)\.png$/.test(u.pathname.split("/").pop())&&u.pathname.startsWith(path("pwa/").pathname)&&clientId(u.searchParams.get("business"))){
+ if(/^(client|owner)-icon-(192|512)\.png$/.test(u.pathname.split("/").pop())&&u.pathname.startsWith(path("pwa/").pathname)&&clientId(u.searchParams.get("business"))){
   e.respondWith(caches.open(BRAND_CACHE).then(c=>c.match(u.href)).then(r=>r||fetch(path("pwa/icon-"+(u.pathname.includes("192")?"192":"512")+".png"))));
  }
 });
