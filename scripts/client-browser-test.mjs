@@ -37,3 +37,5 @@ try{
   assert.equal(result.submissions.length,1);assert.equal(result.submissions[0].serviceId,"s");assert.equal(result.submissions[0].barberId,"b");assert.equal(result.submissions[0].date,"2099-06-15");assert.equal(result.submissions[0].time,"10:00");assert.equal(result.adminHidden,true);assert.equal(result.overflow,false);assert.deepEqual(errors,[]);
   console.log("CLIENT BROWSER QA: 4 pasos, cuenta simulada, solicitud pendiente y móvil 360px OK.");
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
+
+await import('./pwa-browser-test.mjs');

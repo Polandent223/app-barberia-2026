@@ -45,17 +45,19 @@ function watchBookings(){
     if(!s.exists()||s.data().status!=="Activo"){void logout();return;}
     const next={id:u.uid,...s.data()};if(JSON.stringify(next)!==JSON.stringify(profile)){profileGeneration++;profile=next;profileBusiness=businessId;profileUid=u.uid;notify();}
   },e=>console.warn("[SAMBRIX client profile]",e));
+  let oldBookingStates=null,oldChangeStates=null,bookingsDelivered=false,changesDelivered=false;
+  const alertStatus=(s,old)=>{if(s.metadata.fromCache||s.metadata.hasPendingWrites)return old;const next=new Map(s.docs.map(d=>[d.id,d.data().status]));if(old&&[...next].some(([id,status])=>old.has(id)&&old.get(id)!==status&&status!=="Pendiente"))document.dispatchEvent(new CustomEvent("sambrix-pwa-client-change",{detail:{businessId,uid:u.uid}}));return next;};
   const q=query(collection(db,"public_businesses",businessId,"booking_requests"),where("clientUid","==",u.uid));
-  bookingUnsub=onSnapshot(q,s=>{
+  bookingUnsub=onSnapshot(q,{includeMetadataChanges:true},s=>{
     bookings=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.time||"").localeCompare(String(a.time||"")));
     if(bid()!==businessId||auth.currentUser?.uid!==u.uid){stopBookings();return;}
-    window.App?.lookupClientAppointments?.();notify();
+    oldBookingStates=alertStatus(s,oldBookingStates);if(bookingsDelivered&&!s.docChanges().length)return;bookingsDelivered=true;window.App?.lookupClientAppointments?.();notify();
   },e=>{console.error("[SAMBRIX Client bookings]",e);window.App?.toast?.("No se pudieron actualizar tus citas")});
   const cq=query(collection(db,"public_businesses",businessId,"booking_change_requests"),where("clientUid","==",u.uid));
-  changeUnsub=onSnapshot(cq,s=>{
+  changeUnsub=onSnapshot(cq,{includeMetadataChanges:true},s=>{
     changes=s.docs.map(d=>({id:d.id,...d.data()}));
     if(bid()!==businessId||auth.currentUser?.uid!==u.uid){stopBookings();return;}
-    window.App?.lookupClientAppointments?.();notify();
+    oldChangeStates=alertStatus(s,oldChangeStates);if(changesDelivered&&!s.docChanges().length)return;changesDelivered=true;window.App?.lookupClientAppointments?.();notify();
   },e=>console.error("[SAMBRIX Client changes]",e));
 }
 function rerender(){

@@ -7,7 +7,7 @@ import {createRequire} from "node:module";
 import {build} from "esbuild";
 export const PROJECT="demo-sambrix-qa";
 const root=resolve(dirname(fileURLToPath(import.meta.url)),".."),require=createRequire(import.meta.url);
-const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp",".ico":"image/x-icon",".woff2":"font/woff2"};
+const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".webmanifest":"application/manifest+json",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp",".ico":"image/x-icon",".woff2":"font/woff2"};
 export function assertLocalEmulators(){
  const local=/^(localhost|127\.0\.0\.1):\d+$/;
  if(process.env.GCLOUD_PROJECT!==PROJECT||!local.test(process.env.FIRESTORE_EMULATOR_HOST||"")||!local.test(process.env.FIREBASE_AUTH_EMULATOR_HOST||""))throw Error("QA solo puede ejecutarse en proyecto demo con emuladores locales.");
@@ -23,7 +23,7 @@ export async function createQaServer({port=0}={}){
  const server=http.createServer(async(req,res)=>{
   try{
    const p=decodeURIComponent(new URL(req.url,"http://localhost").pathname),path=p==="/"?"/index.html":p;
-   if(path.includes("..")||!/^\/(?:index\.html|qa-sdk\/[\w.-]+\.js|(?:js|css|assets|img|images|icons)\/[\w./-]+|[\w.-]+\.(?:png|jpg|svg|ico|webmanifest|json))$/.test(path)||path==="/firebase.json"||path==="/firebase.shop.json"||path==="/package.json")throw Error("Ruta no permitida");
+   if(path.includes("..")||!/^\/(?:index\.html|sambrix-sw\.js|qa-sdk\/[\w.-]+\.js|(?:js|css|assets|img|images|icons|pwa)\/[\w./-]+|[\w.-]+\.(?:png|jpg|svg|ico|webmanifest|json))$/.test(path)||path==="/firebase.json"||path==="/firebase.shop.json"||path==="/package.json")throw Error("Ruta no permitida");
    let data;
    if(path.startsWith("/qa-sdk/"))data=await readFile(join(sdkDir,path.slice(8)));
    else if(path==="/js/firebase/firebase-config.js")data='export const firebaseConfig={apiKey:"demo-api-key",authDomain:"demo-sambrix-qa.firebaseapp.com",projectId:"demo-sambrix-qa",appId:"1:123:web:qa"};export const FIREBASE_SDK_VERSION="QA";';

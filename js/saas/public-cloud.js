@@ -147,14 +147,20 @@ export async function releaseBookingSlotFor(businessId,barberId,date,time){
 }
 
 export function watchPublicBookingRequests(businessId,callback){
-  return onSnapshot(collection(firestore,"public_businesses",businessId,"booking_requests"),snap=>{
+  let seen=null,delivered=false;
+  return onSnapshot(collection(firestore,"public_businesses",businessId,"booking_requests"),{includeMetadataChanges:true},snap=>{
+    if(!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites){const next=new Set(snap.docs.map(d=>d.id));if(seen&&snap.docs.some(d=>!seen.has(d.id)&&d.data().status==="Pendiente"))document.dispatchEvent(new CustomEvent("sambrix-pwa-business-booking",{detail:{businessId}}));seen=next;}
+    if(delivered&&!snap.docChanges().length)return;delivered=true;
     callback(snap.docs.map(d=>({id:d.id,...d.data()})));
   });
 }
 
 
 export function watchBookingChangeRequests(businessId,callback){
-  return onSnapshot(collection(firestore,"public_businesses",businessId,"booking_change_requests"),snap=>{
+  let seen=null,delivered=false;
+  return onSnapshot(collection(firestore,"public_businesses",businessId,"booking_change_requests"),{includeMetadataChanges:true},snap=>{
+    if(!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites){const next=new Set(snap.docs.map(d=>d.id));if(seen&&snap.docs.some(d=>!seen.has(d.id)&&d.data().status==="Pendiente"))document.dispatchEvent(new CustomEvent("sambrix-pwa-business-booking",{detail:{businessId}}));seen=next;}
+    if(delivered&&!snap.docChanges().length)return;delivered=true;
     callback(snap.docs.map(d=>({id:d.id,...d.data()})));
   });
 }

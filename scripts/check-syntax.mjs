@@ -14,7 +14,7 @@ function walk(dir) {
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 let failed = 0;
-for (const file of walk(join(ROOT, "js"))) {
+for (const file of [...walk(join(ROOT, "js")), join(ROOT, "sambrix-sw.js")]) {
   const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (r.status !== 0) {
     failed++;

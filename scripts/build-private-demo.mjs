@@ -7,7 +7,7 @@ if(!/projectId\s*:\s*["']sambrix-demo["']/.test(config))throw Error("Invalid DEM
 if(JSON.parse(readFileSync(".firebaserc","utf8")).projects.default!=="sambrix-demo")throw Error("Invalid Firebase CLI target");
 const forbidden=/app-barberia-2026(?:\.firebaseapp\.com|[^\s"'<>]*\.firebaseio\.com|\.firebasestorage\.app|\.web\.app|\.appspot\.com)|["']projectId["']\s*:\s*["']app-barberia-2026["']|projectId\s*:\s*["']app-barberia-2026["']/i;
 rmSync(out,{recursive:true,force:true});mkdirSync(out);
-for(const name of ["index.html","js","css"])cpSync(name,join(out,name),{recursive:true});
+for(const name of ["index.html","js","css","pwa","sambrix-sw.js"])cpSync(name,join(out,name),{recursive:true});
 function scan(dir){for(const item of readdirSync(dir,{withFileTypes:true})){const p=join(dir,item.name);if(item.isDirectory())scan(p);else if(/\.(js|html|css|json)$/.test(p)&&forbidden.test(readFileSync(p,"utf8")))throw Error("Production reference: "+p);}}
 // Repair only valid UTF-8 sequences misread as Windows-1252.
 const legacy=new TextDecoder("windows-1252");
