@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/apps/admin/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/apps/owner/:business/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/apps/client/:business/:path*",
+      "destination": "/index.html"
+    }
+  ]
+}
