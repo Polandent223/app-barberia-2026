@@ -22,7 +22,7 @@ export async function createQaServer({port=0}={}){
  const fsConnect=(expr)=>"connectFirestoreEmulator("+expr+","+JSON.stringify(fireHost[0])+","+Number(fireHost[1])+");";
  const server=http.createServer(async(req,res)=>{
   try{
-   const p=decodeURIComponent(new URL(req.url,"http://localhost").pathname),path=p==="/"?"/index.html":p;
+   const p=decodeURIComponent(new URL(req.url,"http://localhost").pathname),path=p==="/"||/^\/apps\/(?:admin|(?:owner|client)\/[A-Za-z0-9_-]{1,80})(?:\/home)?\/?$/.test(p)?"/index.html":p;
    if(path.includes("..")||!/^\/(?:index\.html|sambrix-sw\.js|qa-sdk\/[\w.-]+\.js|(?:js|css|assets|img|images|icons|pwa)\/[\w./-]+|[\w.-]+\.(?:png|jpg|svg|ico|webmanifest|json))$/.test(path)||path==="/firebase.json"||path==="/firebase.shop.json"||path==="/package.json")throw Error("Ruta no permitida");
    let data;
    if(path.startsWith("/qa-sdk/"))data=await readFile(join(sdkDir,path.slice(8)));
