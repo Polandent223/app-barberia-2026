@@ -1,7 +1,7 @@
 {
   "id": "../apps/business/",
   "name": "SAMBRIX Empresas",
-  "short_name": "SAMBRIX Empresas",
+  "short_name": "S Empresas",
   "description": "Gestiona tu empresa con las cuentas y permisos asignados",
   "start_url": "../apps/business/home",
   "scope": "../apps/business/",

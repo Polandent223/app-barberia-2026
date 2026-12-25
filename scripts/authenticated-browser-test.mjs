@@ -42,21 +42,34 @@ async function login(page,role){
  await page.waitForSelector("#loginUser",{visible:true});await page.type("#loginUser",u.email);await page.type("#loginPin",u.password);await page.click("#loginBtn");
 }
 async function state(page,role,id){
- await page.waitForFunction((r,b)=>window.SaaS?.session?.role===r&&window.SaaS.session.businessId===b&&!document.getElementById("adminApp").classList.contains("hidden")&&(r==="superadmin"||window.SaaSCloudProduction?.isTenantReady(b)&&window.App?.db?.meta?.businessId===b),{timeout:45000},role,id);
+ try{await page.waitForFunction((r,b)=>window.SaaS?.session?.role===r&&window.SaaS.session.businessId===b&&!document.getElementById("adminApp").classList.contains("hidden")&&(r==="superadmin"||window.SaaSCloudProduction?.isTenantReady(b)&&window.App?.db?.meta?.businessId===b),{timeout:45000},role,id);}catch(e){const debug=await page.evaluate(()=>({path:location.pathname,role:SaaS.session?.role,business:SaaS.session?.businessId,context:SaaS.getContext?.()?.businessId,uid:FirebaseBridge.user?.uid,meta:App.db?.meta?.businessId,ready:SaaSCloudProduction.isTenantReady(SaaS.session?.businessId),login:document.getElementById("loginView")?.className,admin:document.getElementById("adminApp")?.className,mode:document.body.dataset.loginMode,mismatch:!!document.getElementById("sambrixOwnerAccountMismatch"),toast:document.getElementById("toast")?.textContent}));throw Error("QA state "+role+"/"+id+": "+JSON.stringify(debug),{cause:e});}
  if(role!=="superadmin")await page.waitForSelector("#sambrixCloudHydrationLock",{hidden:true,timeout:45000});
  return page.evaluate(()=>({role:SaaS.session.role,uid:FirebaseBridge.user?.uid,business:SaaS.session.businessId,clients:App.db?.clients?.map(x=>x.name)||[],active:document.querySelector("#adminApp .page.active")?.id,root:document.documentElement.scrollWidth,viewport:innerWidth}));
 }
-test("universal installed business app accepts authorized accounts from distinct businesses and Admin has its own entry",{timeout:150000},async()=>{
+test("installed business and Admin apps retain different authorized sessions in the same browser",{timeout:210000},async()=>{
  const {page,context}=await openPage(390,844);
  try{
   await ready(page,"/apps/business/home");await page.waitForSelector("#loginView",{visible:true});assert.equal(await page.$eval("#loginView h1",e=>e.textContent),"SAMBRIX Empresas");assert.ok(await page.$("#loginView .sambrix-install-app"));assert.equal(await page.evaluate(()=>document.getElementById("sambrixPortal").classList.contains("hidden")),true);
-  for(const [account,id] of [["owner",BUSINESS],["other",SECOND]]){
+  for(const [account,id] of [["other",SECOND],["owner",BUSINESS]]){
+   console.log("QA dedicated Empresas sign in",account);
    await page.type("#loginUser",seed.users[account].email);await page.type("#loginPin",seed.users[account].password);await page.click("#loginBtn");const data=await state(page,"owner",id);assert.equal(data.uid,seed.users[account].uid);
-   await page.evaluate(()=>SaaS.signOutToPortal());await page.waitForSelector("#loginView",{visible:true});
+   if(account==="other"){await page.evaluate(()=>SaaS.signOutToPortal());await page.waitForSelector("#loginView",{visible:true});}
   }
-  await ready(page,"/apps/admin/home");await page.waitForSelector("#loginView",{visible:true});assert.equal(await page.$eval("#loginView h1",e=>e.textContent),"SAMBRIX Admin");
-  await page.type("#loginUser",seed.users.superadmin.email);await page.type("#loginPin",seed.users.superadmin.password);await page.click("#loginBtn");await state(page,"superadmin","");
-  await ready(page,"/apps/business/home");await page.waitForSelector("#sambrixOwnerAccountMismatch",{visible:true});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);
+  const admin=await context.newPage();await admin.setViewport({width:390,height:844});
+  await admin.setRequestInterception(true);
+  admin.on("request",req=>{const url=req.url();if(/^(data:|blob:|about:)/.test(url)||/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(url))void req.continue();else{external.push(url);void req.abort();}});
+  admin.on("pageerror",e=>failures.push(e.message));
+  await ready(admin,"/apps/admin/home");await admin.waitForSelector("#loginView",{visible:true});assert.equal(await admin.$eval("#loginView h1",e=>e.textContent),"SAMBRIX Admin");
+  assert.equal(await admin.$("#sambrixOwnerAccountMismatch"),null);
+  await admin.type("#loginUser",seed.users.superadmin.email);await admin.type("#loginPin",seed.users.superadmin.password);await admin.click("#loginBtn");const a=await state(admin,"superadmin","");assert.equal(a.uid,seed.users.superadmin.uid);
+  assert.equal((await state(page,"owner",BUSINESS)).uid,seed.users.owner.uid);
+  await page.reload({waitUntil:"domcontentloaded"});assert.equal((await state(page,"owner",BUSINESS)).uid,seed.users.owner.uid);
+  await admin.reload({waitUntil:"domcontentloaded"});assert.equal((await state(admin,"superadmin","")).uid,seed.users.superadmin.uid);
+  await page.evaluate(()=>SaaS.signOutToPortal());await page.waitForSelector("#loginView",{visible:true});
+  assert.equal((await state(admin,"superadmin","")).uid,seed.users.superadmin.uid);
+  await page.type("#loginUser",seed.users.superadmin.email);await page.type("#loginPin",seed.users.superadmin.password);await page.click("#loginBtn");
+  await page.waitForSelector("#sambrixOwnerAccountMismatch",{visible:true});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);
+  console.log("QA PWA: separate sign-in, reload, role check and independent sign-out");
  }finally{await context.close();}
 });
 test("installed owner entry opens the business sign-in and rejects a different tenant",{timeout:120000},async()=>{

@@ -163,7 +163,7 @@ SaaS.reconcileTenantIsolation=function(businessId){
 SaaS.switchTenant=function(businessId,opts={}){
   const A=window.App;if(!A?.db)return false;
   const current=SaaS.currentBusiness();
-  if(current?.id) SaaS.saveTenantState(current.id,A.db);
+  if(current?.id&&A.db?.meta?.businessId===current.id) SaaS.saveTenantState(current.id,A.db);
 
   const target=SaaS.db.businesses.find(b=>b.id===businessId);
   if(!target)return false;

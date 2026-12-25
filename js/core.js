@@ -1,8 +1,8 @@
 window.App = {
   // Commercial builds must never authenticate with legacy local PINs.
   PRODUCTION_MODE:true,
-  KEY:"hc_fase10_3_modular",
-  SESSION_KEY:"hc_fase10_3_session",
+  KEY:"hc_fase10_3_modular"+(window.SambrixAppScope?":"+window.SambrixAppScope:""),
+  SESSION_KEY:"hc_fase10_3_session"+(window.SambrixAppScope?":"+window.SambrixAppScope:""),
   db:null,
   seed:{
     users:[{id:"u1",name:"Administrador",login:"admin",pin:"1234",role:"Administrador"}],

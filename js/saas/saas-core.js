@@ -1,7 +1,7 @@
 
 window.SaaS=window.SaaS||{};
-SaaS.STORAGE_KEY="hc_saas_platform_v1";
-SaaS.CONTEXT_KEY="hc_saas_context";
+SaaS.STORAGE_KEY="hc_saas_platform_v1"+(window.SambrixAppScope?":"+window.SambrixAppScope:"");
+SaaS.CONTEXT_KEY="hc_saas_context"+(window.SambrixAppScope?":"+window.SambrixAppScope:"");
 SaaS.seed={
   superAdmin:{id:"superadmin-1",name:"Super Administrador",email:"",role:"SuperAdmin"},
   plans:[

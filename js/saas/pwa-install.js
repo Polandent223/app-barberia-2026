@@ -6,6 +6,7 @@ const isOwner=!isClient&&params.get("empresa")==="app"&&/^[A-Za-z0-9_-]{1,80}$/.
 const isAdminRoute=location.pathname===path("apps/admin/home").pathname;
 const isCompaniesRoute=location.pathname===path("apps/business/home").pathname;
 const adminURL=()=>path("apps/admin/home").href,companiesURL=()=>path("apps/business/home").href;
+const managementIcon=()=>path(isAdminRoute?"pwa/admin-icon-192.png":"pwa/icon-192.png").href;
 const businessRoles=["owner","admin","manager","reception","cashier","barber"];
 const inOwnerRoute=id=>location.pathname===path("apps/owner/"+id+"/home").pathname;
 const inClientRoute=id=>location.pathname===path("apps/client/"+id+"/home").pathname;
@@ -75,7 +76,7 @@ const ownerProfileURL=()=>path("pwa/owner-brand.json?business="+encodeURICompone
 async function paintOwnerEntry(){
  const login=document.getElementById("loginView");if(!login||login.classList.contains("hidden"))return;
  const messages=ownerLoginCopy[lang()],title=login.querySelector("h1"),subtitle=login.querySelector("p");
- if(isAdminRoute||isCompaniesRoute){const name=isAdminRoute?messages.admin:messages.company;if(title)title.textContent=name;if(subtitle)subtitle.textContent=isAdminRoute?messages.adminSub:messages.companySub;document.title=name;return;}
+ if(isAdminRoute||isCompaniesRoute){const name=isAdminRoute?messages.admin:messages.company;if(title)title.textContent=name;if(subtitle)subtitle.textContent=isAdminRoute?messages.adminSub:messages.companySub;const logo=login.querySelector(".logo");if(logo&&!logo.querySelector("img")){const img=el("img");img.alt=name;img.src=managementIcon();img.style.cssText="width:100%;height:100%;object-fit:contain;border-radius:inherit";logo.replaceChildren(img);}document.title=name;return;}
  if(!isOwner||!inOwnerRoute(business))return;
  let saved=null,icon=false;
  try{const cache=await caches.open(BRAND_CACHE),response=await cache.match(ownerProfileURL());if(response)saved=await response.json();icon=!!(await cache.match(path("pwa/owner-icon-192.png?business="+encodeURIComponent(business)).href));}catch{}
@@ -113,11 +114,7 @@ function installOwnerEntry(){
   }
   ownerMismatch(false);return baseRoute.apply(this,args);
  };
- // Re-resolve an already authenticated user if Firebase was ready before the membership module.
- let lastUid="",retries=0,pending=false;
- setInterval(async()=>{const uid=window.FirebaseBridge?.user?.uid||"";if(uid!==lastUid){lastUid=uid;retries=0;}if(!uid||pending||retries>=3||!window.SaaSAuthAdmin||!window.SaaSCloudProduction||s.session?.role!=="guest"||document.querySelector("#loginBtn")?.textContent.includes("Entrando"))return;
-  pending=true;retries++;try{await s.resolveFirebaseSession();if(s.session?.role!=="guest")s.routeSession();}catch(e){console.warn("[SAMBRIX session recovery]",e);}finally{pending=false;}
- },1500);
+ // Session restoration is serialized by SaaS.waitForAuthenticatedSession.
  if(!document.getElementById("sambrixPortal")?.classList.contains("hidden"))s.portal.show();else void paintOwnerEntry();
 }
 
@@ -149,7 +146,7 @@ async function show(body,tag){
  if(!reg||!enabled()||typeof Notification==="undefined"||Notification.permission!=="granted")return false;
  if(isOwner&&(!brandReady||ownerData()?.id!==business))return false;
  const branded=(isOwner||isClient)&&brandReady&&brand;
- const icon=branded?path("pwa/"+(isOwner?"owner":"client")+"-icon-192.png?business="+encodeURIComponent(business)).href:path("pwa/icon-192.png").href;
+ const icon=branded?path("pwa/"+(isOwner?"owner":"client")+"-icon-192.png?business="+encodeURIComponent(business)).href:managementIcon();
  await reg.showNotification(branded?brand.name:isAdminRoute?"SAMBRIX Admin":isCompaniesRoute?"SAMBRIX Empresas":"SAMBRIX",{body,tag,icon,data:{url:currentURL()}});return true;
 }
 async function linkPushTest(publicKey){
@@ -200,7 +197,7 @@ document.addEventListener("sambrix-pwa-client-change",e=>{
 window.SambrixPWA={mount,setClientBrand};
 async function boot(){
  installOwnerEntry();
- if(!isClient){if(isAdminRoute||isCompaniesRoute){manifest(path(isAdminRoute?"pwa/business.webmanifest":"pwa/companies.webmanifest").href);touchIcon(path("pwa/icon-192.png").href);mount(document.querySelector("#loginView .login-card"));}mount(document.querySelector(".portal-hero-actions")||document.querySelector(".portal-header-actions"));mount(document.querySelector(".top-actions"));}
+ if(!isClient){if(isAdminRoute||isCompaniesRoute){manifest(path(isAdminRoute?"pwa/business.webmanifest":"pwa/companies.webmanifest").href);touchIcon(managementIcon());mount(document.querySelector("#loginView .login-card"));}mount(document.querySelector(".portal-hero-actions")||document.querySelector(".portal-header-actions"));mount(document.querySelector(".top-actions"));}
  if(!window.isSecureContext||!("serviceWorker" in navigator))return;
  try{reg=await navigator.serviceWorker.register(path("sambrix-sw.js").href,{scope:ROOT.pathname});await navigator.serviceWorker.ready;if(isOwner){void syncOwnerBrand();setInterval(syncOwnerBrand,800);}if(isClient&&brand)await setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(isOwner){ownerBrandKey="";document.querySelector('link[rel="manifest"]')?.remove();void syncOwnerBrand();}if(isClient&&brand){document.querySelector('link[rel="manifest"]')?.remove();}if(isClient&&brand)void setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});});}catch(e){console.warn("[SAMBRIX service worker]",e);}
 }
