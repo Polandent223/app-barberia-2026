@@ -7892,9 +7892,10 @@ SaaS.loginBusinessOwner=async function(email,password){
   window.App?.renderAll?.();
   SaaS.renderOwnerAccessBadge?.();
 
-  // Always enter the business owner dashboard, never the client/store view.
+  // Use the authorized role entry (cashier -> caja, reception/barber -> citas).
+  // The same route guard applies to manual and restored sign-ins.
   document.getElementById("clientApp")?.classList.add("hidden");
-  window.App?.go?.("inicio");
+  if(SaaS.routeSession)SaaS.routeSession();else window.App?.go?.(SaaS.defaultPageForRole?.(SaaS.session.role)||"inicio");
   window.SaaSCloudProduction?.syncForCurrentSession?.().catch?.(console.error);
 
   return true;

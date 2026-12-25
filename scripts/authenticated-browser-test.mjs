@@ -42,7 +42,7 @@ async function login(page,role){
  await page.waitForSelector("#loginUser",{visible:true});await page.type("#loginUser",u.email);await page.type("#loginPin",u.password);await page.click("#loginBtn");
 }
 async function state(page,role,id){
- try{await page.waitForFunction((r,b)=>window.SaaS?.session?.role===r&&window.SaaS.session.businessId===b&&!document.getElementById("adminApp").classList.contains("hidden")&&(r==="superadmin"||window.SaaSCloudProduction?.isTenantReady(b)&&window.App?.db?.meta?.businessId===b),{timeout:45000},role,id);}catch(e){const debug=await page.evaluate(()=>({path:location.pathname,role:SaaS.session?.role,business:SaaS.session?.businessId,context:SaaS.getContext?.()?.businessId,uid:FirebaseBridge.user?.uid,meta:App.db?.meta?.businessId,ready:SaaSCloudProduction.isTenantReady(SaaS.session?.businessId),login:document.getElementById("loginView")?.className,admin:document.getElementById("adminApp")?.className,mode:document.body.dataset.loginMode,mismatch:!!document.getElementById("sambrixOwnerAccountMismatch"),toast:document.getElementById("toast")?.textContent}));throw Error("QA state "+role+"/"+id+": "+JSON.stringify(debug),{cause:e});}
+ try{await page.waitForFunction((r,b)=>window.SaaS?.session?.role===r&&window.SaaS.session.businessId===b&&!document.getElementById("adminApp").classList.contains("hidden")&&(r==="superadmin"||window.SaaSCloudProduction?.isTenantReady(b)&&window.App?.db?.meta?.businessId===b),{timeout:45000,polling:200},role,id);}catch(e){const debug=await page.evaluate(()=>({path:location.pathname,role:SaaS.session?.role,business:SaaS.session?.businessId,context:SaaS.getContext?.()?.businessId,uid:FirebaseBridge.user?.uid,meta:App.db?.meta?.businessId,ready:SaaSCloudProduction.isTenantReady(SaaS.session?.businessId),login:document.getElementById("loginView")?.className,admin:document.getElementById("adminApp")?.className,mode:document.body.dataset.loginMode,mismatch:!!document.getElementById("sambrixOwnerAccountMismatch"),toast:document.getElementById("toast")?.textContent}));throw Error("QA state "+role+"/"+id+": "+JSON.stringify(debug),{cause:e});}
  if(role!=="superadmin")await page.waitForSelector("#sambrixCloudHydrationLock",{hidden:true,timeout:45000});
  return page.evaluate(()=>({role:SaaS.session.role,uid:FirebaseBridge.user?.uid,business:SaaS.session.businessId,clients:App.db?.clients?.map(x=>x.name)||[],active:document.querySelector("#adminApp .page.active")?.id,root:document.documentElement.scrollWidth,viewport:innerWidth}));
 }
@@ -63,9 +63,9 @@ test("installed business and Admin apps retain different authorized sessions in 
   assert.equal(await admin.$("#sambrixOwnerAccountMismatch"),null);
   await admin.type("#loginUser",seed.users.superadmin.email);await admin.type("#loginPin",seed.users.superadmin.password);await admin.click("#loginBtn");const a=await state(admin,"superadmin","");assert.equal(a.uid,seed.users.superadmin.uid);
   assert.equal((await state(page,"owner",BUSINESS)).uid,seed.users.owner.uid);
-  await page.reload({waitUntil:"domcontentloaded"});assert.equal((await state(page,"owner",BUSINESS)).uid,seed.users.owner.uid);
-  await admin.reload({waitUntil:"domcontentloaded"});assert.equal((await state(admin,"superadmin","")).uid,seed.users.superadmin.uid);
-  await page.evaluate(()=>SaaS.signOutToPortal());await page.waitForSelector("#loginView",{visible:true});
+  await page.bringToFront();await page.reload({waitUntil:"domcontentloaded"});assert.equal((await state(page,"owner",BUSINESS)).uid,seed.users.owner.uid);
+  await admin.bringToFront();await admin.reload({waitUntil:"domcontentloaded"});assert.equal((await state(admin,"superadmin","")).uid,seed.users.superadmin.uid);
+  await page.bringToFront();await page.evaluate(()=>SaaS.signOutToPortal());await page.waitForSelector("#loginView",{visible:true});
   assert.equal((await state(admin,"superadmin","")).uid,seed.users.superadmin.uid);
   await page.type("#loginUser",seed.users.superadmin.email);await page.type("#loginPin",seed.users.superadmin.password);await page.click("#loginBtn");
   await page.waitForSelector("#sambrixOwnerAccountMismatch",{visible:true});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);
@@ -308,7 +308,7 @@ for(const role of ["owner","admin","manager","reception","cashier","barber","oth
     await page.waitForFunction(()=>Array.from(document.querySelectorAll("#caja button")).some(b=>b.textContent==="Nueva venta de productos"&&b.getBoundingClientRect().width>0&&!b.disabled),{timeout:40000});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await clickText(page,"#caja button","Nueva venta de productos");
-    await page.waitForSelector("#sambrixShopDialog select",{visible:true,timeout:30000});
+    try{await page.waitForSelector("#sambrixShopDialog select",{visible:true,timeout:30000});}catch(e){const d=await page.evaluate(()=>({dialog:document.getElementById("sambrixShopDialog")?.textContent,open:document.getElementById("sambrixShopDialog")?.open,role:SaaS.session?.role,ready:SaaSCloudProduction.isTenantReady(SaaS.session?.businessId),page:document.querySelector("#adminApp .page.active")?.id,toast:document.getElementById("toast")?.textContent}));throw Error("QA POS: "+JSON.stringify(d),{cause:e});}
     await page.select("#sambrixShopDialog select","product1");
     await clickText(page,"#sambrixShopDialog button","Agregar");
     const onConfirm=dialog=>dialog.type()==="confirm"?dialog.accept():dialog.dismiss();
