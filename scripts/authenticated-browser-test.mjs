@@ -46,6 +46,19 @@ async function state(page,role,id){
  if(role!=="superadmin")await page.waitForSelector("#sambrixCloudHydrationLock",{hidden:true,timeout:45000});
  return page.evaluate(()=>({role:SaaS.session.role,uid:FirebaseBridge.user?.uid,business:SaaS.session.businessId,clients:App.db?.clients?.map(x=>x.name)||[],active:document.querySelector("#adminApp .page.active")?.id,root:document.documentElement.scrollWidth,viewport:innerWidth}));
 }
+test("universal installed business app accepts authorized accounts from distinct businesses and Admin has its own entry",{timeout:150000},async()=>{
+ const {page,context}=await openPage(390,844);
+ try{
+  await ready(page,"/apps/business/home");await page.waitForSelector("#loginView",{visible:true});assert.equal(await page.$eval("#loginView h1",e=>e.textContent),"SAMBRIX Empresas");assert.ok(await page.$("#loginView .sambrix-install-app"));assert.equal(await page.evaluate(()=>document.getElementById("sambrixPortal").classList.contains("hidden")),true);
+  for(const [account,id] of [["owner",BUSINESS],["other",SECOND]]){
+   await page.type("#loginUser",seed.users[account].email);await page.type("#loginPin",seed.users[account].password);await page.click("#loginBtn");const data=await state(page,"owner",id);assert.equal(data.uid,seed.users[account].uid);
+   await page.evaluate(()=>SaaS.signOutToPortal());await page.waitForSelector("#loginView",{visible:true});
+  }
+  await ready(page,"/apps/admin/home");await page.waitForSelector("#loginView",{visible:true});assert.equal(await page.$eval("#loginView h1",e=>e.textContent),"SAMBRIX Admin");
+  await page.type("#loginUser",seed.users.superadmin.email);await page.type("#loginPin",seed.users.superadmin.password);await page.click("#loginBtn");await state(page,"superadmin","");
+  await ready(page,"/apps/business/home");await page.waitForSelector("#sambrixOwnerAccountMismatch",{visible:true});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);
+ }finally{await context.close();}
+});
 test("installed owner entry opens the business sign-in and rejects a different tenant",{timeout:120000},async()=>{
  const {page,context}=await openPage(390,844);
  try{

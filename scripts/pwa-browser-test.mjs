@@ -7,9 +7,9 @@ const entry=await readFile(fileURLToPath(new URL("../index.html",import.meta.url
 const routeScript=entry.match(/<script id="sambrix-install-routing">[\s\S]*?<\/script>/)?.[0];assert.ok(routeScript);
 const server=http.createServer(async(req,res)=>{
  const u=new URL(req.url,"http://localhost"),p=u.pathname;
- if(p==="/index.html"||p==="/"||/^\/apps\/(admin(?:\/home)?\/?|(?:owner|client)\/[A-Za-z0-9_-]+(?:\/home)?\/?)$/.test(p)){res.writeHead(200,{"content-type":"text/html","Set-Cookie":"sambrix_qa_auth=1; Path=/; SameSite=Lax"});res.end('<!doctype html><html lang="es"><head><meta name="theme-color" content="#142d40">'+routeScript+'<script type="module" src="/js/saas/pwa-install.js"></script></head><body><div class="portal-header-actions"></div><div class="top-actions"></div><main id="client"></main></body></html>');return;}
+ if(p==="/index.html"||p==="/"||/^\/apps\/((?:admin|business)(?:\/home)?\/?|(?:owner|client)\/[A-Za-z0-9_-]+(?:\/home)?\/?)$/.test(p)){res.writeHead(200,{"content-type":"text/html","Set-Cookie":"sambrix_qa_auth=1; Path=/; SameSite=Lax"});res.end('<!doctype html><html lang="es"><head><meta name="theme-color" content="#142d40">'+routeScript+'<script type="module" src="/js/saas/pwa-install.js"></script></head><body><div class="portal-header-actions"></div><div class="top-actions"></div><main id="client"></main></body></html>');return;}
  if(!/^\/(?:sambrix-sw\.js|js\/saas\/pwa-install\.js|pwa\/[\w.-]+)$/.test(p)){res.writeHead(404);res.end();return;}
- if(p==="/pwa/business.webmanifest"&&!req.headers.cookie?.includes("sambrix_qa_auth=1")){res.writeHead(403);res.end();return;}
+ if(["/pwa/business.webmanifest","/pwa/companies.webmanifest"].includes(p)&&!req.headers.cookie?.includes("sambrix_qa_auth=1")){res.writeHead(403);res.end();return;}
  try{const data=await readFile(fileURLToPath(new URL(".."+p,import.meta.url)));res.writeHead(200,{"content-type":p.endsWith(".js")?"text/javascript":p.endsWith(".webmanifest")?"application/manifest+json":p.endsWith(".png")?"image/png":"image/svg+xml"});res.end(data);}catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port;
@@ -23,16 +23,22 @@ try{
  await page.goto(origin+"/index.html");
  await page.waitForFunction(()=>navigator.serviceWorker.controller&&window.SambrixPWA);
  assert.equal(await page.$('link[rel="manifest"]'),null);
- await click("Instalar app");await page.waitForFunction(()=>location.pathname==="/apps/admin/home");
+ await click("Instalar app");await page.waitForFunction(()=>location.pathname==="/apps/business/home");
  await page.waitForFunction(()=>navigator.serviceWorker.controller&&window.SambrixPWA&&document.querySelector('link[rel="manifest"]'));
- let manifest=await page.evaluate(async()=>await(await fetch(document.querySelector('link[rel="manifest"]').href)).json());assert.equal(manifest.name,"SAMBRIX Business");
- assert.equal(new URL(manifest.scope,origin+"/pwa/business.webmanifest").pathname,"/apps/admin/");
+ let manifest=await page.evaluate(async()=>await(await fetch(document.querySelector('link[rel="manifest"]').href)).json());assert.equal(manifest.name,"SAMBRIX Empresas");
+ assert.equal(new URL(manifest.scope,origin+"/pwa/companies.webmanifest").pathname,"/apps/business/");const companiesManifest=manifest;
+ await click("Instalar app");await page.waitForFunction(()=>document.querySelector(".sambrix-pwa-dialog [role=status]").textContent.includes("Inicia sesión"));
+ await click("Cerrar");
+ await page.evaluate(()=>{window.FirebaseBridge={user:{uid:"qa-owner"}};window.SaaS={session:{role:"owner",businessId:"qa-one",user:{uid:"qa-owner"}}};});
  assert.equal(await page.$eval('link[rel="manifest"]',l=>l.crossOrigin),"use-credentials");
- const cdp=await page.target().createCDPSession();const browserManifest=await cdp.send("Page.getAppManifest");assert.equal(JSON.parse(browserManifest.data).name,"SAMBRIX Business");await cdp.detach();
+ const cdp=await page.target().createCDPSession();const browserManifest=await cdp.send("Page.getAppManifest");assert.equal(JSON.parse(browserManifest.data).name,"SAMBRIX Empresas");await cdp.detach();
  await click("Instalar app");await click("Activar avisos del dispositivo");
- await page.waitForFunction(()=>localStorage.getItem("sambrix-device-alerts-v1:business")==="1");
+ await page.waitForFunction(()=>localStorage.getItem("sambrix-device-alerts-v1:company:qa-one")==="1");
  await click("Probar notificación");await page.waitForFunction(()=>document.querySelector(".sambrix-pwa-dialog [role=status]").textContent.includes("Prueba enviada"));
- await click("Desactivar avisos de esta app");await page.waitForFunction(()=>localStorage.getItem("sambrix-device-alerts-v1:business")==="0");
+ await click("Desactivar avisos de esta app");await page.waitForFunction(()=>localStorage.getItem("sambrix-device-alerts-v1:company:qa-one")==="0");
+ await page.goto(origin+"/apps/admin/home");await page.waitForFunction(()=>navigator.serviceWorker.controller&&window.SambrixPWA&&document.querySelector('link[rel="manifest"]'));
+ const adminManifest=await page.evaluate(async()=>await(await fetch(document.querySelector('link[rel="manifest"]').href)).json());assert.equal(adminManifest.name,"SAMBRIX Admin");assert.equal(new URL(adminManifest.scope,origin+"/pwa/business.webmanifest").pathname,"/apps/admin/");assert.notEqual(adminManifest.id,companiesManifest.id);
+ await page.evaluate(()=>{window.FirebaseBridge={user:{uid:"qa-admin"}};window.SaaS={session:{role:"superadmin",user:{uid:"qa-admin"}}};});await click("Instalar app");await click("Activar avisos del dispositivo");await page.waitForFunction(()=>localStorage.getItem("sambrix-device-alerts-v1:business")==="1");
  const ids=[];
  for(const name of ["qa-one","qa-two"]){
   await page.goto(origin+"/index.html?cliente=app&business="+name);

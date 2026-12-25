@@ -5,6 +5,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/apps/business/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/apps/owner/:business/:path*",
       "destination": "/index.html"
     },

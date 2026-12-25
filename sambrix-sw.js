@@ -4,7 +4,7 @@ const PUSH_CACHE="sambrix-device-push-optin-v1";
 const ROOT=new URL("./",self.location.href);
 const path=name=>new URL(name,ROOT);
 const clientId=id=>/^[A-Za-z0-9_-]{1,80}$/.test(id||"");
-const validRoute=u=>u.origin===ROOT.origin&&(u.pathname===path("index.html").pathname||u.pathname===path("apps/admin/home").pathname||/^\/apps\/(owner|client)\/[A-Za-z0-9_-]{1,80}\/home$/.test(u.pathname));
+const validRoute=u=>u.origin===ROOT.origin&&(u.pathname===path("index.html").pathname||(u.pathname===path("apps/admin/home").pathname||u.pathname===path("apps/business/home").pathname)||/^\/apps\/(owner|client)\/[A-Za-z0-9_-]{1,80}\/home$/.test(u.pathname));
 self.addEventListener("install",e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch",e=>{

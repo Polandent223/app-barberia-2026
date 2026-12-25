@@ -1,0 +1,31 @@
+{
+  "id": "../apps/business/",
+  "name": "SAMBRIX Empresas",
+  "short_name": "SAMBRIX Empresas",
+  "description": "Gestiona tu empresa con las cuentas y permisos asignados",
+  "start_url": "../apps/business/home",
+  "scope": "../apps/business/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#244e72",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
