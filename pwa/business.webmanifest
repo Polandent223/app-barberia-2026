@@ -3,7 +3,7 @@
   "name": "SAMBRIX Business",
   "short_name": "SAMBRIX",
   "description": "Administración y reservas de tu negocio",
-  "start_url": "../apps/admin/",
+  "start_url": "../apps/admin/home",
   "scope": "../apps/admin/",
   "display": "standalone",
   "background_color": "#ffffff",

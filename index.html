@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <script id="sambrix-install-routing">
-(()=>{const u=new URL(location.href),q=u.searchParams,valid=x=>/^[A-Za-z0-9_-]{1,80}$/.test(x||""),id=q.get("business"),m=u.pathname.match(/^\/apps\/(owner|client)\/([A-Za-z0-9_-]{1,80})\/?$/);
+(()=>{const u=new URL(location.href),q=u.searchParams,valid=x=>/^[A-Za-z0-9_-]{1,80}$/.test(x||""),id=q.get("business"),m=u.pathname.match(/^\/apps\/(owner|client)\/([A-Za-z0-9_-]{1,80})(?:\/home)?\/?$/);
 let target="";
-if(valid(id)&&q.get("cliente")==="app"){target="/apps/client/"+id+"/";q.delete("empresa");}
-else if(valid(id)&&q.get("empresa")==="app"){target="/apps/owner/"+id+"/";q.delete("cliente");}
-else if(m){target="/apps/"+m[1]+"/"+m[2]+"/";q.set(m[1]==="client"?"cliente":"empresa","app");q.set("business",m[2]);}
-else if(/^\/apps\/admin\/?$/.test(u.pathname)){target="/apps/admin/";}
+if(valid(id)&&q.get("cliente")==="app"){target="/apps/client/"+id+"/home";q.delete("empresa");}
+else if(valid(id)&&q.get("empresa")==="app"){target="/apps/owner/"+id+"/home";q.delete("cliente");}
+else if(m){target="/apps/"+m[1]+"/"+m[2]+"/home";q.set(m[1]==="client"?"cliente":"empresa","app");q.set("business",m[2]);}
+else if(/^\/apps\/admin(?:\/home)?\/?$/.test(u.pathname)){target="/apps/admin/home";}
 if(target){u.pathname=target;history.replaceState(history.state,"",u.href);const base=document.createElement("base");base.href="/";document.head.append(base);}
-if(target==="/apps/admin/"){const link=document.createElement("link");link.rel="manifest";link.crossOrigin="use-credentials";link.href=new URL("/pwa/business.webmanifest",location.origin).href;document.head.append(link);}
+if(target==="/apps/admin/home"){const link=document.createElement("link");link.rel="manifest";link.crossOrigin="use-credentials";link.href=new URL("/pwa/business.webmanifest",location.origin).href;document.head.append(link);}
 })();
 </script>
 <link rel="icon" href="pwa/icon-192.png" type="image/png">
@@ -26,7 +26,7 @@ if(target==="/apps/admin/"){const link=document.createElement("link");link.rel="
 <script defer src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link rel="stylesheet" href="css/pwa-install.css?v=1">
-<script type="module" src="js/saas/pwa-install.js?v=4"></script>
+<script type="module" src="js/saas/pwa-install.js?v=5"></script>
 </head>
 <body>
 

@@ -4,7 +4,7 @@ const PUSH_CACHE="sambrix-device-push-optin-v1";
 const ROOT=new URL("./",self.location.href);
 const path=name=>new URL(name,ROOT);
 const clientId=id=>/^[A-Za-z0-9_-]{1,80}$/.test(id||"");
-const validRoute=u=>u.origin===ROOT.origin&&(u.pathname===path("index.html").pathname||u.pathname===path("apps/admin/").pathname||/^\/apps\/(owner|client)\/[A-Za-z0-9_-]{1,80}\/$/.test(u.pathname));
+const validRoute=u=>u.origin===ROOT.origin&&(u.pathname===path("index.html").pathname||u.pathname===path("apps/admin/home").pathname||/^\/apps\/(owner|client)\/[A-Za-z0-9_-]{1,80}\/home$/.test(u.pathname));
 self.addEventListener("install",e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch",e=>{
@@ -14,7 +14,7 @@ self.addEventListener("fetch",e=>{
   const owner=u.pathname===path("pwa/owner.webmanifest").pathname;
   const id=u.searchParams.get("business");
   if(!clientId(id))return;
-  const scope=path("apps/"+(owner?"owner":"client")+"/"+id+"/");const start=new URL(scope.href);start.searchParams.set(owner?"empresa":"cliente","app");start.searchParams.set("business",id);
+  const scope=path("apps/"+(owner?"owner":"client")+"/"+id+"/");const start=new URL("home",scope);start.searchParams.set(owner?"empresa":"cliente","app");start.searchParams.set("business",id);
   const name=(u.searchParams.get("name")||"SAMBRIX Cliente").slice(0,60);
   const color=/^#[0-9a-f]{6}$/i.test(u.searchParams.get("color")||"")?u.searchParams.get("color"):"#142d40";
   const icons=[192,512].map(size=>({src:path("pwa/"+(owner?"owner":"client")+"-icon-"+size+".png?business="+encodeURIComponent(id)).href,sizes:size+"x"+size,type:"image/png",purpose:"any"}));
