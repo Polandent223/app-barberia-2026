@@ -65,12 +65,55 @@ async function setClientBrand(data){
   brandReady=true;document.title=name;document.querySelector('meta[name="theme-color"]')?.setAttribute("content",color);
  }catch(e){console.warn("[SAMBRIX install]",e);}
 }
+
+const ownerLoginCopy={es:{fallback:"Acceso a tu negocio",subtitle:"Ingresa con la cuenta autorizada de esta empresa.",wrong:"La cuenta actual pertenece a otro negocio o a la administración de SAMBRIX. Cambia de cuenta para continuar.",switch:"Cambiar cuenta"},en:{fallback:"Business sign-in",subtitle:"Sign in with this business's authorized account.",wrong:"The current account belongs to another business or SAMBRIX administration. Change accounts to continue.",switch:"Change account"},pt:{fallback:"Acesso ao seu negócio",subtitle:"Entre com a conta autorizada desta empresa.",wrong:"A conta atual pertence a outro negócio ou à administração do SAMBRIX. Troque de conta para continuar.",switch:"Trocar conta"}};
+const ownerProfileURL=()=>path("pwa/owner-brand.json?business="+encodeURIComponent(business)).href;
+async function paintOwnerEntry(){
+ if(!isOwner||!inOwnerRoute(business))return;
+ let saved=null,icon=false;
+ try{const cache=await caches.open(BRAND_CACHE),response=await cache.match(ownerProfileURL());if(response)saved=await response.json();icon=!!(await cache.match(path("pwa/owner-icon-192.png?business="+encodeURIComponent(business)).href));}catch{}
+ const login=document.getElementById("loginView");if(!login||login.classList.contains("hidden"))return;
+ const messages=ownerLoginCopy[lang()],name=String(brand?.name||saved?.name||"").trim().slice(0,52);
+ const title=login.querySelector("h1"),subtitle=login.querySelector("p"),logo=login.querySelector(".logo");
+ if(title)title.textContent=name?name+" · Gestión":messages.fallback;
+ if(subtitle)subtitle.textContent=messages.subtitle;
+ if(logo&&icon&&!logo.querySelector("img")){const img=el("img");img.alt=name||"Logo";img.src=path("pwa/owner-icon-192.png?business="+encodeURIComponent(business)).href;img.style.cssText="width:100%;height:100%;object-fit:contain;border-radius:inherit";logo.replaceChildren(img);}
+ if(name)document.title=name+" · Gestión";if(icon&&navigator.serviceWorker?.controller)touchIcon(path("pwa/owner-icon-192.png?business="+encodeURIComponent(business)).href);
+}
+function ownerMismatch(active){
+ const login=document.getElementById("loginView");if(!login)return;
+ const messages=ownerLoginCopy[lang()];let notice=login.querySelector("#sambrixOwnerAccountMismatch");
+ if(active&&!notice){
+  notice=el("div");notice.id="sambrixOwnerAccountMismatch";notice.setAttribute("role","alert");
+  const text=el("p",messages.wrong),change=btn(messages.switch,async()=>{change.disabled=true;try{await window.SaaS.signOutToPortal();}catch(e){console.warn("[SAMBRIX owner account]",e);change.disabled=false;}});
+  notice.append(text,change);login.querySelector(".login-card")?.append(notice);
+ }else if(!active&&notice)notice.remove();
+ for(const id of ["loginUser","loginPin","loginBtn"]){const input=document.getElementById(id);if(input){if(active){input.dataset.sambrixOwnerLocked="1";input.disabled=true;}else if(input.dataset.sambrixOwnerLocked==="1"){delete input.dataset.sambrixOwnerLocked;input.disabled=false;}}}
+}
+function installOwnerEntry(){
+ if(!isOwner||!inOwnerRoute(business))return;
+ const s=window.SaaS;if(!s?.portal?.show||!s.portal.openLogin||!s.routeSession||s.__ownerEntryInstalled)return;
+ s.__ownerEntryInstalled=true;
+ const baseShow=s.portal.show,baseLogin=s.portal.openLogin,baseRoute=s.routeSession;
+ s.portal.openLogin=function(){const value=baseLogin.call(this,"business");ownerMismatch(false);void paintOwnerEntry();return value;};
+ s.portal.show=function(){baseShow.call(this);return this.openLogin("business");};
+ s.routeSession=function(...args){
+  const session=s.session,role=session?.role||"guest",uid=window.FirebaseBridge?.user?.uid;
+  if(role!=="guest"&&(!uid||session?.user?.uid!==uid||session?.businessId!==business||!["owner","admin","manager","reception","cashier","barber"].includes(role)||s.getContext?.()?.support||s.getContext?.()?.businessId!==business)){
+   s.portal.show();ownerMismatch(true);return false;
+  }
+  ownerMismatch(false);return baseRoute.apply(this,args);
+ };
+ if(!document.getElementById("sambrixPortal")?.classList.contains("hidden"))s.portal.show();
+ else void paintOwnerEntry();
+}
+
 let ownerBrandKey="",ownerPendingKey="";
 async function syncOwnerBrand(){
  if(!isOwner||!inOwnerRoute(business))return;
  const data=ownerData();
  if(!data||data.id!==business){
-  if(brand||ownerPendingKey){++brandGeneration;brand=null;brandReady=false;prompt=null;ownerBrandKey="";ownerPendingKey="";document.querySelector('link[rel="manifest"]')?.remove();touchIcon(path("pwa/icon-192.png").href);document.title="SAMBRIX · Business Platform";}
+  if(brand||ownerPendingKey){++brandGeneration;brand=null;brandReady=false;prompt=null;ownerBrandKey="";ownerPendingKey="";document.querySelector('link[rel="manifest"]')?.remove();document.title="Acceso a tu negocio";void paintOwnerEntry();}
   return;
  }
  if(!reg||!navigator.serviceWorker.controller)return;
@@ -83,6 +126,8 @@ async function syncOwnerBrand(){
   if(generation!==brandGeneration||!verified||JSON.stringify(verified)!==identity)return;
   const m=path("pwa/owner.webmanifest");m.searchParams.set("business",business);m.searchParams.set("name",data.name+" · Gestión");m.searchParams.set("color",data.color);m.searchParams.set("v","5");
   brand={name:data.name,color:data.color};prompt=null;
+  try{await (await caches.open(BRAND_CACHE)).put(ownerProfileURL(),new Response(JSON.stringify({name:data.name,color:data.color}),{headers:{"Content-Type":"application/json"}}));}catch{}
+  if(generation!==brandGeneration||ownerData()?.id!==business)return;
   manifest(m.href);touchIcon(path("pwa/owner-icon-192.png?business="+encodeURIComponent(business)).href);
   brandReady=true;ownerBrandKey=identity;document.title=data.name+" · Gestión";document.querySelector('meta[name="theme-color"]')?.setAttribute("content",data.color);
  }catch(e){console.warn("[SAMBRIX owner install]",e);}finally{if(generation===brandGeneration)ownerPendingKey="";}
@@ -140,8 +185,10 @@ document.addEventListener("sambrix-pwa-client-change",e=>{
 });
 window.SambrixPWA={mount,setClientBrand};
 async function boot(){
+ installOwnerEntry();
  if(!isClient){if(!isOwner&&isAdminRoute){manifest(path("pwa/business.webmanifest").href);touchIcon(path("pwa/icon-192.png").href);}mount(document.querySelector(".portal-header-actions"));mount(document.querySelector(".top-actions"));}
  if(!window.isSecureContext||!("serviceWorker" in navigator))return;
  try{reg=await navigator.serviceWorker.register(path("sambrix-sw.js").href,{scope:ROOT.pathname});await navigator.serviceWorker.ready;if(isOwner){void syncOwnerBrand();setInterval(syncOwnerBrand,800);}if(isClient&&brand)await setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(isOwner){ownerBrandKey="";document.querySelector('link[rel="manifest"]')?.remove();void syncOwnerBrand();}if(isClient&&brand){document.querySelector('link[rel="manifest"]')?.remove();}if(isClient&&brand)void setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});});}catch(e){console.warn("[SAMBRIX service worker]",e);}
 }
+installOwnerEntry();
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else void boot();

@@ -46,6 +46,21 @@ async function state(page,role,id){
  if(role!=="superadmin")await page.waitForSelector("#sambrixCloudHydrationLock",{hidden:true,timeout:45000});
  return page.evaluate(()=>({role:SaaS.session.role,uid:FirebaseBridge.user?.uid,business:SaaS.session.businessId,clients:App.db?.clients?.map(x=>x.name)||[],active:document.querySelector("#adminApp .page.active")?.id,root:document.documentElement.scrollWidth,viewport:innerWidth}));
 }
+test("installed owner entry opens the business sign-in and rejects a different tenant",{timeout:120000},async()=>{
+ const {page,context}=await openPage(390,844);
+ try{
+  await ready(page,"/apps/owner/"+BUSINESS+"/home");
+  await page.waitForSelector("#loginView",{visible:true});assert.equal(await page.evaluate(()=>document.getElementById("sambrixPortal").classList.contains("hidden")),true);
+  await page.type("#loginUser",seed.users.owner.email);await page.type("#loginPin",seed.users.owner.password);await page.click("#loginBtn");await state(page,"owner",BUSINESS);
+  await page.waitForFunction(()=>document.querySelector('link[rel="manifest"]')?.href.includes("owner.webmanifest"),{timeout:30000});
+  await page.reload({waitUntil:"domcontentloaded"});await state(page,"owner",BUSINESS);
+  await page.evaluate(()=>SaaS.signOutToPortal());await page.waitForSelector("#loginView",{visible:true});
+  await page.waitForFunction(()=>document.querySelector("#loginView h1")?.textContent.includes("Gestión"));
+  await page.type("#loginUser",seed.users.superadmin.email);await page.type("#loginPin",seed.users.superadmin.password);await page.click("#loginBtn");
+  await page.waitForSelector("#sambrixOwnerAccountMismatch",{visible:true});
+  assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);
+ }finally{await context.close();}
+});
 test("authenticated SuperAdmin can access modular administration",{timeout:90000},async()=>{
  const {page,context}=await openPage();
  try{await login(page,"superadmin");const s=await state(page,"superadmin","");assert.equal(s.uid,seed.users.superadmin.uid);
