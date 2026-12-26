@@ -34,18 +34,19 @@
   function visibleGroups(){return GROUPS.map(g=>({...g,pages:g.pages.filter(p=>permitted(p[0]))})).filter(g=>g.pages.length||g.id==="support");}
   function e(tag,text="",cls=""){const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;return x;}
   function button(text,fn,cls=""){const b=e("button",text,cls);b.type="button";b.addEventListener("click",fn);return b;}
-  let root,nav,grid,search,headline,desc,context,summary,main,app,recommendButton,mode="menu",group="",session="",lastPage="",signature="",scheduled=false;
+  let root,nav,grid,search,headline,desc,context,summary,main,app,recommendButton,moreButton,clientShortcut,mode="menu",group="",session="",lastPage="",signature="",scheduled=false;
   function page(){return main?.querySelector(".page.active")?.id||"";}
+  function headerExpanded(open){if(!app||!moreButton)return;app.dataset.businessHeaderExpanded=String(!!open);moreButton.setAttribute("aria-expanded",String(!!open));}
   function showMenu(id=""){
     if(!valid())return;
-    group=id;mode="menu";root.hidden=false;app.dataset.businessWorkspaceView="menu";
+    headerExpanded(false);group=id;mode="menu";root.hidden=false;app.dataset.businessWorkspaceView="menu";
     draw();window.scrollTo({top:0,behavior:"auto"});
   }
   function go(id){
     if(id==="ownerSubscription"&&permitted(id)){window.SambrixSubscription?.open?.();return;}
     if(id==="usuarios"&&permitted(id)){openMemberWorkspace();return;}
     if(!permitted(id)){window.App?.toast?.("Esta herramienta no está disponible para tu cargo o plan.");return;}
-    window.App?.go?.(id);
+    headerExpanded(false);window.App?.go?.(id);
     if(page()===id){mode="page";root.hidden=true;app.dataset.businessWorkspaceView="page";lastPage=id;updateNav();window.scrollTo({top:0,behavior:"auto"});}
   }
   function support(){if(valid())S()?.openSupportTicket?.();}
@@ -110,21 +111,22 @@
     work(async()=>{},"Usuarios consultados en Firebase.");
   }
   function tile(number,title,description,action,terms=""){
-    const b=button("",action,"business-tile"),badge=e("span",number,"business-tile-mark"),copy=e("span");
-    badge.setAttribute("aria-hidden","true");copy.append(e("strong",title),e("small",description));b.append(badge,copy);b.dataset.search=norm(title+" "+description+" "+terms);return b;
+    const b=button("",action,"business-tile"),copy=e("span","","business-tile-copy");
+    copy.append(e("strong",title),e("small",description));b.append(copy);b.dataset.search=norm(title+" "+description+" "+terms);return b;
   }
   function updateNav(){
     const g=visibleGroups().find(x=>x.id===group);
-    const tr=x=>window.SambrixLanguage?.t(x)||x;const label=(biz()?.name||tr("Mi negocio"))+" · "+tr(names[role()]||"");if(context.textContent!==label)context.textContent=label;
+    const tr=x=>window.SambrixLanguage?.t(x)||x;const label=tr(names[role()]||"");if(context.textContent!==label)context.textContent=label;
     nav.querySelector("[data-business-home]").hidden=mode==="menu"&&!g;
     nav.querySelector("[data-business-area]").hidden=mode==="menu"||!g;
     nav.querySelector("[data-owner-subscription]").hidden=!permitted("ownerSubscription");
     nav.querySelector("[data-business-summary]").hidden=!permitted("inicio")||mode==="page"&&page()==="inicio";
+    clientShortcut.hidden=!permitted("clienteConfig")&&!permitted("reservas");
   }
   function draw(){
     const groups=visibleGroups(),active=groups.find(x=>x.id===group);if(group&&!active)group="";
     headline.textContent=active?.title||"Mi negocio";
-    desc.textContent=active?.description||"Elige el área de trabajo que necesitas.";
+    desc.textContent=active?.description||"";desc.hidden=!active;root.dataset.workspaceLevel=active?"area":"home";
     search.value="";search.placeholder=active?"Buscar herramienta…":"Buscar área…";search.setAttribute("aria-label",search.placeholder);
     grid.replaceChildren();
     if(active){for(const [id,title,detail] of active.pages)grid.append(tile("→",title,detail,()=>go(id)));if(active.id==="support")grid.append(tile("?", "Contactar soporte","Enviar una solicitud a SAMBRIX",support));}
@@ -150,13 +152,13 @@
   }
   function sync(){
     if(!valid()){
-      app.removeAttribute("data-business-workspace");app.removeAttribute("data-business-workspace-view");root.hidden=true;nav.hidden=true;session="";signature="";lastPage="";
+      app.removeAttribute("data-business-workspace");app.removeAttribute("data-business-workspace-view");app.removeAttribute("data-business-header-expanded");moreButton?.setAttribute("aria-expanded","false");root.hidden=true;nav.hidden=true;session="";signature="";lastPage="";
       for(const n of app.querySelectorAll(".business-policy-hidden"))n.classList.remove("business-policy-hidden");return;
     }
     const t=token(),currentPage=page(),sig=visibleGroups().map(g=>g.id+":"+g.pages.map(p=>p[0]).join(",")).join("|");
     app.dataset.businessWorkspace="ready";nav.hidden=false;
     if(session!==t){session=t;lastPage=currentPage;signature=sig;showMenu();restrictOverview();return;}
-    if(currentPage!==lastPage){lastPage=currentPage;if(currentPage&&currentPage!=="accessDenied"&&permitted(currentPage)){group=GROUPS.find(g=>g.pages.some(p=>p[0]===currentPage))?.id||"";mode="page";root.hidden=true;app.dataset.businessWorkspaceView="page";}}
+    if(currentPage!==lastPage){headerExpanded(false);lastPage=currentPage;if(currentPage&&currentPage!=="accessDenied"&&permitted(currentPage)){group=GROUPS.find(g=>g.pages.some(p=>p[0]===currentPage))?.id||"";mode="page";root.hidden=true;app.dataset.businessWorkspaceView="page";}}
     if(mode==="page"&&currentPage!=="accessDenied"&&!permitted(currentPage)){showMenu();}
     if(sig!==signature){signature=sig;if(mode==="menu")draw();}
     restrictOverview();updateNav();
@@ -169,7 +171,9 @@
     const back=button("Volver al área",()=>showMenu(group));back.dataset.businessArea="";
     const overview=button("Resumen",()=>go("inicio"));overview.dataset.businessSummary="";
     const subscription=button("Mi suscripción",()=>go("ownerSubscription"));subscription.dataset.ownerSubscription="";subscription.hidden=true;
-    nav.append(context,home,back,overview,subscription,button("Soporte",support));
+    clientShortcut=button("App Cliente",()=>{if(valid()&&(permitted("clienteConfig")||permitted("reservas")))$("openClientAppBtn")?.click();});clientShortcut.dataset.businessClient="";
+    nav.append(context,home,back,overview,clientShortcut,subscription);
+    const actions=app.querySelector(".top-actions");if(actions){actions.id=actions.id||"businessHeaderActions";moreButton=button("Más",()=>{if(valid())headerExpanded(app.dataset.businessHeaderExpanded!=="true");},"btn secondary business-header-more");moreButton.id="businessHeaderMoreBtn";moreButton.setAttribute("aria-expanded","false");moreButton.setAttribute("aria-controls",actions.id);actions.append(moreButton);actions.addEventListener("click",ev=>{const b=ev.target.closest("button");if(valid()&&b&&b!==moreButton&&(b.id==="openSupportTicketBtn"||b.id==="logoutBtn"||b.id==="openNotificationsBtn"||b.classList.contains("sambrix-install-app")))headerExpanded(false);});document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&valid()&&app.dataset.businessHeaderExpanded==="true"){headerExpanded(false);moreButton.focus();}});}
     root=e("section","","business-workspace");root.id="businessWorkspace";root.hidden=true;
     headline=e("h1");desc=e("p");search=e("input");search.type="search";search.addEventListener("input",filter);
     grid=e("div","","business-workspace-grid");summary=e("p");summary.setAttribute("role","status");
@@ -180,6 +184,7 @@
       if(valid()&&id!=="accessDenied"&&!permitted(id)){window.App?.toast?.("Esta herramienta no está disponible para tu cargo o plan.");return;}
       return originalGo.call(this,id,...args);
     };
+    document.addEventListener("sambrix-language-change",schedule);
     const observer=new MutationObserver(schedule);observer.observe(document.body,{attributes:true,attributeFilter:["data-sambrix-role"]});observer.observe(app,{attributes:true,attributeFilter:["class"]});for(const p of main.querySelectorAll(".page"))observer.observe(p,{attributes:true,attributeFilter:["class"]});
     // Periodically re-evaluate policy after cloud changes without rebuilding an active search.
     setInterval(schedule,1200);

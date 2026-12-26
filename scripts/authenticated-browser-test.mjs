@@ -307,6 +307,26 @@ for(const role of ["owner","admin","manager","reception","cashier","barber","oth
   await login(page,role);const id=role==="other"?SECOND:BUSINESS,expected=role==="other"?"owner":role,s=await state(page,expected,id);
   assert.equal(s.uid,seed.users[role].uid);assert.deepEqual(s.clients.slice().sort(),(role==="other"?["Cliente exclusivo otra empresa"]:["Cliente de prueba","Cliente QA"]).sort());
   await page.waitForSelector("#businessWorkspace",{visible:true});
+  // The phone workspace must reveal the modules before the fold, keep More
+  // keyboard-accessible and never replace the existing role/plan checks.
+  await page.waitForSelector("#businessHeaderMoreBtn",{visible:true});
+  if(role==="owner"){
+    for(const width of [320,390,768,1366]){
+      await page.setViewport({width,height:844});
+      assert.equal(await page.evaluate(()=>{const h=document.querySelector("#adminApp > .topbar"),first=document.querySelector("#businessWorkspace .business-tile"),more=document.getElementById("businessHeaderMoreBtn"),r=h.getBoundingClientRect(),tile=first.getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&r.height<=140&&tile.top<420&&more.getAttribute("aria-expanded")==="false"&&getComputedStyle(document.getElementById("logoutBtn")).display==="none"&&getComputedStyle(document.querySelector("[data-business-client]")).display!=="none";}),true);
+    }
+    await page.setViewport({width:390,height:844});
+    await page.click("#businessHeaderMoreBtn");await page.waitForSelector("#logoutBtn",{visible:true});
+    for(const selector of ["#openSupportTicketBtn","#languageSelect","#currencySelect","#adminApp .top-actions .sambrix-install-app"])await page.waitForSelector(selector,{visible:true});
+    assert.equal(await page.$eval("#businessHeaderMoreBtn",b=>b.getAttribute("aria-expanded")),"true");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    await page.keyboard.press("Escape");await page.waitForSelector("#logoutBtn",{hidden:true});
+    assert.equal(await page.$eval("#businessHeaderMoreBtn",b=>b.getAttribute("aria-expanded")),"false");
+    await page.click("#businessHeaderMoreBtn");await page.waitForSelector("#logoutBtn",{visible:true});
+    await page.click("#businessHeaderMoreBtn");await page.waitForSelector("#logoutBtn",{hidden:true});
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector(".business-workspace-grid")).gridTemplateColumns.split(" ").length),2);
+    console.log("QA compact company header: 320/390/768/1366, More controls, keyboard close, customer shortcut and mobile module grid");
+  }
   const expectedCash=["owner","admin","manager","reception","cashier","other"].includes(role);
   assert.equal(await page.evaluate(()=>SaaS.pageAllowed("caja")),expectedCash);
   assert.equal(await page.evaluate(()=>SaaS.pageAllowed("superadmin")),false);

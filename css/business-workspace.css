@@ -86,3 +86,64 @@
 }
 
 .business-recommend{margin-top:14px;width:auto;max-width:100%}.business-recommend[hidden]{display:none!important}
+
+
+/* Compact company shell. Keep the same authenticated actions and permissions;
+   the secondary controls remain accessible behind the explicit More button. */
+.business-header-more{display:none!important}
+#adminApp[data-business-workspace="ready"]{background:#f4f6f8;min-height:100dvh}
+#adminApp[data-business-workspace="ready"] > .topbar{position:static;min-height:72px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #e2e8ef;padding:12px clamp(14px,3vw,28px)}
+#adminApp[data-business-workspace="ready"] > .topbar > div:first-child{display:flex;min-width:0;flex-direction:column;gap:3px;line-height:1.2}
+#adminApp[data-business-workspace="ready"] .topbar #activeBusinessBrand{font-size:11px;letter-spacing:.095em;font-weight:800;color:#657485;order:-1}
+#adminApp[data-business-workspace="ready"] .topbar #activeBusinessContext{font-size:18px;line-height:1.25;font-weight:750;color:#142d40;letter-spacing:-.02em;overflow-wrap:anywhere}
+#adminApp[data-business-workspace="ready"] .topbar #todayLabel{font-size:11px;color:#687887;line-height:1.3}
+#adminApp[data-business-workspace="ready"] > .topbar > .top-actions{display:flex;width:auto;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:nowrap}
+#adminApp[data-business-workspace="ready"] > .topbar .top-actions > .btn{width:auto!important;min-width:0;min-height:44px;margin:0!important;padding:9px 13px;border:1px solid #d6e0e8!important;border-radius:11px;background:#fff!important;color:#18364a!important;font-size:13px;font-weight:700;line-height:1.15;box-shadow:none;white-space:normal}
+#adminApp[data-business-workspace="ready"] > .topbar .top-actions > .business-header-more{display:inline-flex!important;align-items:center;justify-content:center;gap:6px}
+#adminApp[data-business-workspace="ready"] .business-header-more::after{content:"";display:inline-block;width:6px;height:6px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg) translateY(-2px);margin:0 2px 2px}
+#adminApp[data-business-workspace="ready"] .business-header-more[aria-expanded="true"]::after{transform:rotate(225deg);margin:2px 2px 0}
+#adminApp[data-business-workspace="ready"] #notifTopBadge{min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font-size:11px;padding:2px 5px;color:#92231f;background:#ffe6e4}
+#adminApp[data-business-workspace="ready"] #notifTopBadge:empty{display:none}
+#adminApp[data-business-workspace="ready"]:not([data-business-header-expanded="true"]) > .topbar .top-actions > :not(#openNotificationsBtn):not(#businessHeaderMoreBtn){display:none!important}
+#adminApp[data-business-workspace="ready"] > .topbar #openClientAppBtn{display:none!important}
+#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] > .topbar{grid-template-columns:minmax(0,1fr);gap:10px}
+#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] > .topbar > .top-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;align-items:stretch;gap:8px;border-top:1px solid #e2e8ef;padding-top:10px}
+#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] > .topbar .top-actions > .btn,#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] > .topbar .top-actions > .top-select{width:100%!important;min-height:44px;padding:9px 12px;min-width:0;font-size:13px}
+#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] .top-actions > #openNotificationsBtn{order:-4}
+#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] .top-actions > #businessHeaderMoreBtn{order:-3}
+#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] .top-actions > #currentBusinessPlanBadge,#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] .top-actions > #sessionRoleBadge{grid-column:1/-1;justify-self:start;margin:0;font-size:11px}
+#adminApp[data-business-workspace="ready"][data-business-header-expanded="true"] .top-actions > #logoutBtn{color:#9a2c28!important}
+#adminApp[data-business-workspace="ready"] > main{padding:16px clamp(14px,3vw,28px) 36px;margin:auto;width:100%}
+#adminApp[data-business-workspace="ready"] .business-workspace-nav{background:transparent;color:#142d40;border:0;border-radius:0;padding:0;margin-bottom:18px;gap:7px;box-shadow:none}
+#adminApp[data-business-workspace="ready"] .business-workspace-nav strong{flex:0 0 100%;min-width:0;font-size:12px;font-weight:650;letter-spacing:0;color:#617386;margin-bottom:2px}
+#adminApp[data-business-workspace="ready"] .business-workspace-nav button{min-height:42px;border:1px solid #dce5ed;background:#fff;color:#18364a;border-radius:11px;padding:8px 12px;font-size:13px;line-height:1.15}
+#adminApp[data-business-workspace="ready"] .business-workspace-nav [data-business-summary]{border-color:#b8cad8;color:#18364a}
+#adminApp[data-business-workspace="ready"] .business-workspace-nav [data-business-client]{background:#142d40;color:#fff;border-color:#142d40}
+#adminApp[data-business-workspace="ready"] .business-workspace h1{font-size:clamp(25px,3vw,34px);line-height:1.15;margin:0 0 14px;color:#132a3d;letter-spacing:-.035em}
+#adminApp[data-business-workspace="ready"] .business-workspace > p[hidden],#adminApp[data-business-workspace="ready"] .business-workspace > p:empty{display:none!important}
+#adminApp[data-business-workspace="ready"] .business-workspace input{border:1px solid #dce5ed;background:#fff;border-radius:12px;min-height:45px;font-size:14px;padding:10px 13px;margin:0 0 14px}
+#adminApp[data-business-workspace="ready"] .business-workspace-grid{gap:11px}
+#adminApp[data-business-workspace="ready"] .business-tile{position:relative;display:flex;min-height:103px;align-items:flex-start;justify-content:space-between;gap:8px;padding:16px;color:#142d40;background:#fff;border:1px solid #dde6ee;border-radius:16px;box-shadow:0 3px 9px #18364a07}
+#adminApp[data-business-workspace="ready"] .business-tile::after{content:"";align-self:center;flex:0 0 7px;width:7px;height:7px;transform:rotate(-45deg);border-right:2px solid #7890a1;border-bottom:2px solid #7890a1;margin-right:2px}
+#adminApp[data-business-workspace="ready"] .business-tile-copy{min-width:0;display:block}
+#adminApp[data-business-workspace="ready"] .business-tile strong{font-size:16px;font-weight:750;line-height:1.25;letter-spacing:-.015em}
+#adminApp[data-business-workspace="ready"] .business-tile small{color:#647587;font-size:12px;line-height:1.35;margin-top:6px}
+#adminApp[data-business-workspace="ready"] .business-tile:hover,#adminApp[data-business-workspace="ready"] .business-tile:focus-visible{border-color:#27729c;outline-color:#27729c}
+#adminApp[data-business-workspace="ready"] .business-recommend{background:#fff;color:#18364a;border:1px solid #dce5ed;border-radius:12px;padding:11px 15px;font-size:13px;min-height:44px}
+@media(max-width:600px){
+ #adminApp[data-business-workspace="ready"] > .topbar{padding:11px 13px;gap:8px}
+ #adminApp[data-business-workspace="ready"] .topbar #activeBusinessContext{font-size:15px}
+ #adminApp[data-business-workspace="ready"] .topbar #todayLabel{font-size:10px}
+ #adminApp[data-business-workspace="ready"] > .topbar > .top-actions{gap:5px}
+ #adminApp[data-business-workspace="ready"] > .topbar .top-actions > .btn{padding:8px 9px;font-size:12px;min-height:44px}
+ #adminApp[data-business-workspace="ready"] > main{padding:13px 12px 32px}
+ #adminApp[data-business-workspace="ready"] .business-workspace-nav{margin-bottom:18px;gap:6px}
+ #adminApp[data-business-workspace="ready"] .business-workspace-nav button{flex:1 1 auto;min-height:42px;white-space:normal;font-size:12px;padding:8px}
+ #adminApp[data-business-workspace="ready"] .business-workspace[data-workspace-level="home"] .business-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #adminApp[data-business-workspace="ready"] .business-workspace[data-workspace-level="area"] .business-workspace-grid{grid-template-columns:minmax(0,1fr)}
+ #adminApp[data-business-workspace="ready"] .business-tile{min-height:98px;padding:12px 11px;border-radius:13px;gap:5px}
+ #adminApp[data-business-workspace="ready"] .business-tile strong{font-size:14px;line-height:1.25}
+ #adminApp[data-business-workspace="ready"] .business-tile small{font-size:11px;line-height:1.3;margin-top:5px}
+}
+@media(max-width:340px){#adminApp[data-business-workspace="ready"] .topbar #activeBusinessContext{font-size:14px}#adminApp[data-business-workspace="ready"] .topbar #todayLabel{font-size:10px}#adminApp[data-business-workspace="ready"] > .topbar .top-actions > .btn{padding:7px;font-size:11px}}
+@media print{#adminApp[data-business-workspace="ready"] > .topbar{display:none!important}}
