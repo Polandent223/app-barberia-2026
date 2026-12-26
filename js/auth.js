@@ -9,8 +9,9 @@ App.login = async function(){
     const btn=App.byId("loginBtn");
     if(btn){btn.disabled=true;btn.textContent="Entrando...";}
     try{
+      SaaS.lastBusinessLoginError="";
       const ok=await SaaS.loginBusinessOwner?.(email,password);
-      if(!ok)return App.toast("Correo o contraseña incorrectos");
+      if(!ok)return App.toast(SaaS.lastBusinessLoginError||"Correo o contraseña incorrectos");
       return;
     }finally{
       if(btn){btn.disabled=false;btn.textContent="Entrar";}

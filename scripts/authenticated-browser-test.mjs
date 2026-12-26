@@ -69,6 +69,12 @@ test("installed business and Admin apps retain different authorized sessions in 
   assert.equal((await state(admin,"superadmin","")).uid,seed.users.superadmin.uid);
   await page.type("#loginUser",seed.users.superadmin.email);await page.type("#loginPin",seed.users.superadmin.password);await page.click("#loginBtn");
   await page.waitForSelector("#sambrixOwnerAccountMismatch",{visible:true});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);
+  await page.waitForFunction(()=>!FirebaseBridge.user&&SaaS.session.role==="guest"&&!document.getElementById("loginUser").disabled&&!document.getElementById("loginBtn").disabled,{timeout:15000,polling:200});
+  // Rejected SuperAdmin credentials must not lock the universal business app.
+  await page.type("#loginUser",seed.users.other.email);await page.type("#loginPin",seed.users.other.password);await page.click("#loginBtn");
+  const recovered=await state(page,"owner",SECOND);assert.equal(recovered.uid,seed.users.other.uid);assert.deepEqual(recovered.clients,["Cliente exclusivo otra empresa"]);
+  assert.equal((await state(admin,"superadmin","")).uid,seed.users.superadmin.uid);
+  console.log("QA PWA: rejected SuperAdmin, other company login succeeds immediately afterwards");
   console.log("QA PWA: separate sign-in, reload, role check and independent sign-out");
  }finally{await context.close();}
 });
@@ -85,6 +91,10 @@ test("installed owner entry opens the business sign-in and rejects a different t
   await page.type("#loginUser",seed.users.superadmin.email);await page.type("#loginPin",seed.users.superadmin.password);await page.click("#loginBtn");
   await page.waitForSelector("#sambrixOwnerAccountMismatch",{visible:true});
   assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);
+  await page.waitForFunction(()=>!FirebaseBridge.user&&!document.getElementById("loginBtn").disabled,{timeout:15000,polling:200});
+  await page.type("#loginUser",seed.users.other.email);await page.type("#loginPin",seed.users.other.password);await page.click("#loginBtn");
+  await page.waitForSelector("#sambrixOwnerAccountMismatch",{visible:true});await page.waitForFunction(()=>!FirebaseBridge.user&&!document.getElementById("loginBtn").disabled,{timeout:15000,polling:200});
+  await page.type("#loginUser",seed.users.owner.email);await page.type("#loginPin",seed.users.owner.password);await page.click("#loginBtn");await state(page,"owner",BUSINESS);
  }finally{await context.close();}
 });
 test("authenticated SuperAdmin can access modular administration",{timeout:90000},async()=>{

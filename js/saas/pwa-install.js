@@ -87,34 +87,65 @@ async function paintOwnerEntry(){
  if(logo&&icon&&!logo.querySelector("img")){const img=el("img");img.alt=name||"Logo";img.src=path("pwa/owner-icon-192.png?business="+encodeURIComponent(business)).href;img.style.cssText="width:100%;height:100%;object-fit:contain;border-radius:inherit";logo.replaceChildren(img);}
  if(name)document.title=name+" · Gestión";if(icon&&navigator.serviceWorker?.controller)touchIcon(path("pwa/owner-icon-192.png?business="+encodeURIComponent(business)).href);
 }
-function ownerMismatch(active){
+// Invalid accounts are signed out of this app only. The form becomes usable again.
+function ownerRetryMessage(){
+ const messages={
+  es:{admin:"Esta cuenta no tiene permiso de SuperAdmin. Puedes intentar con otra cuenta.",company:"Esta cuenta no tiene acceso a SAMBRIX Empresas. Ingresa con otra cuenta de una empresa autorizada.",owner:"Esta instalación corresponde a una empresa concreta. Usa su cuenta autorizada o abre SAMBRIX Empresas para otra empresa."},
+  en:{admin:"This account does not have SuperAdmin permission. Try another account.",company:"This account cannot access SAMBRIX Business. Sign in with another authorized business account.",owner:"This installation belongs to one business. Use its authorized account or SAMBRIX Business for another business."},
+  pt:{admin:"Esta conta não possui permissão de SuperAdmin. Tente outra conta.",company:"Esta conta não tem acesso ao SAMBRIX Empresas. Entre com outra conta de uma empresa autorizada.",owner:"Esta instalação pertence a uma empresa. Use sua conta autorizada ou o SAMBRIX Empresas para outra empresa."}
+ };
+ return messages[lang()][isAdminRoute?"admin":isOwner?"owner":"company"];
+}
+function ownerMismatch(active,retry=false){
  const login=document.getElementById("loginView");if(!login)return;
  const messages=ownerLoginCopy[lang()];let notice=login.querySelector("#sambrixOwnerAccountMismatch");
  if(active&&!notice){
   notice=el("div");notice.id="sambrixOwnerAccountMismatch";notice.setAttribute("role","alert");
-  const text=el("p",messages.wrong),change=btn(messages.switch,async()=>{change.disabled=true;try{await window.SaaS.signOutToPortal();}catch(e){console.warn("[SAMBRIX change account]",e);change.disabled=false;}});
+  const text=el("p",messages.wrong),change=btn(messages.switch,async()=>{change.disabled=true;try{await window.SaaS.signOutToPortal();document.getElementById("loginUser")?.focus();}catch(e){console.warn("[SAMBRIX change account]",e);change.disabled=false;}});
   notice.append(text,change);login.querySelector(".login-card")?.append(notice);
  }else if(!active&&notice)notice.remove();
- for(const id of ["loginUser","loginPin","loginBtn"]){const input=document.getElementById(id);if(input){if(active){input.dataset.sambrixOwnerLocked="1";input.disabled=true;}else if(input.dataset.sambrixOwnerLocked==="1"){delete input.dataset.sambrixOwnerLocked;input.disabled=false;}}}
+ if(active&&notice){notice.querySelector("p").textContent=retry?ownerRetryMessage():messages.wrong;const b=notice.querySelector("button");if(b)b.disabled=!retry;}
+ for(const id of ["loginUser","loginPin","loginBtn"]){const input=document.getElementById(id);if(input){if(active&&!retry){input.dataset.sambrixOwnerLocked="1";input.disabled=true;}else if(input.dataset.sambrixOwnerLocked==="1"){delete input.dataset.sambrixOwnerLocked;input.disabled=false;}}}
 }
 function installOwnerEntry(){
  if(!isAdminRoute&&!isCompaniesRoute&&(!isOwner||!inOwnerRoute(business)))return;
  const s=window.SaaS;if(!s?.portal?.show||!s.portal.openLogin||!s.routeSession||s.__ownerEntryInstalled)return;
  s.__ownerEntryInstalled=true;
  const baseShow=s.portal.show,baseLogin=s.portal.openLogin,baseRoute=s.routeSession,baseOwnerLogin=s.ownerLoginFirebase;
+ let rejecting=null;
+ const rejectAccount=()=>{
+  if(rejecting)return rejecting;
+  rejecting=(async()=>{
+   try{await s.signOutToPortal();}catch(e){console.warn("[SAMBRIX rejected account cleanup]",e);}
+   s.lastBusinessLoginError=ownerRetryMessage();
+   ownerMismatch(true,true);
+  })().finally(()=>{rejecting=null;});
+  return rejecting;
+ };
  s.portal.openLogin=function(){const value=baseLogin.call(this,isAdminRoute?"superadmin":"business");ownerMismatch(false);void paintOwnerEntry();return value;};
  s.portal.show=function(){baseShow.call(this);return this.openLogin();};
- if(typeof baseOwnerLogin==="function"&&isOwner)s.ownerLoginFirebase=async function(...args){const result=await baseOwnerLogin.apply(this,args);if(result&&result.business?.id!==business)return null;return result;};
+ if(typeof baseOwnerLogin==="function"&&!isAdminRoute)s.ownerLoginFirebase=async function(...args){
+  // A failed role check must never leave a signed-in wrong-role account in this app.
+  if(rejecting)await rejecting;
+  s.lastBusinessLoginError="";ownerMismatch(false);
+  const result=await baseOwnerLogin.apply(this,args);
+  if(result&&businessRoles.includes(s.normalizeRole?.(result.role)||result.role)&&(!isOwner||result.business?.id===business))return result;
+  if(window.FirebaseBridge?.user?.uid)await rejectAccount();
+  return null;
+ };
  s.routeSession=function(...args){
   const session=s.session,role=session?.role||"guest",uid=window.FirebaseBridge?.user?.uid;
   if(role!=="guest"){
    const verified=!!uid&&session?.user?.uid===uid;
    const allowed=isAdminRoute?role==="superadmin":businessRoles.includes(role)&&!!session?.businessId&&s.getContext?.()?.businessId===session.businessId&&!s.getContext?.()?.support&&(!isOwner||session.businessId===business);
-   if(!verified||!allowed){s.portal.show();ownerMismatch(true);return false;}
+   if(!verified||!allowed){
+    s.portal.show();
+    if(uid){ownerMismatch(true);void rejectAccount();}
+    return false;
+   }
   }
   ownerMismatch(false);return baseRoute.apply(this,args);
  };
- // Session restoration is serialized by SaaS.waitForAuthenticatedSession.
  if(!document.getElementById("sambrixPortal")?.classList.contains("hidden"))s.portal.show();else void paintOwnerEntry();
 }
 
