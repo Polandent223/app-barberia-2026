@@ -1,4 +1,4 @@
-import {designOptions,applyDesign,renderBrandHeader,renderClientHome,el} from "./client-design.js?v=1";
+import {designOptions,applyDesign,renderBrandHeader,renderClientHome,el} from "./client-design.js?v=2";
 const by=id=>document.getElementById(id),val=id=>by(id)?.value||"";
 const S=()=>window.SaaS,A=()=>window.App;
 function context(){const s=S(),id=s?.session?.businessId,uid=window.FirebaseBridge?.user?.uid;return id&&uid&&["owner","admin","manager"].includes(s.session.role)&&s.canWriteDomain?.("config")?id+":"+uid+":"+s.session.role:"";}
@@ -20,8 +20,8 @@ export async function open(){
  const top=el("div","","client-designer-top"),heading=el("div");heading.append(el("h2","Vista previa del diseño"),el("p","Borrador local. No publica cambios ni realiza reservas.","muted"));top.append(heading,btn("Cerrar",()=>dialog.close()));
  const controls=el("div","","client-designer-controls"),phone=btn("Teléfono",()=>device("phone")),pc=btn("Computadora",()=>device("desktop")),note=el("p","Los botones de reserva y contacto están desactivados en la vista previa.","muted");
  const frame=el("div","","client-designer-frame"),root=el("main","","client-v2 client-preview-root"),header=el("header"),content=el("section","","client-v2-content"),nav=el("nav");
- for(const label of ["Inicio","Reservar","Mis citas","Mi cuenta"]){const b=btn(label,()=>{});b.disabled=true;b.setAttribute("aria-current",String(label==="Inicio"));nav.append(b);}
- root.append(header,content,nav);frame.append(root);controls.append(phone,pc);dialog.append(top,controls,note,frame);document.body.append(dialog);dialog.showModal();
+ for(const label of ["Inicio","Reservar","Mis citas","Mi cuenta"]){const b=btn(label,()=>{});b.dataset.view={"Inicio":"home","Reservar":"book","Mis citas":"appointments","Mi cuenta":"profile"}[label];b.disabled=true;b.setAttribute("aria-current",String(label==="Inicio"));nav.append(b);}
+ content.dataset.view="home";root.append(header,content,nav);frame.append(root);controls.append(phone,pc);dialog.append(top,controls,note,frame);document.body.append(dialog);dialog.showModal();
  function device(v){frame.dataset.device=v;phone.setAttribute("aria-pressed",String(v==="phone"));pc.setAttribute("aria-pressed",String(v==="desktop"));}
  function render(){if(!dialog.open||context()!==key)return;applyDesign(root,data.branding);renderBrandHeader(header,data);content.replaceChildren();renderClientHome(content,data,{preview:true});for(const b of content.querySelectorAll("button"))b.disabled=true;}
  device("phone");render();

@@ -382,10 +382,13 @@ test("suspended business cannot enter authenticated workspace",{timeout:90000},a
  const {page,context}=await openPage();
  try{await login(page,"suspended");await page.waitForFunction(()=>!document.getElementById("loginBtn").disabled&&SaaS.session.role==="guest",{timeout:45000});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);console.log("QA UI: empresa suspendida bloqueada.");}finally{await context.close();}
 });
-test("public client books using real Auth on mobile",{timeout:90000},async()=>{
- const {page,context}=await openPage(360,780);
+test("public client mobile layout, booking and owner confirmation with isolated accounts",{timeout:150000},async()=>{
+ const {page,context}=await openPage(360,780),owner=await openPage();
  try{
   await ready(page,"/?business="+BUSINESS+"&cliente=app");
+  await page.waitForSelector("#sambrixClientV2 .client-home-hero",{visible:true,timeout:30000});
+  for(const width of [320,360,430]){await page.setViewport({width,height:780});assert.equal(await page.evaluate(()=>{const root=document.querySelector("#sambrixClientV2"),bar=root.querySelector(".client-v2-toolbar"),nav=root.querySelector("nav"),inside=e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1;};return document.documentElement.scrollWidth<=innerWidth&&inside(bar)&&inside(nav)&&[...nav.querySelectorAll("button")].every(e=>inside(e)&&e.getBoundingClientRect().height>=44)&&getComputedStyle(document.getElementById("adminApp")).display==="none";}),true);}
+  await page.setViewport({width:360,height:780});
   await clickText(page,"#sambrixClientV2 button","Reservar ahora");await clickText(page,"#sambrixClientV2 button","Corte QA");await clickText(page,"#sambrixClientV2 button","Profesional QA");
   await page.waitForSelector('#sambrixClientV2 input[type="date"]');
   await page.evaluate(()=>{const d=document.querySelector('#sambrixClientV2 input[type="date"]');d.value="2099-06-15";d.dispatchEvent(new Event("change",{bubbles:true}));});
@@ -394,9 +397,19 @@ test("public client books using real Auth on mobile",{timeout:90000},async()=>{
   await clickText(page,"#sambrixClientV2 button","Iniciar sesión");await clickText(page,"#sambrixClientV2 button","Enviar solicitud");
   await page.waitForFunction(()=>document.querySelector("#sambrixClientV2")?.textContent.includes("Pendiente de confirmación"),{timeout:30000});
   const snap=await seed.db.collection("public_businesses").doc(BUSINESS).collection("booking_requests").get();assert.equal(snap.size,1);assert.equal(snap.docs[0].data().clientUid,seed.users.client.uid);
+  const requestId=snap.docs[0].id;
+  await page.evaluate(()=>{window.qaClientStatusChanges=0;document.addEventListener("sambrix-pwa-client-change",()=>window.qaClientStatusChanges++);});
+  await login(owner.page,"owner");await state(owner.page,"owner",BUSINESS);
+  await owner.page.evaluate(()=>App.go("bookingInbox"));
+  const approve="#bookingInboxList button[onclick*=\"approvePublicBooking\"]";await owner.page.waitForSelector(approve,{visible:true,timeout:30000});await clickWhenTenantReady(owner.page,approve,BUSINESS);
+  await page.waitForSelector('#sambrixClientV2 [data-booking-status="Aprobada"]',{visible:true,timeout:30000});
+  assert.equal(await page.$eval('#sambrixClientV2 [data-booking-status="Aprobada"] .client-v2-state',e=>e.textContent),"Confirmada");
+  await page.waitForFunction(()=>window.qaClientStatusChanges>0,{timeout:20000});
+  const confirmed=(await snap.docs[0].ref.get()).data();assert.equal(confirmed.status,"Aprobada");const schedule=(await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments;assert.equal(schedule.filter(a=>a.publicRequestId===requestId&&a.status==="Confirmada").length,1);
+  await clickText(page,"#sambrixClientV2 nav button","Mi cuenta");await page.waitForSelector("#sambrixClientV2 .client-v2-profile",{visible:true});assert.equal(await page.$eval("#sambrixClientV2 details.client-history-link",e=>e.open),false);assert.equal(await page.$eval("#sambrixClientV2 .client-profile-metrics",e=>e.children.length),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&getComputedStyle(document.getElementById("adminApp")).display==="none"),true);
-  console.log("QA UI CLIENT: reserva móvil real en Firestore aislado.");
- }finally{await context.close();}
+  console.log("QA UI CLIENT: layout 320/360/430, solicitud móvil, aprobación del propietario, cambio de estado en vivo y perfil privado verificados en Firestore aislado.");
+ }finally{await context.close();await owner.context.close();}
 });
 test("new app registration syncs without a booking; existing phone requires verified link and retains CRM identity",{timeout:120000},async()=>{
  const owner=await openPage(),client=await openPage(390,844),existing=await openPage(390,844);
