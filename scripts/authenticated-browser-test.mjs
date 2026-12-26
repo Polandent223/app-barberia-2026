@@ -572,7 +572,7 @@ test("company login and referral open the public presentation without sharing a 
   await page.waitForFunction(()=>window.SaaSAuthAdmin&&window.SaaSCloudProduction&&window.FirebaseBridge);
   await page.type("#loginUser",seed.users.owner.email);await page.type("#loginPin",seed.users.owner.password);await page.click("#loginBtn");assert.equal((await state(page,"owner",BUSINESS)).uid,seed.users.owner.uid);
   await page.waitForSelector("[data-recommend-sambrix]",{visible:true});
-  await page.click("[data-recommend-sambrix]");await page.waitForSelector("#sambrixRecommendDialog input[readonly]",{visible:true});
+  await clickWhenTenantReady(page,"[data-recommend-sambrix]",BUSINESS);await page.waitForSelector("#sambrixRecommendDialog input[readonly]",{visible:true});
   const shared=await page.$eval("#sambrixRecommendDialog input",e=>e.value);assert.equal(pathOf(shared),"/?presentacion=1");assert.ok(!shared.includes(BUSINESS)&&!shared.includes("_vercel_share"));
   await clickText(page,"#sambrixRecommendDialog button","Cerrar");
   await ready(page,pathOf(shared));await page.waitForSelector("#sambrixPortal",{visible:true});
