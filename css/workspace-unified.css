@@ -1,0 +1,161 @@
+/* Shared visual system for the authenticated company workspace and customer-facing screens.
+   Scope the change to these interfaces; never alter authentication or tenant permissions. */
+#adminApp[data-business-workspace="ready"]{
+  --bg:#f4f6f8;--panel:#fff;--panel2:#f5f7fa;--text:#142d40;--muted:#607386;--line:#dce5ed;--gold:#17678e;--black:#142d40;--red:#a22d29;
+  color:var(--text);background:var(--bg);
+}
+#adminApp[data-business-workspace="ready"] main>.page{
+  color:var(--text);min-width:0;max-width:100%;
+}
+#adminApp[data-business-workspace="ready"] main>.page h1,
+#adminApp[data-business-workspace="ready"] main>.page h2,
+#adminApp[data-business-workspace="ready"] main>.page h3{letter-spacing:-.025em;line-height:1.25;overflow-wrap:anywhere}
+#adminApp[data-business-workspace="ready"] main>.page h2{font-size:clamp(22px,3vw,30px);margin:0;color:var(--text)}
+#adminApp[data-business-workspace="ready"] main>.page h3{font-size:17px;margin:0 0 10px;color:var(--text)}
+#adminApp[data-business-workspace="ready"] main>.page .page-head{
+  gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid var(--line)
+}
+#adminApp[data-business-workspace="ready"] main>.page .page-head>div:first-child{flex:1 1 180px;min-width:0}
+#adminApp[data-business-workspace="ready"] main>.page .page-head .tag{display:block;font-size:10px;letter-spacing:.09em;color:#607386;margin:0 0 4px;font-weight:700}
+#adminApp[data-business-workspace="ready"] main>.page .panel-head{gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#adminApp[data-business-workspace="ready"] main>.page .panel-head>div:first-child{flex:1 1 auto;min-width:0}
+#adminApp[data-business-workspace="ready"] main>.page .panel-head h3{margin:3px 0}
+#adminApp[data-business-workspace="ready"] main>.page .tag{color:#527488;font-weight:700;letter-spacing:.075em;font-size:10px}
+#adminApp[data-business-workspace="ready"] main>.page :is(.panel,.card,.receipt,.client-card,.premium-panel,.shop-card,.employee-card,.history-event){
+  max-width:100%;min-width:0;background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px;box-shadow:0 3px 10px #18364a08;margin-bottom:12px
+}
+#adminApp[data-business-workspace="ready"] main>.page .premium-panel{min-height:0}
+#adminApp[data-business-workspace="ready"] main>.page :is(.panel,.card,.receipt,.row) :is(strong,b,p,small,span){overflow-wrap:anywhere}
+#adminApp[data-business-workspace="ready"] main>.page :is(.row,.permission-box,.permission-note,.modal-note,.schedule-day){
+  border:1px solid var(--line);background:#f7f9fb;border-radius:12px;min-width:0;max-width:100%;padding:12px
+}
+#adminApp[data-business-workspace="ready"] main>.page .row>div{min-width:0;max-width:100%}
+#adminApp[data-business-workspace="ready"] main>.page .row small{line-height:1.4;color:var(--muted)}
+#adminApp[data-business-workspace="ready"] main>.page :is(.form-grid,.grid2,.cards,.stats,.executive-stats){min-width:0;gap:12px}
+#adminApp[data-business-workspace="ready"] main>.page .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));align-items:start}
+#adminApp[data-business-workspace="ready"] main>.page .cards>.card{margin-bottom:0}
+#adminApp[data-business-workspace="ready"] main>.page :is(.form-grid,.grid2)>*{min-width:0;max-width:100%}
+#adminApp[data-business-workspace="ready"] main>.page .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#adminApp[data-business-workspace="ready"] main>.page .form-grid .full{grid-column:1/-1}
+#adminApp[data-business-workspace="ready"] main>.page :is(label,.cloud-field){font-size:13px;font-weight:650;color:#41586b;margin:8px 0}
+#adminApp[data-business-workspace="ready"] main>.page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea){
+  min-width:0;max-width:100%;border:1px solid #d4e0ea;border-radius:11px;background:#fff;color:#142d40;padding:10px 12px;font-size:15px;min-height:44px;box-shadow:none
+}
+#adminApp[data-business-workspace="ready"] main>.page input:is([type="checkbox"],[type="radio"]){width:auto;min-width:18px;accent-color:#17678e}
+#adminApp[data-business-workspace="ready"] main>.page input[type="file"]{max-width:100%;min-width:0}
+#adminApp[data-business-workspace="ready"] main>.page .search-panel{padding:0!important;box-shadow:none;border:0;background:transparent}
+#adminApp[data-business-workspace="ready"] main>.page .search-panel input{background:#fff!important;margin:0!important}
+#adminApp[data-business-workspace="ready"] main>.page :is(.btn,.link){font-size:13px;min-height:42px;padding:10px 13px;border-radius:11px;font-weight:700;line-height:1.25;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#adminApp[data-business-workspace="ready"] main>.page .btn.primary{background:#142d40;color:#fff;border:1px solid #142d40;box-shadow:none}
+#adminApp[data-business-workspace="ready"] main>.page .btn.secondary{background:#fff;color:#18364a;border:1px solid #d4e0e9;box-shadow:none}
+#adminApp[data-business-workspace="ready"] main>.page .btn.edit{background:#e9f3fa;color:#185579;border:1px solid #c3dcea}
+#adminApp[data-business-workspace="ready"] main>.page .btn.danger{background:#fff0ef;color:#982e2a;border:1px solid #edc3c0}
+#adminApp[data-business-workspace="ready"] main>.page .btn:disabled{opacity:.55;cursor:not-allowed}
+#adminApp[data-business-workspace="ready"] main>.page .link{color:#17678e}
+#adminApp[data-business-workspace="ready"] main>.page :is(.actions,.manage-actions,.owner-actions,.firebase-actions,.cloud-actions){gap:8px;flex-wrap:wrap;min-width:0;max-width:100%}
+#adminApp[data-business-workspace="ready"] main>.page :is(.actions,.manage-actions,.owner-actions,.firebase-actions,.cloud-actions) > *{min-width:0;max-width:100%}
+#adminApp[data-business-workspace="ready"] main>.page :is(.stats,.executive-stats){grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+#adminApp[data-business-workspace="ready"] main>.page :is(.stats,.executive-stats) article{background:#fff;color:#142d40;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 10px #18364a08;min-width:0;padding:13px}
+#adminApp[data-business-workspace="ready"] main>.page :is(.stats,.executive-stats) article b{font-size:clamp(18px,4vw,24px);overflow-wrap:anywhere}
+#adminApp[data-business-workspace="ready"] main>.page .stat-icon{background:#e9f1f7;color:#245b7b;border-radius:12px;flex:0 0 38px;width:38px;height:38px;font-size:17px}
+#adminApp[data-business-workspace="ready"] main>.page .progress{background:#e5edf3}
+#adminApp[data-business-workspace="ready"] main>.page .progress span{background:#357ea0}
+#adminApp[data-business-workspace="ready"] main>.page .currency-chip{background:#edf3f8;color:#214a65;border:1px solid #d5e3ed}
+#adminApp[data-business-workspace="ready"] main>.page .owner-hero{
+  min-height:0;padding:22px;align-items:center;color:#fff;background:#142d40;border-radius:18px;gap:18px;box-shadow:0 4px 15px #18364a12
+}
+#adminApp[data-business-workspace="ready"] main>.page .owner-hero::after{display:none}
+#adminApp[data-business-workspace="ready"] main>.page .owner-copy{max-width:100%;min-width:0}
+#adminApp[data-business-workspace="ready"] main>.page .owner-copy h1{font-size:clamp(27px,4vw,41px);line-height:1.1;margin:8px 0;letter-spacing:-.035em}
+#adminApp[data-business-workspace="ready"] main>.page .owner-copy h1 em{color:#c3d8e6}
+#adminApp[data-business-workspace="ready"] main>.page .owner-copy p{font-size:14px;color:#e1edf5;margin:6px 0 12px}
+#adminApp[data-business-workspace="ready"] main>.page .owner-copy .tag.gold{color:#c7dce7!important}
+#adminApp[data-business-workspace="ready"] main>.page .owner-actions .btn.primary{background:#fff;color:#142d40;border:1px solid #fff}
+#adminApp[data-business-workspace="ready"] main>.page .owner-actions .btn.secondary{background:transparent;color:#fff;border:1px solid #7691a3}
+#adminApp[data-business-workspace="ready"] main>.page .owner-score{min-width:0;max-width:100%;background:#23465e;border:1px solid #45677b;border-radius:13px;padding:14px;box-shadow:none;backdrop-filter:none}
+#adminApp[data-business-workspace="ready"] main>.page .owner-score strong{color:#fff;font-size:25px;margin:6px 0}
+#adminApp[data-business-workspace="ready"] main>.page .owner-score span,#adminApp[data-business-workspace="ready"] main>.page .owner-score small{color:#dbe9f2}
+#adminApp[data-business-workspace="ready"] main>.page .hero{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px}
+#adminApp[data-business-workspace="ready"] main>.page img{max-width:100%}
+#adminApp[data-business-workspace="ready"] main>.page :is(button,input,select,textarea):focus-visible{outline:2px solid #17678e;outline-offset:2px}
+@media(max-width:700px){
+ #adminApp[data-business-workspace="ready"] main>.page .page-head{margin-bottom:12px;padding-bottom:10px}
+ #adminApp[data-business-workspace="ready"] main>.page .page-head>div:first-child{flex:1 1 150px}
+ #adminApp[data-business-workspace="ready"] main>.page :is(.panel,.card,.receipt,.client-card,.premium-panel,.shop-card,.employee-card){padding:12px;border-radius:14px}
+ #adminApp[data-business-workspace="ready"] main>.page .form-grid{grid-template-columns:minmax(0,1fr);gap:6px}
+ #adminApp[data-business-workspace="ready"] main>.page :is(.stats,.executive-stats){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #adminApp[data-business-workspace="ready"] main>.page .executive-stats article{flex-wrap:wrap;align-items:flex-start;gap:7px;padding:10px}
+ #adminApp[data-business-workspace="ready"] main>.page .executive-stats article .stat-icon{width:32px;height:32px;flex-basis:32px;font-size:15px}
+ #adminApp[data-business-workspace="ready"] main>.page :is(.stats,.executive-stats) article b{font-size:18px}
+ #adminApp[data-business-workspace="ready"] main>.page .owner-hero{padding:17px;gap:12px;align-items:stretch}
+ #adminApp[data-business-workspace="ready"] main>.page .owner-actions{margin-top:12px}
+ #adminApp[data-business-workspace="ready"] main>.page :is(.actions,.manage-actions,.firebase-actions,.cloud-actions)>.btn{flex:1 1 auto;min-height:44px}
+ #adminApp[data-business-workspace="ready"] main>.page .row{padding:12px;gap:8px}
+ #adminApp[data-business-workspace="ready"] main>.page .cards{grid-template-columns:minmax(0,1fr);gap:10px}
+}
+/* Operational dialogs can be appended to body by the existing modules.
+   Select only an active company shell and exclude the customer's designer preview. */
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card){
+  --text:#142d40;--muted:#607386;--line:#dce5ed;--panel:#fff;--panel2:#f5f7fa;
+  color:#142d40;border-color:#dce5ed;border-radius:16px;max-width:calc(100vw - 24px)
+}
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card) :is(h2,h3){letter-spacing:-.025em;line-height:1.25;overflow-wrap:anywhere}
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card) .btn{min-height:42px;line-height:1.25;border-radius:11px;font-size:13px;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card) .btn.primary{background:#142d40;color:#fff;border:1px solid #142d40}
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card) .btn.secondary{background:#fff;color:#18364a;border:1px solid #d4e0e9}
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card) .btn.danger{background:#fff0ef;color:#982e2a;border:1px solid #edc3c0}
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea){border:1px solid #d4e0ea;border-radius:11px;background:#fff;color:#142d40;min-height:44px;max-width:100%;min-width:0;font-size:15px}
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card) :is(.actions,.manage-actions,.cloud-actions,.modal-actions){flex-wrap:wrap;gap:8px}
+body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not(.client-designer-dialog),.modal-card) :is(.panel,.row,.permission-note){border-color:#dce5ed;border-radius:12px}
+
+/* Customer shell: use the same compact hierarchy, while retaining the published
+   colors, layout, photo fit, button shape and contrast per company. */
+.client-v2 .client-v2-top{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--client-v2-border);background:var(--client-v2-surface);border-radius:17px;overflow:hidden;margin-bottom:15px;box-shadow:0 3px 10px #18364a0a}
+.client-v2 .client-v2-top header{min-height:0;border-radius:0;box-shadow:none;padding:13px 15px;gap:11px}
+.client-v2 .client-v2-top header img,.client-v2 .client-v2-top .client-brand-monogram{width:45px;height:45px;flex:0 0 45px;border-radius:11px}
+.client-v2 .client-v2-top header strong{font-size:19px;line-height:1.18}
+.client-v2 .client-v2-top header small{font-size:12px;line-height:1.3;margin-top:3px}
+.client-v2 .client-v2-top .client-v2-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:8px 12px;background:var(--client-v2-surface);border-top:1px solid var(--client-v2-border)}
+.client-v2 .client-v2-top .client-language,.client-v2 .client-v2-top .sambrix-install-app{min-height:40px;padding:8px 11px;margin:0!important;font-size:12px;line-height:1.25}
+.client-v2 .client-v2-top .client-language{max-width:48%;border-color:var(--client-v2-border)}
+.client-v2 .client-v2-content{gap:15px}
+.client-v2 .client-v2-content[data-view]:not([data-view="home"])>h2{font-size:25px;line-height:1.2;border-bottom:1px solid var(--client-v2-border);padding:0 0 10px;margin:0}
+.client-v2 .client-v2-content[data-view]:not([data-view="home"])>h3{font-size:17px;margin:2px 0 0}
+.client-v2 .client-account-form{gap:12px;border-radius:15px;padding:15px;box-shadow:0 3px 10px #18364a08}
+.client-v2 .client-account-form h3{font-size:19px;margin:0}
+.client-v2 .client-account-form label{margin:0;gap:5px}
+.client-v2 .client-v2-content label{margin:0;gap:5px}
+.client-v2 .client-v2-content input,.client-v2 .client-v2-content select,.client-v2 .client-v2-content textarea{margin:0}
+.client-v2 .client-v2-content .client-v2-choice{border-radius:13px;background:var(--client-v2-surface);color:var(--client-v2-text);min-height:62px;padding:11px;box-shadow:0 2px 7px #00000006}
+.client-v2 .client-v2-content .client-home-service{min-height:80px}
+.client-v2[data-client-layout="gallery"] .client-v2-content .client-home-service{padding:0}
+.client-v2 .client-v2-slots .client-v2-choice{min-height:44px;padding:8px}
+.client-v2 .client-v2-progress span{padding:8px 3px;border-radius:10px}
+.client-v2 .client-booking-summary{padding:15px;border-radius:14px}
+.client-v2 .client-v2-record{border-radius:14px;padding:15px}
+.client-v2 .client-appointment-actions{border-top:1px solid var(--client-v2-border);padding-top:8px}
+.client-v2 .client-appointment-actions summary{font-size:13px;font-weight:650;min-height:44px;padding:12px 0;cursor:pointer;box-sizing:border-box}
+.client-v2 .client-appointment-actions[open] .client-reschedule-form{display:grid;gap:9px;margin-top:5px}
+.client-v2 .client-appointment-actions .client-reschedule-form .btn{min-height:44px}
+.client-v2 .client-v2-state{font-weight:700}
+.client-v2 nav{border-radius:14px 14px 0 0;border:1px solid var(--client-v2-border);box-shadow:0 -2px 20px #0000000b}
+.client-v2 nav .btn{min-height:46px;border-radius:11px}
+.client-v2 nav .btn[aria-current="true"]{background:var(--client-v2-secondary)!important;color:var(--client-v2-secondary-ink)!important}
+.client-preview-root .client-v2-top{margin-bottom:12px}
+.client-preview-root .client-v2-top header{margin:0}
+.client-preview-root .client-v2-top [disabled]{opacity:1}
+@media(min-width:700px){.client-v2:not(.client-preview-root) .client-v2-top{grid-template-columns:minmax(0,1fr) auto}.client-v2:not(.client-preview-root) .client-v2-top .client-v2-toolbar{border-top:0;border-left:1px solid var(--client-v2-border)}}
+@media(max-width:480px){.client-v2{padding-left:12px;padding-right:12px}.client-v2 .client-home-copy{padding:15px}.client-v2 .client-v2-top .client-v2-toolbar{padding:6px 10px}.client-v2 .client-v2-top header{padding:11px 12px}.client-v2 .client-v2-top header strong{font-size:17px}.client-v2 .client-v2-content[data-view]:not([data-view="home"])>h2{font-size:23px}}
+/* Legacy client view, only when opened by a supported in-app route.
+   Preserve the selected branding and active module capabilities. */
+#clientApp:not(.hidden){--panel:#fff;--panel2:#f5f7fa;--line:#dce5ed;--text:#142d40;--muted:#607386;background:#f4f6f8;color:var(--text)}
+#clientApp.client-dark:not(.hidden){--panel:#202630;--panel2:#2a323d;--line:#43505f;--text:#f2f4f8;--muted:#bec8d4;background:#151a21;color:var(--text)}
+#clientApp:not(.hidden) .client-shell{padding-inline:12px}
+#clientApp:not(.hidden) .client-top{margin-inline:-12px;padding:10px 12px;gap:9px;background:var(--panel);color:var(--text)}
+#clientApp:not(.hidden) :is(.client-card,.client-service,.client-barber,.shop-card,.client-auth-card,.row){background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:13px;box-shadow:none}
+#clientApp:not(.hidden) .client-hero{min-height:220px;border-radius:16px;padding:18px}
+#clientApp:not(.hidden) .client-hero h1{font-size:clamp(26px,6vw,40px);line-height:1.13}
+#clientApp:not(.hidden) .client-bottom{background:var(--panel);border-top:1px solid var(--line);color:var(--text)}
+#clientApp:not(.hidden) .client-bottom button{color:var(--muted);min-width:0;flex:1;line-height:1.25}
+#clientApp:not(.hidden) .btn.secondary{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+#clientApp:not(.hidden) .btn{border-radius:11px;min-height:42px;font-size:13px;white-space:normal}

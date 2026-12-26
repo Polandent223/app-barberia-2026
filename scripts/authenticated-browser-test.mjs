@@ -326,6 +326,13 @@ for(const role of ["owner","admin","manager","reception","cashier","barber","oth
     await page.click("#businessHeaderMoreBtn");await page.waitForSelector("#logoutBtn",{hidden:true});
     assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector(".business-workspace-grid")).gridTemplateColumns.split(" ").length),2);
     console.log("QA compact company header: 320/390/768/1366, More controls, keyboard close, customer shortcut and mobile module grid");
+    await page.click("[data-business-summary]");await page.waitForSelector("#inicio.active",{visible:true});
+    for(const target of ["clientes","citas","servicios","caja","inventario","personal","reportes","configuracion","clienteConfig","bookingInbox"]){
+      await page.evaluate(id=>App.go(id),target);await page.waitForSelector("#"+target+".active",{visible:true,timeout:15000});
+      const layout=await page.evaluate(id=>{const e=document.getElementById(id);return {theme:getComputedStyle(e).getPropertyValue("--bg").trim(),width:document.documentElement.scrollWidth,viewport:innerWidth};},target);
+      assert.equal(layout.theme,"#f4f6f8",target+" unified theme");assert.ok(layout.width<=layout.viewport+1,target+" page overflow: "+JSON.stringify(layout));
+    }
+    await page.click("[data-business-home]");await page.waitForSelector("#businessWorkspace",{visible:true});console.log("QA unified company modules: mobile width and styling");
   }
   const expectedCash=["owner","admin","manager","reception","cashier","other"].includes(role);
   assert.equal(await page.evaluate(()=>SaaS.pageAllowed("caja")),expectedCash);
@@ -407,12 +414,14 @@ test("public client mobile layout, booking and owner confirmation with isolated 
  try{
   await ready(page,"/?business="+BUSINESS+"&cliente=app");
   await page.waitForSelector("#sambrixClientV2 .client-home-hero",{visible:true,timeout:30000});
+  await page.waitForSelector("#sambrixClientV2 .client-v2-top",{visible:true});
   for(const width of [320,360,430]){await page.setViewport({width,height:780});assert.equal(await page.evaluate(()=>{const root=document.querySelector("#sambrixClientV2"),bar=root.querySelector(".client-v2-toolbar"),nav=root.querySelector("nav"),inside=e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1;};return document.documentElement.scrollWidth<=innerWidth&&inside(bar)&&inside(nav)&&[...nav.querySelectorAll("button")].every(e=>inside(e)&&e.getBoundingClientRect().height>=44)&&getComputedStyle(document.getElementById("adminApp")).display==="none";}),true);}
   await page.setViewport({width:360,height:780});
   await clickText(page,"#sambrixClientV2 button","Reservar ahora");await clickText(page,"#sambrixClientV2 button","Corte QA");await clickText(page,"#sambrixClientV2 button","Profesional QA");
   await page.waitForSelector('#sambrixClientV2 input[type="date"]');
   await page.evaluate(()=>{const d=document.querySelector('#sambrixClientV2 input[type="date"]');d.value="2099-06-15";d.dispatchEvent(new Event("change",{bubbles:true}));});
   await clickText(page,"#sambrixClientV2 button","10:00");await page.waitForSelector('#sambrixClientV2 input[type="tel"]');
+  await page.waitForSelector("#sambrixClientV2 .client-account-form h3",{visible:true});
   await page.type('#sambrixClientV2 input[type="tel"]',PHONE);await page.type('#sambrixClientV2 input[type="password"]',PIN);
   await clickText(page,"#sambrixClientV2 button","Iniciar sesión");await clickText(page,"#sambrixClientV2 button","Enviar solicitud");
   await page.waitForFunction(()=>document.querySelector("#sambrixClientV2")?.textContent.includes("Pendiente de confirmación"),{timeout:30000});
@@ -424,6 +433,7 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   const approve="#bookingInboxList button[onclick*=\"approvePublicBooking\"]";await owner.page.waitForSelector(approve,{visible:true,timeout:30000});await clickWhenTenantReady(owner.page,approve,BUSINESS);
   await page.waitForSelector('#sambrixClientV2 [data-booking-status="Aprobada"]',{visible:true,timeout:30000});
   assert.equal(await page.$eval('#sambrixClientV2 [data-booking-status="Aprobada"] .client-v2-state',e=>e.textContent),"Confirmada");
+  const appointmentDetails='#sambrixClientV2 [data-booking-status="Aprobada"] .client-appointment-actions';await page.waitForSelector(appointmentDetails+" summary",{visible:true});assert.equal(await page.$eval(appointmentDetails,e=>e.open),false);await page.click(appointmentDetails+" summary");await page.waitForSelector(appointmentDetails+' input[type="date"]',{visible:true});await page.click(appointmentDetails+" summary");
   await page.waitForFunction(()=>window.qaClientStatusChanges>0,{timeout:20000});
   const confirmed=(await snap.docs[0].ref.get()).data();assert.equal(confirmed.status,"Aprobada");const schedule=(await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments;assert.equal(schedule.filter(a=>a.publicRequestId===requestId&&a.status==="Confirmada").length,1);
   await clickText(page,"#sambrixClientV2 nav button","Mi cuenta");await page.waitForSelector("#sambrixClientV2 .client-v2-profile",{visible:true});assert.equal(await page.$eval("#sambrixClientV2 details.client-history-link",e=>e.open),false);assert.equal(await page.$eval("#sambrixClientV2 .client-profile-metrics",e=>e.children.length),2);
