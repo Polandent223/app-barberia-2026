@@ -31,7 +31,7 @@ async function clickWhenTenantReady(page,selector,id){
    const el=document.querySelector(s),lock=document.getElementById("sambrixCloudHydrationLock");
    return !!el&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&!el.disabled&&SaaSCloudProduction.isTenantReady(b)&&(!lock||lock.hidden||getComputedStyle(lock).display==="none");
   },{timeout:Math.max(1,deadline-Date.now())},selector,id);
-  try{await page.click(selector);return;}catch(e){if(!String(e.message).includes("sambrixCloudHydrationLock"))throw e;}
+  try{await page.click(selector);return;}catch(e){if(!/sambrixCloudHydrationLock|Node is detached from document/.test(String(e.message)))throw e;}
  }
  throw Error("QA: la interfaz no se desbloqueó para "+selector);
 }
