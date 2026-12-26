@@ -34,7 +34,7 @@
   function visibleGroups(){return GROUPS.map(g=>({...g,pages:g.pages.filter(p=>permitted(p[0]))})).filter(g=>g.pages.length||g.id==="support");}
   function e(tag,text="",cls=""){const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;return x;}
   function button(text,fn,cls=""){const b=e("button",text,cls);b.type="button";b.addEventListener("click",fn);return b;}
-  let root,nav,grid,search,headline,desc,context,summary,main,app,mode="menu",group="",session="",lastPage="",signature="",scheduled=false;
+  let root,nav,grid,search,headline,desc,context,summary,main,app,recommendButton,mode="menu",group="",session="",lastPage="",signature="",scheduled=false;
   function page(){return main?.querySelector(".page.active")?.id||"";}
   function showMenu(id=""){
     if(!valid())return;
@@ -129,7 +129,7 @@
     grid.replaceChildren();
     if(active){for(const [id,title,detail] of active.pages)grid.append(tile("→",title,detail,()=>go(id)));if(active.id==="support")grid.append(tile("?", "Contactar soporte","Enviar una solicitud a SAMBRIX",support));}
     else for(const g of groups){grid.append(tile(g.number,g.title,g.description,()=>showMenu(g.id),g.pages.map(p=>p[1]).join(" ")));}
-    summary.textContent="";updateNav();
+    summary.textContent="";if(recommendButton)recommendButton.hidden=!!active;updateNav();
   }
   function filter(){const q=norm(search.value);let count=0;for(const card of grid.children){card.hidden=!!q&&!card.dataset.search.includes(q);if(!card.hidden)count++;}summary.textContent=count?"":"No hay resultados para esta búsqueda.";}
   function restrictOverview(){
@@ -173,7 +173,8 @@
     root=e("section","","business-workspace");root.id="businessWorkspace";root.hidden=true;
     headline=e("h1");desc=e("p");search=e("input");search.type="search";search.addEventListener("input",filter);
     grid=e("div","","business-workspace-grid");summary=e("p");summary.setAttribute("role","status");
-    root.append(headline,desc,search,grid,summary);main.prepend(nav,root);
+    recommendButton=button("Recomendar SAMBRIX",()=>{if(valid())window.SambrixPWA?.recommend?.();},"btn secondary business-recommend");recommendButton.dataset.recommendSambrix="";
+    root.append(headline,desc,search,grid,summary,recommendButton);main.prepend(nav,root);
     const originalGo=window.App?.go;
     if(originalGo)window.App.go=function(id,...args){
       if(valid()&&id!=="accessDenied"&&!permitted(id)){window.App?.toast?.("Esta herramienta no está disponible para tu cargo o plan.");return;}

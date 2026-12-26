@@ -523,22 +523,49 @@ test("scheduled collection review remains off by default, rechecks eligibility a
  }finally{await cfg.set(cs.data());if(ps.exists)await policy.set(ps.data());else await policy.delete();await catalog.set(ls.data());}
 });
 
+test("company login and referral open the public presentation without sharing a business session",{timeout:120000},async()=>{
+ const {page,context}=await openPage(390,844);
+ const pathOf=url=>{const u=new URL(url);assert.equal(u.origin,qa.url);return u.pathname+u.search;};
+ const registration='dialog.cloud-support-dialog[open]';
+ try{
+  await ready(page,"/apps/business/home");await page.waitForSelector("#loginView [data-register-company]",{visible:true});
+  const [signup,landing]=await page.evaluate(()=>[document.querySelector("[data-register-company]").href,document.querySelector("[data-public-presentation]").href]);
+  assert.equal(pathOf(signup),"/?presentacion=1&registro=1");assert.equal(pathOf(landing),"/?presentacion=1");
+  await ready(page,pathOf(signup));await page.waitForSelector("#sambrixPortal",{visible:true});await page.waitForSelector(registration+" input",{visible:true});
+  assert.equal(await page.evaluate(()=>window.SambrixAppScope),"public");
+  assert.ok((await page.$eval(registration,e=>e.textContent)).includes("Código de invitación"));
+  await clickText(page,registration+" button","Cerrar");
+  await page.click("#portalStartBtn");await page.waitForFunction(()=>location.pathname==="/apps/business/home");await page.waitForSelector("#loginView",{visible:true});
+  await page.waitForFunction(()=>window.SaaSAuthAdmin&&window.SaaSCloudProduction&&window.FirebaseBridge);
+  await page.type("#loginUser",seed.users.owner.email);await page.type("#loginPin",seed.users.owner.password);await page.click("#loginBtn");assert.equal((await state(page,"owner",BUSINESS)).uid,seed.users.owner.uid);
+  await page.waitForSelector("[data-recommend-sambrix]",{visible:true});
+  await page.click("[data-recommend-sambrix]");await page.waitForSelector("#sambrixRecommendDialog input[readonly]",{visible:true});
+  const shared=await page.$eval("#sambrixRecommendDialog input",e=>e.value);assert.equal(pathOf(shared),"/?presentacion=1");assert.ok(!shared.includes(BUSINESS)&&!shared.includes("_vercel_share"));
+  await clickText(page,"#sambrixRecommendDialog button","Cerrar");
+  await ready(page,pathOf(shared));await page.waitForSelector("#sambrixPortal",{visible:true});
+  assert.equal(await page.evaluate(()=>window.SambrixAppScope),"public");assert.equal(await page.evaluate(()=>!!FirebaseBridge.user),false);
+  assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);
+  await page.click("#portalStartBtn");await page.waitForFunction(()=>location.pathname==="/apps/business/home");assert.equal((await state(page,"owner",BUSINESS)).uid,seed.users.owner.uid);
+  console.log("QA referrals: public presentation isolated from the company session, registration invitation, recommendation link and return to business verified.");
+ }finally{await context.close();}
+});
+
 test("commercial invitation: admin issues, guest submits, admin approves and prepares onboarding without creating a company",{timeout:120000},async()=>{
  const admin=await openPage(),guest=await openPage(390,844),db=seed.db;
  const dialog="dialog.cloud-support-dialog[open]",root="#commercialIntakeRoot";
  const beforeCompanies=(await db.collection("businesses").get()).size,beforePayments=(await db.collection("commercial_payments").get()).size;
  const accept=async d=>{if(d.type()==="confirm")await d.accept();else await d.dismiss();};
  try{
-  await login(admin.page,"superadmin");await state(admin.page,"superadmin","");
+  await ready(admin.page,"/apps/admin/home");await admin.page.waitForSelector("#loginView",{visible:true});await admin.page.type("#loginUser",seed.users.superadmin.email);await admin.page.type("#loginPin",seed.users.superadmin.password);await admin.page.click("#loginBtn");await state(admin.page,"superadmin","");
   await admin.page.evaluate(()=>App.go("saasOnboarding"));
   await admin.page.waitForSelector(root,{visible:true,timeout:20000});
   admin.page.on("dialog",accept);
   try{await clickText(admin.page,root+" button","Crear invitación comercial");await admin.page.waitForSelector(dialog+" input[readonly]",{visible:true,timeout:30000});}finally{admin.page.off("dialog",accept);}
   const url=await admin.page.$eval(dialog+" input[readonly]",e=>e.value),id=new URL(url).searchParams.get("solicitud");
-  assert.match(id,/^[a-f0-9]{32}$/);
+  assert.match(id,/^[a-f0-9]{32}$/);assert.equal(new URL(url).pathname,"/");assert.equal(new URL(url).searchParams.get("presentacion"),"1");
   const inv=(await db.doc("commercial_invites/"+id).get()).data();assert.equal(inv.enabled,true);assert.ok(inv.plans["plan-pro"]);assert.ok(inv.expiresAt.toMillis()>Date.now());
   await clickText(admin.page,dialog+" button","Cerrar");
-  await ready(guest.page,"/?solicitud="+id);
+  await ready(guest.page,new URL(url).pathname+new URL(url).search);await guest.page.waitForSelector("#sambrixPortal",{visible:true});assert.equal(await guest.page.evaluate(()=>window.SambrixAppScope),"public");
   try{await guest.page.waitForSelector(dialog+" form",{visible:true,timeout:30000});}catch(e){const info=await guest.page.evaluate(()=>({url:location.href,dialog:Array.from(document.querySelectorAll("dialog")).filter(d=>d.open).map(d=>d.textContent.slice(0,300)),button:!!document.getElementById("portalApplyBtn"),role:window.SaaS?.session?.role}));throw Error("Invitación no abrió el formulario: "+JSON.stringify(info),{cause:e});}
   await guest.page.type(dialog+' input[autocomplete="organization"]',"Empresa Comercial QA");
   await guest.page.type(dialog+' input[autocomplete="name"]',"Propietario QA");

@@ -5,13 +5,15 @@
 <base href="/">
 <script id="sambrix-install-routing">
 (()=>{const u=new URL(location.href),q=u.searchParams,valid=x=>/^[A-Za-z0-9_-]{1,80}$/.test(x||""),id=q.get("business"),m=u.pathname.match(/^\/apps\/(owner|client)\/([A-Za-z0-9_-]{1,80})(?:\/home)?\/?$/);
+const publicEntry= (q.get("presentacion")==="1"||q.get("registro")==="1"||/^[a-f0-9]{32}$/.test(q.get("solicitud")||""))&&/^\/(?:index\.html|apps\/(?:admin|business)(?:\/home)?\/?)?$/.test(u.pathname);
 let target="";
-if(valid(id)&&q.get("cliente")==="app"){target="/apps/client/"+id+"/home";q.delete("empresa");}
+if(publicEntry){target="/";q.set("presentacion","1");q.delete("empresa");q.delete("cliente");q.delete("business");}
+else if(valid(id)&&q.get("cliente")==="app"){target="/apps/client/"+id+"/home";q.delete("empresa");}
 else if(valid(id)&&q.get("empresa")==="app"){target="/apps/owner/"+id+"/home";q.delete("cliente");}
 else if(m){target="/apps/"+m[1]+"/"+m[2]+"/home";q.set(m[1]==="client"?"cliente":"empresa","app");q.set("business",m[2]);}
 else if(/^\/apps\/(admin|business)(?:\/home)?\/?$/.test(u.pathname)){target="/apps/"+u.pathname.split("/")[2]+"/home";}
 if(target){u.pathname=target;history.replaceState(history.state,"",u.href);}
-window.SambrixAppScope=target==="/apps/admin/home"?"admin":target==="/apps/business/home"||target.startsWith("/apps/owner/")?"companies":"";
+window.SambrixAppScope=publicEntry?"public":target==="/apps/admin/home"?"admin":target==="/apps/business/home"||target.startsWith("/apps/owner/")?"companies":"";
 if(target==="/apps/admin/home"||target==="/apps/business/home"){const link=document.createElement("link");link.rel="manifest";link.crossOrigin="use-credentials";link.href=new URL(target==="/apps/admin/home"?"/pwa/business.webmanifest":"/pwa/companies.webmanifest",location.origin).href;document.head.append(link);}
 })();
 </script>
@@ -22,13 +24,13 @@ if(target==="/apps/admin/home"||target==="/apps/business/home"){const link=docum
 <title>SAMBRIX · Business Platform</title>
 <link rel="stylesheet" href="css/app.css?v=1.0.9">
 <link rel="stylesheet" href="css/superadmin-workspace.css?v=2.0.1">
-<link rel="stylesheet" href="css/business-workspace.css?v=2.0.7">
+<link rel="stylesheet" href="css/business-workspace.css?v=2.0.8">
 <link rel="stylesheet" href="css/client-public-v2.css?v=2.0.9">
 <link rel="stylesheet" href="css/cloud-support-center.css?v=2.0.6">
 <script defer src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<link rel="stylesheet" href="css/pwa-install.css?v=2">
-<script type="module" src="js/saas/pwa-install.js?v=9"></script>
+<link rel="stylesheet" href="css/pwa-install.css?v=3">
+<script type="module" src="js/saas/pwa-install.js?v=10"></script>
 </head>
 <body>
 
@@ -56,7 +58,7 @@ if(target==="/apps/admin/home"||target==="/apps/business/home"){const link=docum
         <div class="portal-hero-actions">
           <button class="btn primary big" id="portalStartBtn">Entrar a SAMBRIX</button>
           <button class="btn secondary big" id="portalClientBtn">Soy cliente</button>
-          <button class="btn secondary big" id="portalApplyBtn">Solicitar activación</button>
+          <button class="btn secondary big" id="portalApplyBtn">Registrar mi empresa</button>
         </div>
         <div class="portal-trust">
           <span>✓ Multi-negocio</span><span>✓ Multi-sucursal</span><span>✓ Firebase</span><span>✓ Marca blanca</span>
@@ -3599,9 +3601,9 @@ if(target==="/apps/admin/home"||target==="/apps/business/home"){const link=docum
 
 <script src="js/bundle-core.js?v=scope-2"></script>
 <script src="js/bundle-saas.js?v=scope-2"></script>
-<script src="js/saas/ui-language.js?v=10"></script>
+<script src="js/saas/ui-language.js?v=11"></script>
 <script defer src="js/saas/superadmin-workspace.js?v=2.0.5"></script>
-<script defer src="js/saas/business-workspace.js?v=2.0.9"></script>
+<script defer src="js/saas/business-workspace.js?v=2.0.10"></script>
 <script type="module" src="js/firebase/firebase-main.js?v=1.0.12"></script>
 <script type="module" src="js/saas/public-cloud.js?v=2.0.16"></script>
 <script type="module" src="js/saas/client-cloud-auth.js?v=2.0.10"></script>
@@ -3617,7 +3619,7 @@ if(target==="/apps/admin/home"||target==="/apps/business/home"){const link=docum
 <script type="module" src="js/saas/shop-control.js?v=2.0.20"></script>
 <script type="module" src="js/saas/cloud-support-center.js?v=2.0.7"></script>
 <script type="module" src="js/saas/cloud-onboarding-check.js?v=1"></script>
-<script type="module" src="js/saas/commercial-intake.js?v=2"></script>
+<script type="module" src="js/saas/commercial-intake.js?v=3"></script>
 <script type="module" src="js/saas/tenant-access-guard.js?v=2.0.4"></script>
 <script type="module" src="js/saas/cloud-backup-center.js?v=2.0.6"></script>
 <script type="module" src="js/saas/cloud-commercial-center.js?v=2.0.10"></script>

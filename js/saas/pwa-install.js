@@ -214,6 +214,36 @@ function open(){
  document.body.append(dialog);if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
  if(typeof Notification!=="undefined"&&Notification.permission==="denied")setStatus(t("denied"));else if(enabled())setStatus(t("enabled"));
 }
+
+// The presentation is a separate public entry, never the installed management session.
+function publicLandingURL(register=false){const u=path("");u.searchParams.set("presentacion","1");if(register)u.searchParams.set("registro","1");return u.href;}
+function installPublicEntry(){
+ const s=window.SaaS;if(window.SambrixAppScope!=="public"||!s?.portal?.openLogin||s.__publicEntryInstalled)return;
+ s.__publicEntryInstalled=true;
+ s.portal.openLogin=function(mode){location.assign(mode==="superadmin"?adminURL():companiesURL());};
+}
+function mountPublicActions(container){
+ if(!isCompaniesRoute||!container||container.querySelector(".sambrix-register-links"))return;
+ const links=el("div");links.className="sambrix-register-links";
+ const hint=el("p","¿Aún no tienes cuenta?");hint.dataset.uiLabel="";
+ const a=el("a","Registrar mi empresa");a.href=publicLandingURL(true);a.target="_blank";a.rel="noopener";a.dataset.uiLabel="";a.dataset.registerCompany="";
+ const b=el("a","Conocer SAMBRIX");b.href=publicLandingURL();b.target="_blank";b.rel="noopener";b.dataset.uiLabel="";b.dataset.publicPresentation="";
+ links.append(hint,a,b);container.append(links);
+}
+function recommend(){
+ if(document.getElementById("sambrixRecommendDialog"))return;
+ const role=window.SaaS?.session?.role;
+ if(!businessRoles.includes(role)||!window.FirebaseBridge?.user?.uid||!window.SaaS?.session?.businessId)return;
+ const url=publicLandingURL(),d=el("dialog");d.className="sambrix-pwa-dialog";d.id="sambrixRecommendDialog";d.setAttribute("aria-label","Recomendar SAMBRIX");
+ const title=el("h2","Recomendar SAMBRIX"),description=el("p","Comparte la portada con otra empresa. Para registrar su negocio necesitará una invitación y la aprobación de SAMBRIX.");description.dataset.uiLabel="";
+ const label=el("label","Enlace de presentación");const input=el("input");input.type="url";input.readOnly=true;input.value=url;input.setAttribute("aria-label","Enlace de presentación");input.dataset.noTranslate="";label.append(input);
+ const status=el("p");status.setAttribute("role","status");
+ const actions=el("div");actions.className="sambrix-pwa-actions";
+ actions.append(btn("Copiar enlace",async()=>{try{await navigator.clipboard.writeText(url);status.textContent="Enlace copiado.";}catch{input.focus();input.select();status.textContent="Selecciona el enlace y cópialo manualmente.";}}));
+ if(typeof navigator.share==="function")actions.append(btn("Compartir",async()=>{const msg={es:"Te recomiendo SAMBRIX para gestionar tu negocio. Solicita una invitación para registrar tu empresa.",en:"I recommend SAMBRIX for managing your business. Request an invitation to register your company.",pt:"Recomendo o SAMBRIX para gerenciar sua empresa. Solicite um convite para registrar seu negócio."};try{await navigator.share({title:"SAMBRIX",text:msg[lang()],url});}catch(e){if(e?.name!=="AbortError"){input.focus();input.select();status.textContent="Selecciona el enlace y cópialo manualmente.";}}}));
+ actions.append(btn("Cerrar",()=>d.close()));d.append(title,description,label,actions,status);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();
+}
+
 function mount(container){if(!container||container.querySelector(".sambrix-install-app"))return;const b=btn(t("install"),open);b.classList.add("sambrix-install-app");container.append(b);}
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();if(brandReady)prompt=e;});
 window.addEventListener("appinstalled",()=>{prompt=null;});
@@ -225,12 +255,12 @@ document.addEventListener("sambrix-pwa-client-change",e=>{
  if(!isClient||e.detail?.businessId!==business||window.SambrixClientCloud?.currentUser?.()?.uid!==e.detail?.uid||!window.SambrixClientCloud?.currentClient?.())return;
  void show(t("change"),"sambrix-client-change").catch(()=>{});
 });
-window.SambrixPWA={mount,setClientBrand};
+window.SambrixPWA={mount,setClientBrand,recommend};
 async function boot(){
- installOwnerEntry();
- if(!isClient){if(isAdminRoute||isCompaniesRoute){manifest(path(isAdminRoute?"pwa/business.webmanifest":"pwa/companies.webmanifest").href);touchIcon(managementIcon());mount(document.querySelector("#loginView .login-card"));}mount(document.querySelector(".portal-hero-actions")||document.querySelector(".portal-header-actions"));mount(document.querySelector(".top-actions"));}
+ installPublicEntry();installOwnerEntry();
+ if(!isClient){if(isAdminRoute||isCompaniesRoute){manifest(path(isAdminRoute?"pwa/business.webmanifest":"pwa/companies.webmanifest").href);touchIcon(managementIcon());mount(document.querySelector("#loginView .login-card"));mountPublicActions(document.querySelector("#loginView .login-card"));}mount(document.querySelector(".portal-hero-actions")||document.querySelector(".portal-header-actions"));mount(document.querySelector(".top-actions"));}
  if(!window.isSecureContext||!("serviceWorker" in navigator))return;
  try{reg=await navigator.serviceWorker.register(path("sambrix-sw.js").href,{scope:ROOT.pathname});await navigator.serviceWorker.ready;if(isOwner){void syncOwnerBrand();setInterval(syncOwnerBrand,800);}if(isClient&&brand)await setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(isOwner){ownerBrandKey="";document.querySelector('link[rel="manifest"]')?.remove();void syncOwnerBrand();}if(isClient&&brand){document.querySelector('link[rel="manifest"]')?.remove();}if(isClient&&brand)void setClientBrand({id:business,status:"Activo",branding:{...brand,brandName:brand.name,primary:brand.color}});});}catch(e){console.warn("[SAMBRIX service worker]",e);}
 }
-installOwnerEntry();
+installPublicEntry();installOwnerEntry();
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else void boot();

@@ -17,10 +17,10 @@ function input(type,max){const n=el("input");n.type=type;n.maxLength=max;n.requi
 function dialog(title){const d=el("dialog","","cloud-support-dialog"),h=el("div","","cloud-dialog-head"),body=el("div","","cloud-dialog-body");h.append(ui("h2",title),btn("Cerrar",()=>d.close()));d.append(h,body);document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();return {d,body};}
 async function busy(b,f,feedback){if(b.disabled)return;b.disabled=true;try{await f();}catch(e){console.warn("[SAMBRIX intake]",e?.code||"error");if(feedback?.isConnected)feedback.textContent="No se pudo completar. Revisa permisos y conexión.";}finally{b.disabled=false;}}
 function validForm(v){return v.businessName.length>=2&&v.ownerName.length>=2&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)&&v.phone.length>=7&&v.phone.length<=30&&categories.includes(v.category)&&!!v.planId;}
-function inviteUrl(id){const u=new URL(location.pathname,location.origin);u.searchParams.set("solicitud",id);return u.href;}
+function inviteUrl(id){const u=new URL("/",location.origin);u.searchParams.set("presentacion","1");u.searchParams.set("solicitud",id);return u.href;}
 async function publicForm(id){
  const {d,body}=dialog("Solicitar activación de SAMBRIX"),status=ui("p","Consultando invitación…","cloud-message");status.setAttribute("role","status");body.append(status);
- if(!validToken(id)){const code=input("text",32);body.append(field("Código de invitación",code),btn("Consultar",()=>{const v=code.value.trim().toLowerCase();if(!validToken(v)){status.textContent="Código de invitación inválido.";return;}d.close();publicForm(v);}));status.textContent="Solicita un enlace de invitación a SAMBRIX.";return;}
+ if(!validToken(id)){const code=input("text",32);body.append(field("Código de invitación",code),btn("Consultar",()=>{const v=code.value.trim().toLowerCase();if(!validToken(v)){status.textContent="Código de invitación inválido.";return;}d.close();publicForm(v);}));status.textContent="Para registrar tu empresa, pide una invitación a SAMBRIX o a quien te recomendó. Si ya tienes un código, ingrésalo aquí.";return;}
  let invite;try{await auth.authStateReady();const s=await getDocFromServer(inviteRef(id));invite=s.exists()?s.data():null;}catch(e){if(!d.open)return;console.warn("[SAMBRIX invite read]",e?.code||"error");status.textContent="No se pudo verificar la invitación. Revisa la conexión o solicita un enlace nuevo.";body.append(btn("Volver a consultar",()=>{d.close();publicForm(id);}));return;}
  if(!d.open)return;
  if(!invite?.enabled||!invite.expiresAt?.toMillis||invite.expiresAt.toMillis()<=Date.now()){status.textContent="Invitación no disponible o vencida.";return;}
@@ -65,6 +65,6 @@ function boot(){if(root||!$("saasOnboarding"))return;
  $("portalApplyBtn")?.addEventListener("click",()=>publicForm(new URLSearchParams(location.search).get("solicitud")||""));
  const check=()=>{if(admin()&&$("saasOnboarding").classList.contains("active")){if(root.hidden)refresh();}else if(!root.hidden)clear();};
  new MutationObserver(check).observe($("saasOnboarding"),{attributes:true,attributeFilter:["class"]});new MutationObserver(check).observe(document.body,{attributes:true,attributeFilter:["data-sambrix-role"]});onAuthStateChanged(auth,()=>{clear();check();});
- const token=new URLSearchParams(location.search).get("solicitud");if(validToken(token))publicForm(token);check();
+ const token=new URLSearchParams(location.search).get("solicitud");if(validToken(token))publicForm(token);else if(new URLSearchParams(location.search).get("registro")==="1"&&window.SambrixAppScope==="public")publicForm("");check();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
