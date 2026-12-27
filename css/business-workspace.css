@@ -147,3 +147,9 @@
 }
 @media(max-width:340px){#adminApp[data-business-workspace="ready"] .topbar #activeBusinessContext{font-size:14px}#adminApp[data-business-workspace="ready"] .topbar #todayLabel{font-size:10px}#adminApp[data-business-workspace="ready"] > .topbar .top-actions > .btn{padding:7px;font-size:11px}}
 @media print{#adminApp[data-business-workspace="ready"] > .topbar{display:none!important}}
+
+#citas .sambrix-attendance-badge{display:block;width:fit-content;max-width:100%;box-sizing:border-box;margin-top:8px;padding:6px 9px;border:1px solid #b7dec9;background:#eaf7ef;color:#176741;border-radius:8px;white-space:normal;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+#agendaRequests20 .panel-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+#agendaRequests20 .booking-request{align-items:flex-start;gap:12px}
+#agendaRequests20 .booking-request small{display:block;white-space:normal;overflow-wrap:anywhere}
+#agendaRequests20 .booking-request .manage-actions{display:flex;flex-wrap:wrap;gap:8px}

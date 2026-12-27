@@ -19,10 +19,10 @@ function availability(config,staff,schedule,ignore=""){
   const b=config.business||{},people=Array.isArray(config.barbers)?config.barbers:[];
   return {timezone:b.timezone||"",businessHours:{open:b.open,close:b.close},services:config.services||[],barbers:people.map(p=>({...p,schedule:(staff.employees||[]).find(e=>e.barberId===p.id)?.schedule||p.schedule})),busy:(schedule.appointments||[]).filter(a=>a.id!==ignore)};
 }
-async function resolve(requestId,kind,approve,reason=""){
-  if(running||!permitted())return;const id=tenant(),actor=auth.currentUser.uid,cloud=window.SaaSCloudProduction;
-  if(!id||!cloud?.isTenantReady?.(id)){toast("Primero verifica la sincronización del negocio.");return;}
-  running=true;const dialog=document.createElement("dialog");dialog.className="cloud-support-dialog";const p=document.createElement("p");p.textContent="Verificando y guardando la solicitud en Firebase…";dialog.append(p);document.body.append(dialog);dialog.addEventListener("cancel",e=>e.preventDefault());dialog.showModal();
+async function resolve(requestId,kind,approve,reason="",automatic=false){
+  if(running||!permitted())return false;const id=tenant(),actor=auth.currentUser.uid,cloud=window.SaaSCloudProduction;
+  if(!id||!cloud?.isTenantReady?.(id)){if(!automatic)toast("Primero verifica la sincronización del negocio.");return false;}
+  running=true;let dialog=null;if(!automatic){dialog=document.createElement("dialog");dialog.className="cloud-support-dialog";const p=document.createElement("p");p.textContent="Verificando y guardando la solicitud en Firebase…";dialog.append(p);document.body.append(dialog);dialog.addEventListener("cancel",e=>e.preventDefault());dialog.showModal();}
   try{
     await cloud.awaitTenantWrites(id);check(id,actor);
     await runTransaction(firestore,async tx=>{
@@ -31,6 +31,8 @@ async function resolve(requestId,kind,approve,reason=""){
       const changeSnap=changeRef?await tx.get(changeRef):null;
       if(changeRef&&!changeSnap.exists())throw Error("Solicitud de cambio no encontrada.");
       const change=changeSnap?.data(),rid=change?change.bookingRequestId:requestId;
+      if(automatic&&(!change?.directAppointmentId||change.type!=="confirm"||!["owner","admin","manager"].includes(S()?.session?.role)))throw Error("La confirmación automática no está autorizada.");
+      if(automatic&&change.status==="Aprobada")return;
       if(change?.directAppointmentId){
         if(change.status!=="Pendiente")throw Error("La solicitud ya fue resuelta.");
         if(!approve){tx.update(changeRef,{status:"Rechazada",reason,resolvedAt:new Date().toISOString()});return;}
@@ -45,7 +47,7 @@ async function resolve(requestId,kind,approve,reason=""){
           if(!available(availability(config,staff,schedule,appt.id),appt.serviceId,appt.barberId,change.newDate,change.newTime))throw Error("El nuevo horario está ocupado o fuera del turno.");
           appt.date=change.newDate;appt.time=change.newTime;
         }else if(change.type==="cancel")appt.status="Cancelada";
-        else if(change.type==="confirm")appt.status="Confirmada";
+        else if(change.type==="confirm"){appt.status="Confirmada";}
         else throw Error("Tipo de solicitud inválido.");
         writeState(tx,sr,ss,schedule,id,actor);tx.update(changeRef,{status:"Aprobada",resolvedAt:new Date().toISOString()});return;
       }
@@ -101,17 +103,90 @@ async function resolve(requestId,kind,approve,reason=""){
       tx.update(br,{status:"Aprobada",appointmentId:appt.id,resolvedAt:at});tx.update(oldSlotRef,{status:"Aprobada"});
     });
     if(tenant()!==id||auth.currentUser?.uid!==actor)return;
-    toast(approve?"Solicitud aprobada en Firebase.":"Solicitud rechazada en Firebase.");
-    try{await cloud.refreshTenant(id);if(tenant()===id)await window.NexoPublicCloud?.publishCurrentAvailability?.();}catch(e){console.warn("[SAMBRIX refresh after booking]",e);toast("La solicitud se guardó. Actualiza la agenda antes de continuar.");}
-  }catch(e){console.warn("[SAMBRIX booking resolution]",e);toast(e?.code==="permission-denied"?"Firebase no autorizó la operación. Revisa permisos.":e?.message||"No se pudo resolver la solicitud.");}finally{dialog.close();dialog.remove();running=false;}
+    if(!automatic)toast(approve?"Solicitud aprobada en Firebase.":"Solicitud rechazada en Firebase.");
+    try{await cloud.refreshTenant(id);if(tenant()===id)await window.NexoPublicCloud?.publishCurrentAvailability?.();}catch(e){console.warn("[SAMBRIX refresh after booking]",e);if(!automatic)toast("La solicitud se guardó. Actualiza la agenda antes de continuar.");}
+    return true;
+  }catch(e){console.warn("[SAMBRIX booking resolution]",e);if(!automatic)toast(e?.code==="permission-denied"?"Firebase no autorizó la operación. Revisa permisos.":e?.message||"No se pudo resolver la solicitud.");return false;}finally{dialog?.close();dialog?.remove();running=false;}
 }
+
+/* Keep the actual business calendar and the booking inbox on the same tenant-scoped
+   response stream. Only an authenticated manager reconciles attendance; changing
+   dates or cancelling always requires an explicit decision. */
+let inboxScope="",received=false;
+const attempted=new Set();
+const scope=()=>tenant()+":"+String(auth.currentUser?.uid||"");
+const rows=()=>received&&inboxScope===scope()?(S()?.bookingChangeInbox||[]):[];
+const node=(tag,t="",cls="")=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;return n;};
+const directAllowed=()=>["owner","admin","manager"].includes(S()?.session?.role);
+function matched(a,r){
+  if(!a||!r.directAppointmentId||a.id!==r.directAppointmentId||a.date!==r.oldDate||a.time!==r.oldTime||a.publicRequestId)return false;
+  return (A()?.db?.clients||[]).some(c=>c.id===a.clientId&&c.firebaseUid===r.clientUid&&(c.clientLinkVerified===true||c.id==="client_"+r.clientUid&&c.source==="App Cliente"));
+}
+function attendanceLabel(a){
+  if(!["Pendiente","Confirmada","Finalizada"].includes(a.status))return "";
+  return rows().some(r=>r.type==="confirm"&&["Aprobada","Pendiente"].includes(r.status)&&matched(a,r))?"Asistencia confirmada por el cliente":"";
+}
+function makeRow(r,legacy=false){
+  const booking=legacy?null:(S()?.bookingInbox||[]).find(x=>x.id===r.bookingRequestId);
+  const app=(A()?.db?.appointments||[]).find(x=>x.id===(r.directAppointmentId||r.appointmentId));
+  const client=(A()?.db?.clients||[]).find(x=>x.id===app?.clientId&&(!r.directAppointmentId||x.firebaseUid===r.clientUid));
+  const item=node("div","","row booking-request"),copy=node("div"),actions=node("div","","manage-actions");
+  const title=r.type==="confirm"?"Asistencia confirmada por el cliente":r.type==="cancel"?"Cancelar":"Reprogramar";
+  copy.append(node("strong",title),node("small",(legacy?r.clientName:booking?.name||client?.name)||"Cliente"),node("small",[r.oldDate,r.oldTime].filter(Boolean).join(" ")+(r.type==="reschedule"?" → "+r.newDate+" "+r.newTime:"")));
+  if(r.type==="confirm")copy.append(node("small","Confirmación recibida; falta registrar en la agenda.","muted"));
+  const allow=legacy?(S()?.session?.role!=="guest"&&S()?.canWriteDomain?.("schedule")!==false):permitted()&&(!r.directAppointmentId||directAllowed());
+  if(allow)for(const [label,yes,cls] of [[r.type==="confirm"?"Registrar asistencia":"Aprobar",true,"primary"],["Rechazar",false,"danger"]]){
+    const btn=node("button",label,"btn "+cls+" tiny");btn.type="button";
+    btn.onclick=()=>legacy?(yes?A().approveClientRequest(r.id):A().rejectClientRequest(r.id)):(yes?S().approveBookingChange(r.id):S().rejectBookingChange(r.id));actions.append(btn);
+  }
+  item.append(copy,actions);return item;
+}
+function renderAgenda(){
+  if(!tenant()||!auth.currentUser||S()?.session?.role==="guest")return false;
+  const page=document.getElementById("citas"),list=document.getElementById("appointmentList");if(!page||!list)return false;
+  let root=document.getElementById("agendaRequests20");
+  if(!root){root=node("div","","panel");root.id="agendaRequests20";page.insertBefore(root,list);}
+  const local=(A()?.db?.clientRequests||[]).filter(r=>r.status==="Pendiente"),cloudRows=rows().filter(r=>r.status==="Pendiente"),all=local.length+cloudRows.length;
+  const head=node("div","","panel-head"),copy=node("div");copy.append(node("span","SOLICITUDES DEL CLIENTE","tag"),node("h3","Respuestas y solicitudes de citas"));head.append(copy,node("strong",all+" pendientes"));
+  root.replaceChildren(head);
+  if(!all)root.append(node("div",received&&inboxScope===scope()?"No hay solicitudes pendientes.":"Sincronizando respuestas del cliente…","muted"));
+  for(const r of cloudRows)root.append(makeRow(r));
+  for(const r of local)root.append(makeRow(r,true));
+  window.SambrixLanguage?.refresh?.();return true;
+}
+function updateAgenda(){A()?.renderAppointments?.();renderAgenda();}
+async function pump(){
+  if(running||!directAllowed()||!permitted()||!window.SaaSCloudProduction?.isTenantReady?.(tenant()))return;
+  const r=rows().find(r=>r.directAppointmentId&&r.type==="confirm"&&r.status==="Pendiente"&&!attempted.has(scope()+":"+r.id));
+  if(!r)return;
+  // Retry after reconnect/reload, or show the manual register action for conflicts.
+  if(!matched((A()?.db?.appointments||[]).find(a=>a.id===r.directAppointmentId),r))return;
+  attempted.add(scope()+":"+r.id);await resolve(r.id,"change",true,"",true);
+  updateAgenda();
+}
+function watchResponses(){
+  const api=S(),id=tenant(),actor=auth.currentUser?.uid;
+  if(api.bookingChangeUnsub){try{api.bookingChangeUnsub()}catch{}api.bookingChangeUnsub=null;}
+  const next=scope();if(inboxScope!==next){api.bookingChangeInbox=[];received=false;attempted.clear();}
+  inboxScope=next;
+  if(!id||!actor||!window.NexoPublicCloud?.watchBookingChangeRequests||!permitted()){received=false;api.bookingChangeInbox=[];return;}
+  api.bookingChangeUnsub=NexoPublicCloud.watchBookingChangeRequests(id,data=>{
+    if(scope()!==next||tenant()!==id||auth.currentUser?.uid!==actor)return;
+    api.bookingChangeInbox=data;received=true;api.renderBookingInbox();updateAgenda();void pump();
+  });
+}
+
 function boot(){if(!S()||!A())return;
   S().canManageBookingInbox=permitted;
+  window.SambrixBookingResponses={renderAgenda,attendanceLabel};
+  S().watchBookingChanges=watchResponses;
+  // The regular business watcher starts on tenant switch, and this also covers an already-open session.
+  setInterval(()=>{if(!permitted())return;if(inboxScope!==scope()||!S().bookingChangeUnsub)watchResponses();void pump();},1000);
   // Render both public-request and direct-appointment replies with text nodes (never interpolate client data into HTML).
   S().renderBookingChangeInbox=function(){
     const box=document.getElementById("bookingInboxList");if(!box)return;
     box.querySelector("[data-direct-inbox]")?.remove();
-    const list=(S().bookingChangeInbox||[]).filter(r=>r.status==="Pendiente");if(!list.length)return;
+    const list=rows().filter(r=>r.status==="Pendiente");if(!list.length)return;
     const node=(tag,t="",cls="")=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;return n;};
     const section=node("section");section.dataset.directInbox="";section.append(node("h3","Solicitudes sobre citas confirmadas","permission-note"));
     for(const r of list){
