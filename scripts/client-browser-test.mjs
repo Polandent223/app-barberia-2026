@@ -10,8 +10,9 @@ const server=http.createServer(async(req,res)=>{
     res.end(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/css/client-public-v2.css"></head><body><div id="adminApp"></div><script>
     const business={name:"Negocio de prueba",status:"Activo",timezone:"America/Caracas",branch:{id:"branch",name:"Sede de prueba"},branding:{brandName:"SAMBRIX QA"},businessHours:{open:"09:00",close:"19:00"},services:[{id:"s",name:"Servicio de prueba",duration:60,price:12}],barbers:[{id:"b",name:"Profesional QA"}],busy:[]};
     let user=null,bookings=[];
+    window.qaDirect=status=>{user.directAppointments=[{id:"qa-direct",date:"2099-06-16",time:"11:30",status,duration:60,service:"Servicio de prueba",professional:"Profesional QA"}];document.dispatchEvent(new Event("sambrix-client-cloud-change"));};
     window.testSubmissions=[];
-    window.SambrixClientCloud={verifiedAvailability:async()=>business,isReady:()=>true,currentClient:()=>user,login:async()=>{user={name:"Cliente QA",phone:"123456789"};},register:async()=>{},logout:async()=>{user=null;},bookings:()=>bookings,changes:()=>[],createBooking:async data=>{window.testSubmissions.push(data);bookings.push({id:"booking-test",...data,status:"Pendiente"});return {id:"booking-test"};}};
+    window.SambrixClientCloud={verifiedAvailability:async()=>business,isReady:()=>true,currentClient:()=>user,currentUser:()=>user?{uid:"qa-uid"}:null,login:async()=>{user={name:"Cliente QA",phone:"123456789"};},register:async()=>{},logout:async()=>{user=null;},bookings:()=>bookings,changes:()=>[],createBooking:async data=>{window.testSubmissions.push(data);bookings.push({id:"booking-test",clientUid:"qa-uid",...data,status:"Pendiente"});return {id:"booking-test"};}};
     </script><script type="module" src="/js/saas/client-public-v2.js"></script></body></html>`);
     return;
   }
@@ -35,7 +36,17 @@ try{
   await page.waitForFunction(()=>document.querySelector("#sambrixClientV2")?.textContent.includes("Pendiente de confirmación"));
   const result=await page.evaluate(()=>({submissions:window.testSubmissions,overflow:document.documentElement.scrollWidth>window.innerWidth,adminHidden:getComputedStyle(document.getElementById("adminApp")).display==="none"}));
   assert.equal(result.submissions.length,1);assert.equal(result.submissions[0].serviceId,"s");assert.equal(result.submissions[0].barberId,"b");assert.equal(result.submissions[0].date,"2099-06-15");assert.equal(result.submissions[0].time,"10:00");assert.equal(result.adminHidden,true);assert.equal(result.overflow,false);assert.deepEqual(errors,[]);
-  console.log("CLIENT BROWSER QA: 4 pasos, cuenta simulada, solicitud pendiente y móvil 360px OK.");
+  await page.evaluate(()=>window.qaDirect("Confirmada"));
+  await page.waitForFunction(()=>document.querySelector(".client-alerts-button")?.dataset.unread==="1");
+  await click("Avisos");
+  const n="#sambrixClientV2 [data-notice-key='direct:qa-direct']";
+  await page.waitForSelector(n,{visible:true});assert.match(await page.$eval(n,e=>e.textContent),/11:30 – 12:30/);
+  await click("Marcar todo leído");assert.equal(await page.$eval(".client-alerts-button",e=>e.dataset.unread),"0");
+  await click("Ver cita");await page.waitForSelector(".client-direct-appointment",{visible:true});assert.match(await page.$eval(".client-appointment-section",e=>e.textContent),/Próximas citas/);
+  await page.evaluate(()=>window.qaDirect("Cancelada"));await page.waitForFunction(()=>document.querySelector(".client-alerts-button")?.dataset.unread==="1");
+  await click("Avisos");await page.waitForSelector(n,{visible:true});assert.match(await page.$eval(n,e=>e.textContent),/Cita cancelada/);
+  assert.deepEqual(errors,[]);
+  console.log("CLIENT BROWSER QA: 4 steps, client account, request, mobile 360px, direct appointment time range, notice badge and read state.");
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 
 await import('./pwa-browser-test.mjs');
