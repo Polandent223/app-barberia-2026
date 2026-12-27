@@ -145,6 +145,19 @@ async function createBooking(data){
   try{await batch.commit();}catch(e){if(e.code==="permission-denied")throw Error("No se pudo reservar: el horario pudo ocuparse o el negocio no acepta reservas. Actualiza la agenda.");throw e;}
   return requestRef;
 }
+async function requestDirectAppointment(id,type,newDate="",newTime=""){
+ const businessId=bid(),u=auth.currentUser,c=currentClient();
+ if(!businessId||!u||!c)throw Error("Debes iniciar sesión");
+ const index=c.directAppointments.findIndex(a=>a.id===id),a=c.directAppointments[index];
+ if(!a||!["Pendiente","Confirmada"].includes(a.status))throw Error("La cita no admite solicitudes.");
+ if(!["confirm","cancel","reschedule"].includes(type))throw Error("Tipo de solicitud inválido.");
+ const relevant=changes.filter(x=>x.directAppointmentId===id&&x.oldDate===a.date&&x.oldTime===a.time);
+ if(relevant.some(x=>x.status==="Pendiente"&&(type==="confirm"?x.type==="confirm":x.type!=="confirm"))||type==="confirm"&&relevant.some(x=>x.type==="confirm"&&x.status==="Aprobada"))throw Error("Ya existe una solicitud para esta cita.");
+ if(type==="reschedule"&&(!dayValid(newDate)||!Number.isFinite(minute(newTime))||newDate===a.date&&newTime===a.time))throw Error("Selecciona una fecha y hora diferentes.");
+ const ref=doc(collection(db,"public_businesses",businessId,"booking_change_requests"));
+ try{await setDoc(ref,{clientUid:u.uid,clientId:c.id,directAppointmentId:id,appointmentIndex:index,type,oldDate:a.date,oldTime:a.time,newDate:type==="reschedule"?newDate:"",newTime:type==="reschedule"?newTime:"",status:"Pendiente",createdAt:serverTimestamp()});}catch(e){if(e.code==="permission-denied")throw Error("No se autorizó el envío. Actualiza la app o contacta al negocio; tu cita no fue modificada.");throw e;}
+ return ref;
+}
 async function requestBookingChange(bookingRequestId,type,newDate="",newTime=""){
   const businessId=bid(),u=auth.currentUser,c=currentClient();
   if(!businessId||!u||!c)throw new Error("Debes iniciar sesión");
@@ -172,7 +185,7 @@ async function requestBookingChange(bookingRequestId,type,newDate="",newTime="")
   return changeRef;
 }
 
-window.SambrixClientCloud={auth,db,register,login,logout,verifiedAvailability,currentUser:()=>auth.currentUser,currentProfile:()=>profile,currentClient,bookings:()=>bookings.slice(),changes:()=>changes.slice(),createBooking,requestBookingChange,isReady:()=>ready};
+window.SambrixClientCloud={auth,db,register,login,logout,verifiedAvailability,currentUser:()=>auth.currentUser,currentProfile:()=>profile,currentClient,bookings:()=>bookings.slice(),changes:()=>changes.slice(),createBooking,requestBookingChange,requestDirectAppointment,isReady:()=>ready};
 
 onAuthStateChanged(auth,async u=>{
   ready=true;

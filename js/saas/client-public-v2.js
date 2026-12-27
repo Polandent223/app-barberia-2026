@@ -1,7 +1,7 @@
 /* Public client experience — no access to tenant-local state. */
 import {slots,clock,available} from "./client-booking-core.js?v=2.0.8";
 import {applyDesign,renderBrandHeader,renderClientHome,safePhoto} from "./client-design.js?v=2";
-import {appointmentRows,appointmentGroups,timeRange,pendingChange,accountNotices,unread,markerKey,readMarkers,markNotices} from "./client-notices-core.js?v=1";
+import {appointmentRows,appointmentGroups,timeRange,pendingChange,accountNotices,unread,markerKey,readMarkers,markNotices} from "./client-notices-core.js?v=2";
 const params=new URLSearchParams(location.search),id=params.get("business");
 if(id&&params.get("cliente")==="app"){
 const el=(tag,text="",cls="")=>{const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;return x;};
@@ -45,19 +45,52 @@ function showAppointment(row){
  route("appointments");
  requestAnimationFrame(()=>{const card=[...content.querySelectorAll("[data-appointment-key]")].find(x=>x.dataset.appointmentKey===row.key);if(card){card.scrollIntoView({block:"center",behavior:"smooth"});card.classList.add("client-appointment-highlight");}});
 }
+function directActions(row,noticeItem=null){
+ const {r}=row,actions=el("div","","client-direct-actions"),current=cloud()?.currentUser()?.uid;
+ if(!current||!["Pendiente","Confirmada"].includes(r.status)||r.date<clock(data.timezone).date)return actions;
+ const relevant=cloud().changes().filter(c=>c.clientUid===current&&c.directAppointmentId===r.id&&c.oldDate===r.date&&c.oldTime===r.time);
+ const awaiting=relevant.some(c=>c.status==="Pendiente"&&c.type!=="confirm");
+ const confirmed=relevant.find(c=>c.type==="confirm"&&["Aprobada","Pendiente"].includes(c.status));
+ if(confirmed)actions.append(uiLabel("p",confirmed.status==="Aprobada"?"Asistencia confirmada":"Confirmación enviada","client-direct-info"));
+ else{
+  const yes=button("Confirmar asistencia",()=>action(yes,async()=>{
+   await cloud().requestDirectAppointment(r.id,"confirm");if(noticeItem)markRead([noticeItem]);render();message("Confirmación enviada al negocio.");
+  }),"primary");actions.append(yes);
+ }
+ if(awaiting){actions.append(uiLabel("p","Tienes una solicitud de cambio pendiente.","client-direct-info"));return actions;}
+ const changeBox=el("details","","client-direct-change"),summary=uiLabel("summary","Solicitar cambio de horario"),form=el("div","","client-reschedule-form");
+ const d=input("date"),t=input("time");d.min=clock(data.timezone).date;d.value=r.date;t.value=r.time;
+ const send=button("Enviar solicitud",()=>action(send,async()=>{
+  if(!d.value||!t.value||d.value<d.min)throw Error("Selecciona una fecha y hora válidas.");
+  await cloud().requestDirectAppointment(r.id,"reschedule",d.value,t.value);if(noticeItem)markRead([noticeItem]);render();message("Solicitud enviada. El negocio debe aprobar el cambio.");
+ }),"primary");
+ form.append(field("Nueva fecha",d),field("Nuevo horario",t),uiLabel("p","El horario original se mantiene hasta que el negocio apruebe el cambio.","client-v2-muted"),send);
+ changeBox.append(summary,form);
+ const cancel=button("Solicitar cancelación",()=>action(cancel,async()=>{
+  if(!confirm("¿Solicitar cancelar esta cita?"))return;
+  await cloud().requestDirectAppointment(r.id,"cancel");if(noticeItem)markRead([noticeItem]);render();message("Solicitud de cancelación enviada.");
+ }),"client-cancel-button");
+ const secondary=el("div","","client-direct-secondary");secondary.append(changeBox,cancel);actions.append(secondary);return actions;
+}
 function renderAlerts(){
- title("Notificaciones");
+ title("Mis avisos");
  if(!cloud()?.isReady()){content.append(el("p","Verificando cuenta…"));return;}
  if(!cloud().currentClient()){accountForm();return;}
  const state=readState(),markers=state?.markers||{},rows=allNotices().sort((a,b)=>Number(unread(b,markers))-Number(unread(a,markers)));
  const count=rows.filter(n=>unread(n,markers)).length;
- if(count)content.append(button("Marcar todo leído",()=>{markRead(rows);render();}));
+ const toolbar=el("div","","client-notification-toolbar");toolbar.append(uiLabel("span",count?count+" sin leer":"Estás al día","client-notification-count-label"));if(count)toolbar.append(button("Marcar todo leído",()=>{markRead(rows);render();}));content.append(toolbar);
  if(!rows.length){const empty=el("article","","client-v2-record client-empty-state");empty.append(uiLabel("p","Todavía no tienes notificaciones."));content.append(empty);return;}
  for(const n of rows){
   const fresh=unread(n,markers),card=el("article","","client-v2-record client-notification-card");card.dataset.noticeKey=n.key;card.dataset.unread=String(fresh);
-  const heading=el("div","","client-notification-heading");heading.append(uiLabel("strong",n.title),uiLabel("span",fresh?"Nueva":"Leída","client-notification-state"));
-  const actions=el("div","","client-notification-actions");actions.append(button("Ver cita",()=>{markRead([n]);showAppointment(n.row);},"primary"));if(fresh)actions.append(button("Marcar leída",()=>{markRead([n]);render();}));
-  card.append(heading,scheduleLine(n.date,n.time,n.row.duration),el("p",n.row.service+" · "+n.row.professional),actions);content.append(card);
+  const heading=el("div","","client-notification-heading"),symbol=el("span","","client-notification-icon"),copy=el("div","","client-notification-copy");
+  symbol.setAttribute("aria-hidden","true");symbol.textContent="✓";
+  copy.append(uiLabel("strong",n.title),el("small",data.branding?.brandName||data.name||data.branch?.name||"SAMBRIX"));
+  heading.append(symbol,copy,uiLabel("span",fresh?"Nueva":"Leída","client-notification-state"));
+  const actions=el("div","","client-notification-actions");actions.append(button("Ver cita",()=>{markRead([n]);showAppointment(n.row);},"secondary"));if(fresh)actions.append(button("Marcar leída",()=>{markRead([n]);render();}));
+  const state=uiLabel("span",n.row.r.status==="Confirmada"&&n.row.kind==="direct"?"Agendada":n.row.r.status==="Aprobada"?"Confirmada":n.row.r.status,"client-v2-state client-notice-status");
+  card.dataset.appointmentStatus=n.row.r.status;card.append(heading,scheduleLine(n.date,n.time,n.row.duration),el("p",n.row.service+" · "+n.row.professional),state);
+  if(n.row.kind==="direct"&&n.key===n.row.key){card.append(uiLabel("p","Cita programada por la empresa.","client-direct-info"),directActions(n.row,n));}
+  card.append(actions);content.append(card);
  }
 }
 function title(s,p=""){content.append(el("h2",s));if(p)content.append(el("p",p,"client-v2-muted"));}
@@ -124,7 +157,7 @@ function renderAppointments(){
     if(kind==="direct"){
       const card=el("article","","client-v2-record client-direct-appointment");card.dataset.directAppointmentId=r.id;card.dataset.appointmentStatus=r.status;card.dataset.appointmentKey=row.key;
       card.append(scheduleLine(r.date,r.time,row.duration),el("p",row.service+" · "+row.professional),el("span",r.status==="Pendiente"?"Pendiente de confirmación":r.status,"client-v2-state"),el("p","Cita agendada por el negocio","client-v2-muted"));
-      if(["Pendiente","Confirmada"].includes(r.status))card.append(el("p","Para cambiar o cancelar esta cita, contacta al negocio.","client-v2-muted"));
+      if(["Pendiente","Confirmada"].includes(r.status))card.append(directActions(row));
       content.append(card);continue;
     }const card=el("article","","client-v2-record");card.dataset.appointmentKey=row.key;card.append(scheduleLine(r.date,r.time,row.duration),el("p",row.service+" · "+row.professional),el("span",r.status==="Pendiente"?"Pendiente de confirmación":r.status==="Aprobada"?"Confirmada":r.status||"Sin estado","client-v2-state"));card.dataset.bookingStatus=r.status||"";
     const pending=pendingChange(row,changes);
@@ -151,7 +184,7 @@ function render(){if(!root||!root.isConnected)return;headerRender();updateAlerts
 async function boot(){
   for(const x of ["sambrixPortal","loginView","adminApp","clientApp"])document.getElementById(x)?.classList.add("hidden");
   document.body.dataset.sambrixPublicV2="true";root=el("main","","client-v2");root.id="sambrixClientV2";header=el("header");notice=el("p","","client-v2-notice");notice.setAttribute("role","status");content=el("section","","client-v2-content");nav=el("nav");nav.setAttribute("aria-label","Navegación de cliente");
-  for(const [v,label] of [["home","Inicio"],["book","Reservar"],["appointments","Mis citas"],["profile","Mi cuenta"]]){const b=button(label,()=>route(v));b.dataset.view=v;nav.append(b);}const language=el("select");language.id="clientLanguageSelect";language.setAttribute("aria-label","Language");language.className="client-language";for(const [v,label] of [["es","Español"],["en","English"],["pt-BR","Português"]])language.append(new Option(label,v));language.value=window.SambrixLanguage?.language||"es";const tools=el("div","","client-v2-toolbar");tools.append(language);alertsButton=button("",()=>route("alerts"),"client-alerts-button");alertsButton.append(el("span","Avisos"),alertsCount=el("span","0","client-alert-count"));alertsCount.hidden=true;alertsCount.setAttribute("aria-live","polite");tools.append(alertsButton);window.SambrixPWA?.mount(tools);const top=el("div","","client-v2-top");top.append(header,tools);root.append(top,notice,content,nav);document.body.append(root);title("Cargando negocio…");
+  for(const [v,label] of [["home","Inicio"],["book","Reservar"],["appointments","Mis citas"],["profile","Mi cuenta"]]){const b=button(label,()=>route(v));b.dataset.view=v;nav.append(b);}const language=el("select");language.id="clientLanguageSelect";language.setAttribute("aria-label","Language");language.className="client-language";for(const [v,label] of [["es","Español"],["en","English"],["pt-BR","Português"]])language.append(new Option(label,v));language.value=window.SambrixLanguage?.language||"es";const tools=el("div","","client-v2-toolbar");tools.append(language);alertsButton=button("",()=>route("alerts"),"client-alerts-button");const bell=el("span","","client-bell-icon");bell.setAttribute("aria-hidden","true");bell.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>';alertsButton.append(bell,el("span","Avisos"),alertsCount=el("span","0","client-alert-count"));alertsCount.hidden=true;alertsCount.setAttribute("aria-live","polite");tools.append(alertsButton);window.SambrixPWA?.mount(tools);const top=el("div","","client-v2-top");top.append(header,tools);root.append(top,notice,content,nav);document.body.append(root);title("Cargando negocio…");
   for(let i=0;i<100&&!cloud();i++)await new Promise(r=>setTimeout(r,100));
   if(!cloud()){message("No se pudo iniciar el servicio de cuentas. Recarga la página.",true);return;}
   document.addEventListener("sambrix-client-cloud-change",()=>{updateAlerts();if(!busy){if(bookingId&&!notice.classList.contains("error")&&(notice.textContent.startsWith("Solicitud recibida")||notice.textContent.startsWith("Tu cita")||notice.textContent.startsWith("Tu servicio")||notice.textContent.startsWith("El negocio")))syncBookingNotice();if(mode==="appointments"||mode==="alerts"||mode==="profile"||mode==="book"&&step===4)render();}});

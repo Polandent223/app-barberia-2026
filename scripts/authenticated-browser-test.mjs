@@ -459,6 +459,20 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   await clickText(page,"#sambrixClientV2 .client-v2-content button","Marcar todo leído");assert.equal(await page.$eval(alerts,e=>e.dataset.unread),"0");
   await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>SambrixClientCloud?.currentClient()?.directAppointments?.length,{timeout:30000});await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});assert.equal(await page.$eval(directNotice,e=>e.dataset.unread),"false");
   await clickText(page,directNotice+" button","Ver cita");await page.waitForSelector(directSelector,{visible:true});
+  // Verify direct confirmation and change reach the owner inbox; the customer cannot edit a reserved slot.
+  await owner.page.evaluate(()=>App.go("bookingInbox"));
+  await clickText(page,directSelector+" button","Confirmar asistencia");
+  await owner.page.waitForFunction(()=>document.querySelector("#bookingInboxList [data-direct-inbox]")?.textContent.includes("Confirmar asistencia"),{timeout:30000});
+  await clickText(owner.page,"#bookingInboxList [data-direct-inbox] button","Recibido");
+  await page.waitForFunction(sel=>document.querySelector(sel)?.textContent.includes("Asistencia confirmada"),{timeout:30000},directSelector);
+  await page.click(directSelector+" .client-direct-change summary");await page.waitForSelector(directSelector+" .client-direct-change input[type=date]",{visible:true});
+  await page.$eval(directSelector+" .client-direct-change input[type=date]",e=>e.value="2099-06-17");
+  await page.$eval(directSelector+" .client-direct-change input[type=time]",e=>e.value="12:00");
+  await clickText(page,directSelector+" .client-direct-change button","Enviar solicitud");
+  await owner.page.waitForFunction(()=>document.querySelector("#bookingInboxList [data-direct-inbox]")?.textContent.includes("Reprogramar"),{timeout:30000});
+  assert.equal((await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments.find(a=>a.id===manualId).time,"11:30");
+  await clickText(owner.page,"#bookingInboxList [data-direct-inbox] button","Aprobar");
+  await page.waitForFunction(sel=>document.querySelector(sel)?.textContent.includes("12:00"),{timeout:30000},directSelector);
   // A confirmed appointment managed directly remains synchronized after an edit.
   await owner.page.waitForFunction(id=>SaaSCloudProduction.isTenantReady(id)&&!SambrixClientIdentity.status().busy,{timeout:30000},BUSINESS);
   await owner.page.evaluate(id=>{const a=App.db.appointments.find(a=>a.id===id);a.status="Cancelada";App.persist();},manualId);

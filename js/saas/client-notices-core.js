@@ -29,7 +29,7 @@ export function timeRange(time,duration){
  return {start:time,end:padded(Math.floor(end/60)%24)+":"+padded(end%60),nextDay:end>=1440};
 }
 export function pendingChange(row,changes){
- return row.kind==="request"&&activeStatus(row.r.status)&&changes.some(x=>x.bookingRequestId===row.r.id&&x.status==="Pendiente");
+ return activeStatus(row.r.status)&&changes.some(x=>(row.kind==="request"?x.bookingRequestId===row.r.id:x.directAppointmentId===row.r.id&&x.oldDate===row.r.date&&x.oldTime===row.r.time)&&x.status==="Pendiente"&&x.type!=="confirm");
 }
 // Hash only the current version; IDs and read versions stay on this device.
 function version(values){let h=2166136261;for(const ch of JSON.stringify(values)){h^=ch.codePointAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
@@ -43,8 +43,8 @@ export function accountNotices(rows,changes){
  }
  for(const c of changes){
   if(!["Aprobada","Rechazada"].includes(c.status))continue;
-  const row=rows.find(x=>x.kind==="request"&&x.r.id===c.bookingRequestId);if(!row)continue;
-  const title=c.status==="Rechazada"?"Solicitud de cambio rechazada":c.type==="cancel"?"Cancelación aprobada":"Reprogramación aprobada";
+  const row=rows.find(x=>x.kind==="request"?x.r.id===c.bookingRequestId:x.r.id===c.directAppointmentId);if(!row)continue;
+  const title=c.type==="confirm"?(c.status==="Rechazada"?"Confirmación no aceptada":"Asistencia confirmada"):c.status==="Rechazada"?"Solicitud de cambio rechazada":c.type==="cancel"?"Cancelación aprobada":"Reprogramación aprobada";
   // For an approved change show the approved new date/time; for cancellation and rejection show the current appointment.
   result.push({key:"change:"+c.id,version:version([c.status,c.newDate,c.newTime,c.resolvedAt||""]),title,row,date:c.status==="Aprobada"&&c.type==="reschedule"?c.newDate||row.r.date:row.r.date,time:c.status==="Aprobada"&&c.type==="reschedule"?c.newTime||row.r.time:row.r.time});
  }

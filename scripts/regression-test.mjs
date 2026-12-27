@@ -200,3 +200,16 @@ test("client notices reflect current appointments, group active dates first, and
  assert.equal(notices.filter(n=>unread(n,readMarkers(storage,markerKey("other","yexi")))).length,2);
  assert.equal(notices.filter(n=>unread(n,readMarkers(storage,markerKey("style","other")))).length,2);
 });
+
+test("direct appointment requests keep the original schedule until business resolution",async()=>{
+ const {appointmentRows,pendingChange,accountNotices}=await import("../js/saas/client-notices-core.js");
+ const appointment={id:"manual",date:"2099-06-15",time:"10:00",status:"Confirmada",service:"Corte",professional:"Ana",duration:30};
+ const row=appointmentRows([], [appointment], {})[0];
+ const change={id:"change",directAppointmentId:"manual",type:"reschedule",oldDate:appointment.date,oldTime:appointment.time,newDate:"2099-06-16",newTime:"11:00",status:"Pendiente"};
+ assert.equal(pendingChange(row,[change]),true);assert.equal(row.r.time,"10:00");
+ assert.equal(pendingChange(row,[{...change,oldTime:"08:00"}]),false);
+ const confirmation={...change,id:"confirm",type:"confirm",status:"Aprobada",newDate:"",newTime:""};
+ assert.equal(pendingChange(row,[{...confirmation,status:"Pendiente"}]),false);
+ assert.ok(accountNotices([row],[confirmation]).some(n=>n.title==="Asistencia confirmada"));
+ assert.ok(accountNotices([row],[{...change,status:"Aprobada"}]).some(n=>n.title==="Reprogramación aprobada"&&n.time==="11:00"));
+});

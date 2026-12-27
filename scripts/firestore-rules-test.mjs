@@ -350,3 +350,26 @@ test("commercial invitations are single-use and applications private",async()=>{
  await assertSucceeds(updateDoc(app(root,id),{status:"Aprobada",reviewNote:"QA",reviewedAt:serverTimestamp(),reviewedBy:"root"}));
  await assertSucceeds(getDoc(app(root,id)));
 });
+
+test("direct appointment responses require the verified account and cannot modify the appointment",async()=>{
+ const uid="directQA",other="directOtherQA",date="2099-07-10",time="10:00";
+ await seedClient(uid);await seedClient(other);
+ const db=actor(uid),request=(who,key)=>publicDoc(who,"one","booking_change_requests",key);
+ await env.withSecurityRulesDisabled(async ctx=>{
+  await updateDoc(publicDoc(ctx.firestore(),"one","client_accounts",uid),{directAppointments:[{id:"direct-qa",date,time,status:"Confirmada",service:"QA",professional:"QA",duration:30}]});
+ });
+ const base=()=>({clientUid:uid,clientId:"client_"+uid,directAppointmentId:"direct-qa",appointmentIndex:0,type:"confirm",oldDate:date,oldTime:time,newDate:"",newTime:"",status:"Pendiente",createdAt:serverTimestamp()});
+ await assertSucceeds(setDoc(request(db,"direct-confirm"),base()));
+ await assertSucceeds(setDoc(request(db,"direct-change"),{...base(),type:"reschedule",newDate:"2099-07-11",newTime:"11:00"}));
+ await assertSucceeds(setDoc(request(db,"direct-cancel"),{...base(),type:"cancel"}));
+ await assertFails(setDoc(request(db,"direct-wrong-id"),{...base(),directAppointmentId:"another"}));
+ await assertFails(setDoc(request(db,"direct-wrong-index"),{...base(),appointmentIndex:1}));
+ await assertFails(setDoc(request(db,"direct-wrong-time"),{...base(),oldTime:"11:00"}));
+ await assertFails(setDoc(request(db,"direct-approved"),{...base(),status:"Aprobada"}));
+ await assertFails(setDoc(request(actor(other),"direct-cross-account"),{...base(),clientUid:other,clientId:"client_"+other}));
+ await assertFails(getDoc(request(actor(other),"direct-confirm")));
+ await assertFails(updateDoc(request(db,"direct-confirm"),{status:"Aprobada"}));
+ await assertFails(updateDoc(publicDoc(db,"one","client_accounts",uid),{directAppointments:[]}));
+ await assertFails(updateDoc(request(actor("other"),"direct-confirm"),{status:"Aprobada"}));
+ await assertSucceeds(updateDoc(request(actor("owner"),"direct-confirm"),{status:"Aprobada",resolvedAt:"2099-07-01"}));
+});

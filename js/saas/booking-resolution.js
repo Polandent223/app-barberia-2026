@@ -31,6 +31,24 @@ async function resolve(requestId,kind,approve,reason=""){
       const changeSnap=changeRef?await tx.get(changeRef):null;
       if(changeRef&&!changeSnap.exists())throw Error("Solicitud de cambio no encontrada.");
       const change=changeSnap?.data(),rid=change?change.bookingRequestId:requestId;
+      if(change?.directAppointmentId){
+        if(change.status!=="Pendiente")throw Error("La solicitud ya fue resuelta.");
+        if(!approve){tx.update(changeRef,{status:"Rechazada",reason,resolvedAt:new Date().toISOString()});return;}
+        const sr=stateRef(id,"schedule"),cr=stateRef(id,"crm"),fr=stateRef(id,"config"),pr=stateRef(id,"staff"),accountRef=publicRef(id,"client_accounts",change.clientUid);
+        const [ss,cs,fs,ps,account]=await Promise.all([sr,cr,fr,pr,accountRef].map(r=>tx.get(r)));
+        check(id,actor);
+        const schedule=state(ss,id),crm=state(cs,id),config=state(fs,id),staff=ps.exists()?state(ps,id):{};
+        const clients=crm.clients.filter(c=>c.firebaseUid===change.clientUid&&(c.clientLinkVerified===true||c.id==="client_"+change.clientUid&&c.source==="App Cliente"));
+        const appt=schedule.appointments.find(a=>a.id===change.directAppointmentId);
+        if(clients.length!==1||!account.exists()||account.data().status!=="Activo"||account.data().clientId!==change.clientId||!appt||appt.clientId!==clients[0].id||appt.publicRequestId||!["Pendiente","Confirmada"].includes(appt.status)||appt.date!==change.oldDate||appt.time!==change.oldTime)throw Error("La cita cambió o no está vinculada a esta cuenta. Rechaza la solicitud y revisa la agenda.");
+        if(change.type==="reschedule"){
+          if(!available(availability(config,staff,schedule,appt.id),appt.serviceId,appt.barberId,change.newDate,change.newTime))throw Error("El nuevo horario está ocupado o fuera del turno.");
+          appt.date=change.newDate;appt.time=change.newTime;
+        }else if(change.type==="cancel")appt.status="Cancelada";
+        else if(change.type==="confirm")appt.status="Confirmada";
+        else throw Error("Tipo de solicitud inválido.");
+        writeState(tx,sr,ss,schedule,id,actor);tx.update(changeRef,{status:"Aprobada",resolvedAt:new Date().toISOString()});return;
+      }
       if(change&&change.status!=="Pendiente")throw Error("La solicitud ya fue resuelta.");
       const br=publicRef(id,"booking_requests",rid),bs=await tx.get(br);
       if(!bs.exists())throw Error("Reserva no encontrada.");
@@ -89,6 +107,27 @@ async function resolve(requestId,kind,approve,reason=""){
 }
 function boot(){if(!S()||!A())return;
   S().canManageBookingInbox=permitted;
+  // Render both public-request and direct-appointment replies with text nodes (never interpolate client data into HTML).
+  S().renderBookingChangeInbox=function(){
+    const box=document.getElementById("bookingInboxList");if(!box)return;
+    box.querySelector("[data-direct-inbox]")?.remove();
+    const list=(S().bookingChangeInbox||[]).filter(r=>r.status==="Pendiente");if(!list.length)return;
+    const node=(tag,t="",cls="")=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;return n;};
+    const section=node("section");section.dataset.directInbox="";section.append(node("h3","Solicitudes sobre citas confirmadas","permission-note"));
+    for(const r of list){
+      const booking=(S().bookingInbox||[]).find(x=>x.id===r.bookingRequestId);
+      const appt=(A().db?.appointments||[]).find(x=>x.id===r.directAppointmentId);
+      const client=(A().db?.clients||[]).find(x=>x.id===appt?.clientId&&x.firebaseUid===r.clientUid);
+      const item=node("div","","row booking-request"),copy=node("div"),actions=node("div","","manage-actions");
+      copy.append(node("strong",(r.type==="confirm"?"Confirmar asistencia":r.type==="cancel"?"Cancelar":"Reprogramar")+" · "+(booking?.name||client?.name||"Cliente")),node("small",[r.oldDate,r.oldTime].join(" ")+(r.type==="reschedule"?" → "+r.newDate+" "+r.newTime:"")));
+      if(r.directAppointmentId)copy.append(node("small","Cita agendada por el negocio","muted"));
+      if(permitted()&&(!r.directAppointmentId||["owner","admin","manager"].includes(S()?.session?.role)))for(const [label,yes,cls] of [[r.type==="confirm"?"Recibido":"Aprobar",true,"primary"],["Rechazar",false,"danger"]]){
+        const btn=node("button",label,"btn "+cls+" tiny");btn.type="button";btn.onclick=()=>{if(yes)S().approveBookingChange(r.id);else S().rejectBookingChange(r.id);};actions.append(btn);
+      }
+      item.append(copy,actions);section.append(item);
+    }
+    box.append(section);
+  };
   S().approvePublicBooking=id=>resolve(id,"booking",true);
   S().rejectPublicBooking=id=>{if(!permitted())return;const why=prompt("Motivo del rechazo (opcional)","");if(why!==null)resolve(id,"booking",false,why.slice(0,500));};
   S().approveBookingChange=id=>resolve(id,"change",true);
