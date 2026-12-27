@@ -31,6 +31,21 @@ export function verifyLink(clients,uid,p,clientId,code,actor,at){
  Object.assign(m.client,{firebaseUid:uid,clientLinkVerified:true,clientLinkVerifiedBy:actor,clientLinkVerifiedAt:at});
  return m.client;
 }
+// A direct appointment is visible only from an explicitly verified legacy
+// record or the canonical CRM record created by this very app account.
+export function directAppointments(c,uid,schedule,config){
+ if(!c||c.firebaseUid!==uid||!(c.clientLinkVerified===true||c.id==="client_"+uid&&c.source==="App Cliente"))return [];
+ const statuses=new Set(["Pendiente","Confirmada","Cancelada","Finalizada","Rechazada"]);
+ return (schedule.appointments||[]).filter(a=>a.clientId===c.id&&(!a.businessId||a.businessId===c.businessId)&&!a.publicRequestId&&!String(a.id||"").startsWith("public_")&&typeof a.id==="string"&&a.id&&/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")&&/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time||"")&&statuses.has(a.status)).map(a=>({
+  id:a.id,date:a.date,time:a.time,status:a.status,
+  service:String(config.services?.find(s=>s.id===a.serviceId)?.name||"Servicio"),
+  professional:String(config.barbers?.find(p=>p.id===a.barberId)?.name||"Profesional")
+ })).sort((a,b)=>(b.date+" "+b.time).localeCompare(a.date+" "+a.time)||a.id.localeCompare(b.id)).slice(0,100);
+}
+export function directAppointmentsChanged(previous,next){
+ const key=rows=>JSON.stringify((Array.isArray(rows)?rows:[]).map(a=>[a.id,a.date,a.time,a.status,a.service,a.professional]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+ return key(previous)!==key(next);
+}
 export function projection(c,uid,schedule,config,allowHistory=true){
  const completed=(schedule.appointments||[]).filter(a=>a.clientId===c.id&&a.status==="Finalizada");
  // Legacy history is not exposed until an authorized operator verifies ownership.
@@ -40,5 +55,6 @@ export function projection(c,uid,schedule,config,allowHistory=true){
  const allPublic=own.length===completed.length&&Number(c.visits||0)===own.length;
  const exact=verified||allPublic;
  return {linkedClientId:c.id,linkVerified:verified,points:exact?Math.max(0,Number(c.points)||0):0,visits:exact?Math.max(0,Number(c.visits)||0):own.length,lastVisit:exact?String(c.lastVisit||""):own.map(a=>String(a.date||"")).sort().at(-1)||"",
+ directAppointments:directAppointments(c,uid,schedule,config),
  serviceHistory:(allowHistory?eligible:[]).map(a=>({id:String(a.id),date:String(a.date||""),time:String(a.time||""),service:String(config.services?.find(s=>s.id===a.serviceId)?.name||"Servicio"),professional:String(config.barbers?.find(p=>p.id===a.barberId)?.name||"Profesional")})).sort((a,b)=>(b.date+" "+b.time).localeCompare(a.date+" "+a.time)).slice(0,100)};
 }

@@ -155,3 +155,23 @@ test("reminders generate only for tomorrow's open appointments in the business c
   saas.generateNotifications();
   assert.equal(records.length,1);assert.equal(records[0].entityId,"due");assert.equal(records[0].title,"Cita · 2026-12-27 · 10:30");
 });
+
+test("direct appointments belong only to a verified or app-created client and do not duplicate requests",async()=>{
+ const {projection,directAppointmentsChanged,makeClient}=await import("../js/saas/client-identity-core.js");
+ const uid="client-uid",p={clientId:"client_"+uid,name:"Cliente QA",phone:"5551234567",phoneNormalized:"5551234567",status:"Activo"};
+ const client=makeClient("one","branch",uid,p);
+ const item={id:"staff-created",clientId:client.id,businessId:"one",date:"2099-06-16",time:"11:30",status:"Confirmada",serviceId:"s",barberId:"p",note:"Internal note"};
+ const config={services:[{id:"s",name:"Manicura"}],barbers:[{id:"p",name:"Profesional"}]};
+ const schedule={appointments:[item,{...item,id:"public_request",publicRequestId:"request"},{...item,id:"different",clientId:"other"},{...item,id:"different-business",businessId:"two"},{...item,id:"bad-date",date:"n/a"}]};
+ const direct=projection(client,uid,schedule,config,false).directAppointments;
+ assert.deepEqual(direct,[{id:"staff-created",date:"2099-06-16",time:"11:30",status:"Confirmada",service:"Manicura",professional:"Profesional"}]);
+ assert.equal(projection({...client,firebaseUid:"other"},uid,schedule,config).directAppointments.length,0);
+ const existing={...client,id:"legacy",source:"CRM",clientLinkVerified:false};
+ const legacy={appointments:[{...item,clientId:existing.id}]};
+ assert.equal(projection(existing,uid,legacy,config).directAppointments.length,0);
+ assert.equal(projection({...existing,clientLinkVerified:true},uid,legacy,config).directAppointments.length,1);
+ assert.equal(directAppointmentsChanged(direct,[{...direct[0],status:"Cancelada"}]),true);
+ assert.equal(directAppointmentsChanged(undefined,direct),true);
+ assert.equal(directAppointmentsChanged(direct,[]),true);
+ assert.equal(directAppointmentsChanged(direct,[{...direct[0]}]),false);
+});

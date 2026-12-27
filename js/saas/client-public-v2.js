@@ -67,12 +67,19 @@ function syncBookingNotice(){
   message(labels[r.status]||"Consulta el estado en Mis citas.");
 }
 function renderAppointments(){
-  title("Mis citas","Aquí puedes consultar el estado de tus solicitudes.");
+  title("Mis citas");
   if(!cloud()?.isReady()){content.append(el("p","Verificando cuenta…"));return;}
   if(!cloud().currentClient()){accountForm();return;}
   
-  const changes=cloud().changes();
-  for(const r of cloud().bookings()){const card=el("article","","client-v2-record"),s=data.services?.find(x=>x.id===r.serviceId),p=data.barbers?.find(x=>x.id===r.barberId);card.append(el("strong",formatDate(r.date)+" · "+r.time),el("p",(s?.name||"Servicio")+" · "+(p?.name||"Profesional")),el("span",r.status==="Pendiente"?"Pendiente de confirmación":r.status==="Aprobada"?"Confirmada":r.status||"Sin estado","client-v2-state"));card.dataset.bookingStatus=r.status||"";
+  const changes=cloud().changes(),direct=cloud().currentClient().directAppointments||[],bookings=cloud().bookings();
+  const rows=[...bookings.map(r=>({kind:"request",r})),...direct.map(r=>({kind:"direct",r}))].sort((a,b)=>(String(b.r.date||"")+" "+String(b.r.time||"")).localeCompare(String(a.r.date||"")+" "+String(a.r.time||"")));
+  for(const {kind,r} of rows){
+    if(kind==="direct"){
+      const card=el("article","","client-v2-record client-direct-appointment");card.dataset.directAppointmentId=r.id;card.dataset.appointmentStatus=r.status;
+      card.append(el("strong",formatDate(r.date)+" · "+r.time),el("p",(r.service||"Servicio")+" · "+(r.professional||"Profesional")),el("span",r.status==="Pendiente"?"Pendiente de confirmación":r.status,"client-v2-state"),el("p","Cita agendada por el negocio","client-v2-muted"));
+      if(["Pendiente","Confirmada"].includes(r.status))card.append(el("p","Para cambiar o cancelar esta cita, contacta al negocio.","client-v2-muted"));
+      content.append(card);continue;
+    }const card=el("article","","client-v2-record"),s=data.services?.find(x=>x.id===r.serviceId),p=data.barbers?.find(x=>x.id===r.barberId);card.append(el("strong",formatDate(r.date)+" · "+r.time),el("p",(s?.name||"Servicio")+" · "+(p?.name||"Profesional")),el("span",r.status==="Pendiente"?"Pendiente de confirmación":r.status==="Aprobada"?"Confirmada":r.status||"Sin estado","client-v2-state"));card.dataset.bookingStatus=r.status||"";
     const pending=changes.some(x=>x.bookingRequestId===r.id&&x.status==="Pendiente");
     if(pending)card.append(el("p","Tienes una solicitud de cambio pendiente."));
     if(r.status==="Aprobada"&&!pending){
@@ -81,7 +88,7 @@ function renderAppointments(){
       const d=input("date");d.min=clock(data.timezone).date;d.value=r.date;const t=select();const fill=()=>{t.replaceChildren(new Option("Selecciona horario",""));for(const v of slots(data,r.serviceId,r.barberId,d.value))t.append(new Option(v,v));};d.addEventListener("change",fill);fill();
       const change=button("Solicitar reprogramación",()=>action(change,async()=>{if(!t.value)throw Error("Selecciona un horario.");await cloud().requestBookingChange(r.id,"reschedule",d.value,t.value);message("Solicitud de cambio enviada.");}));form.append(field("Nueva fecha",d),field("Nuevo horario",t),change,cancel);card.append(details);
     }content.append(card);}
-  if(!cloud().bookings().length&&!bookingId){const empty=el("article","","client-v2-record client-empty-state");empty.append(el("strong","Todavía no tienes citas."),button("Reservar ahora",()=>{step=1;route("book");},"primary"));content.append(empty);}
+  if(!rows.length&&!bookingId){const empty=el("article","","client-v2-record client-empty-state");empty.append(el("strong","Todavía no tienes citas."),button("Reservar ahora",()=>{step=1;route("book");},"primary"));content.append(empty);}
 }
 function renderProfile(){
   title("Mi cuenta");if(!cloud()?.isReady()){content.append(el("p","Verificando cuenta…"));return;}

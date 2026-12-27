@@ -5,7 +5,7 @@ import {getAuth,setPersistence,browserLocalPersistence,onAuthStateChanged,create
 import {getFirestore,doc,getDoc,getDocFromServer,setDoc,collection,addDoc,query,where,onSnapshot,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 import {available,dayValid,minute} from "./client-booking-core.js?v=2.0.8";
-import {activationCode,safePublicIdentity} from "./client-identity-core.js?v=1";
+import {activationCode,safePublicIdentity,directAppointmentsChanged} from "./client-identity-core.js?v=2";
 
 const appName="sambrix-client-auth";
 const clientApp=getApps().find(a=>a.name===appName)||initializeApp(firebaseConfig,appName);
@@ -24,7 +24,7 @@ const notify=()=>document.dispatchEvent(new Event("sambrix-client-cloud-change")
 function profileRef(businessId,uid){return doc(db,"public_businesses",businessId,"client_accounts",uid)}
 function currentClient(){
   if(!profile||!auth.currentUser||profileBusiness!==bid()||profileUid!==auth.currentUser.uid||profile.status!=="Activo")return null;
-  return {id:profile.clientId||auth.currentUser.uid,name:profile.name||auth.currentUser.displayName||"Cliente",phone:profile.phone||"",points:Number(profile.points||0),visits:Number(profile.visits||0),lastVisit:profile.lastVisit||"",linkVerified:profile.linkVerified===true,activationCode:activationCode(auth.currentUser.uid),serviceHistory:Array.isArray(profile.serviceHistory)?profile.serviceHistory:[]};
+  return {id:profile.clientId||auth.currentUser.uid,name:profile.name||auth.currentUser.displayName||"Cliente",phone:profile.phone||"",points:Number(profile.points||0),visits:Number(profile.visits||0),lastVisit:profile.lastVisit||"",linkVerified:profile.linkVerified===true,activationCode:activationCode(auth.currentUser.uid),serviceHistory:Array.isArray(profile.serviceHistory)?profile.serviceHistory:[],directAppointments:Array.isArray(profile.directAppointments)?profile.directAppointments:[]};
 }
 async function loadProfile(){
   const businessId=bid(),u=auth.currentUser;
@@ -43,7 +43,11 @@ function watchBookings(){
   profileUnsub=onSnapshot(profileRef(businessId,u.uid),{includeMetadataChanges:true},s=>{
     if(bid()!==businessId||auth.currentUser?.uid!==u.uid||s.metadata.fromCache||s.metadata.hasPendingWrites)return;
     if(!s.exists()||s.data().status!=="Activo"){void logout();return;}
-    const next={id:u.uid,...s.data()};if(JSON.stringify(next)!==JSON.stringify(profile)){profileGeneration++;profile=next;profileBusiness=businessId;profileUid=u.uid;notify();}
+    const next={id:u.uid,...s.data()};if(JSON.stringify(next)!==JSON.stringify(profile)){
+      const changed=profileBusiness===businessId&&profileUid===u.uid&&!!profile&&directAppointmentsChanged(profile.directAppointments,next.directAppointments);
+      profileGeneration++;profile=next;profileBusiness=businessId;profileUid=u.uid;window.App?.lookupClientAppointments?.();notify();
+      if(changed)document.dispatchEvent(new CustomEvent("sambrix-pwa-client-change",{detail:{businessId,uid:u.uid}}));
+    }
   },e=>console.warn("[SAMBRIX client profile]",e));
   let oldBookingStates=null,oldChangeStates=null,bookingsDelivered=false,changesDelivered=false;
   const alertStatus=(s,old)=>{if(s.metadata.fromCache||s.metadata.hasPendingWrites)return old;const next=new Map(s.docs.map(d=>[d.id,d.data().status]));if(old&&[...next].some(([id,status])=>old.has(id)&&old.get(id)!==status&&status!=="Pendiente"))document.dispatchEvent(new CustomEvent("sambrix-pwa-client-change",{detail:{businessId,uid:u.uid}}));return next;};
@@ -199,8 +203,9 @@ function installAppBridge(){
     const root=A.byId("clientAppointmentsList");if(!root)return;
     if(!currentClient()){root.innerHTML='<div class="muted">Inicia sesión para ver tus citas.</div>';return}
     const rows=bookings;
+    const direct=currentClient().directAppointments||[];
     const label=s=>s==="Pendiente"?"Pendiente de confirmación":s||"Pendiente";
-    root.innerHTML=rows.map(r=>{const cr=changes.filter(x=>x.bookingRequestId===r.id).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))[0];const pending=cr?.status==="Pendiente";return `<div class="row"><div><strong>${esc(r.date)} ${esc(r.time)}</strong><small>${esc(A.serviceName(r.serviceId))} · ${esc(A.barberName(r.barberId))} · <strong>${esc(label(r.status))}</strong>${cr?` · Solicitud ${esc(cr.type==="cancel"?"cancelación":"reprogramación")}: ${esc(cr.status)}`:""}</small>${r.status==="Pendiente"?'<div class="muted">El negocio todavía debe confirmar esta cita.</div>':''}${r.status==="Rechazada"?`<div class="muted">Solicitud no confirmada${r.reason?`: ${esc(r.reason)}`:""}.</div>`:""}</div>${r.status==="Aprobada"&&!pending?`<div class="request-actions"><button class="btn secondary" onclick="App.requestCloudReschedule('${r.id}')">Reprogramar</button><button class="btn danger" onclick="App.requestCloudCancel('${r.id}')">Cancelar</button></div>`:""}</div>`}).join("")||'<div class="muted">No tienes citas registradas.</div>';
+    root.innerHTML=rows.map(r=>{const cr=changes.filter(x=>x.bookingRequestId===r.id).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))[0];const pending=cr?.status==="Pendiente";return `<div class="row"><div><strong>${esc(r.date)} ${esc(r.time)}</strong><small>${esc(A.serviceName(r.serviceId))} · ${esc(A.barberName(r.barberId))} · <strong>${esc(label(r.status))}</strong>${cr?` · Solicitud ${esc(cr.type==="cancel"?"cancelación":"reprogramación")}: ${esc(cr.status)}`:""}</small>${r.status==="Pendiente"?'<div class="muted">El negocio todavía debe confirmar esta cita.</div>':''}${r.status==="Rechazada"?`<div class="muted">Solicitud no confirmada${r.reason?`: ${esc(r.reason)}`:""}.</div>`:""}</div>${r.status==="Aprobada"&&!pending?`<div class="request-actions"><button class="btn secondary" onclick="App.requestCloudReschedule('${r.id}')">Reprogramar</button><button class="btn danger" onclick="App.requestCloudCancel('${r.id}')">Cancelar</button></div>`:""}</div>`}).join("")+direct.map(a=>`<div class="row"><div><strong>${esc(a.date)} ${esc(a.time)}</strong><small>${esc(a.service)} · ${esc(a.professional)} · <strong>${esc(label(a.status))}</strong></small><div class="muted">Cita agendada por el negocio</div>${["Pendiente","Confirmada"].includes(a.status)?'<div class="muted">Para cambiar o cancelar esta cita, contacta al negocio.</div>':""}</div></div>`).join("")||'<div class="muted">No tienes citas registradas.</div>';
   };
   A.requestCloudCancel=async function(id){if(!confirm("¿Solicitar la cancelación de esta cita?"))return;try{await requestBookingChange(id,"cancel");A.toast("Solicitud de cancelación enviada")}catch(e){A.toast(e?.message||"No se pudo enviar")}};
   A.requestCloudReschedule=async function(id){const b=bookings.find(x=>x.id===id);if(!b)return;const date=prompt("Nueva fecha YYYY-MM-DD",b.date||"");if(!date)return;const time=prompt("Nueva hora HH:MM",b.time||"");if(!time)return;try{await requestBookingChange(id,"reschedule",date,time);A.toast("Solicitud de reprogramación enviada")}catch(e){A.toast(e?.message||"No se pudo enviar")}};

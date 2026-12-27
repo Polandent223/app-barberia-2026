@@ -436,6 +436,28 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   const appointmentDetails='#sambrixClientV2 [data-booking-status="Aprobada"] .client-appointment-actions';await page.waitForSelector(appointmentDetails+" summary",{visible:true});assert.equal(await page.$eval(appointmentDetails,e=>e.open),false);await page.click(appointmentDetails+" summary");await page.waitForSelector(appointmentDetails+' input[type="date"]',{visible:true});await page.click(appointmentDetails+" summary");
   await page.waitForFunction(()=>window.qaClientStatusChanges>0,{timeout:20000});
   const confirmed=(await snap.docs[0].ref.get()).data();assert.equal(confirmed.status,"Aprobada");const schedule=(await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments;assert.equal(schedule.filter(a=>a.publicRequestId===requestId&&a.status==="Confirmada").length,1);
+  // Create a separate appointment from the actual company form.
+  await owner.page.waitForFunction(uid=>App.db.clients.some(c=>c.firebaseUid===uid),{timeout:30000},seed.users.client.uid);
+  const clientId=await owner.page.evaluate(uid=>App.db.clients.find(c=>c.firebaseUid===uid)?.id,seed.users.client.uid);assert.ok(clientId);
+  const beforeDirect=await page.evaluate(()=>window.qaClientStatusChanges);
+  await owner.page.evaluate(()=>App.go("citas"));await owner.page.waitForSelector("#citas.active",{visible:true,timeout:15000});
+  await clickWhenTenantReady(owner.page,"#toggleAppointmentForm",BUSINESS);await owner.page.waitForSelector("#appointmentForm:not(.hidden)",{visible:true});
+  await owner.page.select("#apptClient",clientId);await owner.page.select("#apptBarber","p1");await owner.page.select("#apptService","s1");await owner.page.select("#apptStatus","Confirmada");
+  await owner.page.evaluate(()=>{document.getElementById("apptDate").value="2099-06-16";document.getElementById("apptTime").value="11:30";});
+  await clickWhenTenantReady(owner.page,"#saveAppointmentBtn",BUSINESS);
+  const directSelector="#sambrixClientV2 .client-direct-appointment";
+  await page.waitForSelector(directSelector,{visible:true,timeout:30000});assert.equal(await page.$eval(directSelector,e=>e.dataset.appointmentStatus),"Confirmada");
+  assert.match(await page.$eval(directSelector,e=>e.textContent),/11:30.*Cita agendada por el negocio/);
+  assert.equal(await page.$$eval('#sambrixClientV2 [data-booking-status="Aprobada"]',e=>e.length),1);
+  await page.waitForFunction(before=>window.qaClientStatusChanges>before,{timeout:20000},beforeDirect);
+  const manualId=await page.$eval(directSelector,e=>e.dataset.directAppointmentId);
+  const accountRef=seed.db.doc("public_businesses/"+BUSINESS+"/client_accounts/"+seed.users.client.uid);
+  const directData=(await accountRef.get()).data().directAppointments;assert.equal(directData.filter(a=>a.id===manualId).length,1);assert.equal(directData[0].note,undefined);
+  // A confirmed appointment managed directly remains synchronized after an edit.
+  await owner.page.waitForFunction(id=>SaaSCloudProduction.isTenantReady(id)&&!SambrixClientIdentity.status().busy,{timeout:30000},BUSINESS);
+  await owner.page.evaluate(id=>{const a=App.db.appointments.find(a=>a.id===id);a.status="Cancelada";App.persist();},manualId);
+  await page.waitForFunction(id=>document.querySelector("#sambrixClientV2 .client-direct-appointment[data-direct-appointment-id='"+id+"']")?.dataset.appointmentStatus==="Cancelada",{timeout:30000},manualId);
+  console.log("QA direct appointment: company creation, private client display, change event, cancellation and no duplicate public request.");
   await clickText(page,"#sambrixClientV2 nav button","Mi cuenta");await page.waitForSelector("#sambrixClientV2 .client-v2-profile",{visible:true});assert.equal(await page.$eval("#sambrixClientV2 details.client-history-link",e=>e.open),false);assert.equal(await page.$eval("#sambrixClientV2 .client-profile-metrics",e=>e.children.length),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&getComputedStyle(document.getElementById("adminApp")).display==="none"),true);
   console.log("QA UI CLIENT: layout 320/360/430, solicitud móvil, aprobación del propietario, cambio de estado en vivo y perfil privado verificados en Firestore aislado.");
