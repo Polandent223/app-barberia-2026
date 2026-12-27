@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {runInNewContext} from "node:vm";
 import {readFileSync,existsSync} from "node:fs";
 import {cents,addMonths,renewalDate,paymentAmount,commercialState} from "../js/saas/commercial-core.js";
 import {available,slots,dayValid} from "../js/saas/client-booking-core.js";
@@ -113,4 +114,44 @@ test("automatic collections require explicit consent and never suspend ineligibl
  assert.equal(canAutoSuspend({commercialAutomationEnabled:false},policy,account,day),false);
  assert.equal(canAutoSuspend(flags,policy,account,"2026-11-27"),false);
  assert.equal(canAutoSuspend(flags,policy,account,"invalid"),false);
+});
+
+// Run the real notification module against isolated in-memory state.
+test("appointment reminders follow business calendar, not UTC or device midnight",()=>{
+  const saas={renderAll(){},notifications:[]};
+  runInNewContext(read("js/saas/sambrix-notifications.js"),{SaaS:saas});
+  const late=new Date("2026-12-27T02:03:00Z");
+  assert.equal(saas.notificationTomorrow(late,"America/Sao_Paulo"),"2026-12-27");
+  assert.equal(saas.notificationTomorrow(late,"America/Caracas"),"2026-12-27");
+  assert.equal(saas.notificationTomorrow(late,"UTC"),"2026-12-28");
+  assert.equal(saas.notificationTomorrow(new Date("2026-12-31T23:30:00Z"),"America/Sao_Paulo"),"2027-01-01");
+  assert.equal(saas.notificationTitle({type:"appointment",key:"appt:biz:a:2026-12-28",title:"Cita mañana · 10:30"}),"Cita · 2026-12-28 · 10:30");
+  assert.equal(saas.notificationTitle({type:"booking",key:"booking:b:1",title:"Nueva solicitud"}),"Nueva solicitud");
+});
+test("notification inbox and mark-all are restricted to the active business",()=>{
+  const nodes=new Map(),document={getElementById:id=>{if(!nodes.has(id))nodes.set(id,{value:"",textContent:"",innerHTML:""});return nodes.get(id);}};
+  const n1={id:"1",businessId:"a",type:"appointment",title:"Cita",message:"<img src=x>",active:true,read:false},
+        n2={id:"2",businessId:"b",type:"booking",title:"Private second business",active:true,read:false},
+        n3={id:"3",businessId:"a",type:"appointment",title:"Inactive",active:false,read:false};
+  const saas={session:{role:"owner",businessId:"a"},notifications:[n1,n2,n3],renderAll(){}};
+  runInNewContext(read("js/saas/sambrix-notifications.js"),{SaaS:saas,document,localStorage:{setItem(){}}});
+  saas.renderNotifications();
+  assert.equal(nodes.get("notifUnreadCount").textContent,1);
+  assert.equal(nodes.get("notifAppointmentCount").textContent,1);
+  assert.match(nodes.get("notificationsList").innerHTML,/&lt;img src=x&gt;/);
+  assert.doesNotMatch(nodes.get("notificationsList").innerHTML,/Private second business|Inactive/);
+  saas.toggleNotificationRead("2");assert.equal(n2.read,false);
+  saas.markAllNotificationsRead();assert.equal(n1.read,true);assert.equal(n2.read,false);
+  saas.session={role:"owner",businessId:"b"};saas.renderNotifications();
+  assert.match(nodes.get("notificationsList").innerHTML,/Private second business/);
+  saas.session={role:"guest",businessId:""};saas.renderNotifications();assert.equal(nodes.get("notifUnreadCount").textContent,0);
+});
+
+test("reminders generate only for tomorrow's open appointments in the business calendar",()=>{
+  const FixedDate=class extends Date{constructor(...args){super(...(args.length?args:["2026-12-27T02:03:00Z"]));}};
+  const records=[],saas={session:{role:"owner",businessId:"a"},db:{businesses:[{id:"a",timezone:"America/Sao_Paulo"}]},getContext:()=>({businessId:"a"}),renderAll(){},loadTenantState:()=>({clients:[],products:[],appointments:[{id:"due",date:"2026-12-27",time:"10:30",status:"Confirmada"},{id:"later",date:"2026-12-28",status:"Confirmada"},{id:"done",date:"2026-12-27",status:"Finalizada"}]}),daysUntil:()=>null};
+  runInNewContext(read("js/saas/sambrix-notifications.js"),{SaaS:saas,Date:FixedDate});
+  saas.pushNotification=n=>records.push(n);saas.saveNotifications=()=>{};saas.renderNotifications=()=>{};
+  saas.generateNotifications();
+  assert.equal(records.length,1);assert.equal(records[0].entityId,"due");assert.equal(records[0].title,"Cita · 2026-12-27 · 10:30");
 });

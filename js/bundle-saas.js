@@ -1586,12 +1586,39 @@ SaaS.pushNotification=function(n){
   SaaS.notifications.push(item);SaaS.saveNotifications();return item;
 };
 
+// Calendar dates must be advanced in the business's timezone, not in UTC.
+SaaS.notificationTomorrow=function(now=new Date(),zone){
+  let y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate();
+  try{
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone||undefined,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+    const p=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+    y=Number(p.year);m=Number(p.month);d=Number(p.day);
+  }catch{/* Invalid legacy timezone: use the device's calendar. */}
+  return new Date(Date.UTC(y,m-1,d+1)).toISOString().slice(0,10);
+};
+SaaS.notificationTitle=function(n){
+  // Old notifications retain their original timestamp and read state.
+  // Recover the appointment date from the existing reminder key.
+  const match=String(n.key||"").match(/:(\d{4}-\d{2}-\d{2})$/);
+  const title=String(n.title||"");
+  return n.type==="appointment"&&match&&title.startsWith("Cita mañana · ")?title.replace("Cita mañana · ","Cita · "+match[1]+" · "):title;
+};
+SaaS.notificationVisible=function(n){
+  const s=SaaS.session||{};
+  if(!n||n.active===false)return false;
+  if(s.role==="superadmin")return true;
+  return ["owner","admin","manager","reception","cashier","barber"].includes(s.role)&&!!s.businessId&&n.businessId===s.businessId;
+};
+SaaS.notificationText=function(value){
+  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+};
 SaaS.generateNotifications=function(){
-  const today=new Date();
   const currentId=SaaS.getContext?.()?.businessId||"";
+  const s=SaaS.session||{};
+  if(s.role!=="superadmin"&&(!s.businessId||s.businessId!==currentId||!SaaS.notificationVisible({businessId:currentId})))return SaaS.renderNotifications();
 
   // Subscription alerts
-  (SaaS.db.businesses||[]).forEach(b=>{
+  (SaaS.db.businesses||[]).filter(b=>SaaS.notificationVisible({businessId:b.id})).forEach(b=>{
     const days=SaaS.daysUntil?.(b.nextPayment);
     if(days!==null&&days>=0&&days<=7){
       SaaS.pushNotification({type:"subscription",businessId:b.id,entityId:b.id,key:`subscription:${b.id}:${b.nextPayment}`,title:`${b.name}: suscripción próxima a vencer`,message:`Vence ${b.nextPayment} (${days} día(s)).`,action:"saasSubscriptions"});
@@ -1604,15 +1631,15 @@ SaaS.generateNotifications=function(){
   // Current business appointments and stock
   if(currentId){
     const data=SaaS.loadTenantState?.(currentId)||window.App?.db||{};
-    const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
-    const tdate=tomorrow.toISOString().slice(0,10);
+    const business=(SaaS.db.businesses||[]).find(b=>b.id===currentId);
+    const tdate=SaaS.notificationTomorrow(new Date(),business?.timezone);
 
-    (data.appointments||[]).filter(a=>a.date===tdate&&a.status!=="Cancelada").forEach(a=>{
+    (data.appointments||[]).filter(a=>a.date===tdate&&!["Cancelada","Finalizada"].includes(a.status)).forEach(a=>{
       const client=(data.clients||[]).find(c=>c.id===a.clientId);
       SaaS.pushNotification({
         type:"appointment",businessId:currentId,entityId:a.id,
         key:`appt:${currentId}:${a.id}:${a.date}`,
-        title:`Cita mañana · ${a.time||""}`,
+        title:`Cita · ${a.date} · ${a.time||""}`,
         message:`${client?.name||"Cliente"} · ${SaaS.serviceName?.(a.serviceId)||a.serviceId||"Servicio"}`,
         action:"citas"
       });
@@ -1647,15 +1674,15 @@ SaaS.renderNotifications=function(){
   const box=document.getElementById("notificationsList");if(!box)return;
   const type=document.getElementById("notifTypeFilter")?.value||"";
   const read=document.getElementById("notifReadFilter")?.value||"";
-  const rows=[...SaaS.notifications].filter(n=>n.active!==false).reverse().filter(n=>{
+  const visible=SaaS.notifications.filter(SaaS.notificationVisible);
+  const rows=[...visible].reverse().filter(n=>{
     return (!type||n.type===type)&&(!read||(read==="read"?n.read:!n.read));
   });
 
-  const unread=SaaS.notifications.filter(n=>n.active!==false&&!n.read).length;
-  const currentId=SaaS.getContext?.()?.businessId||"";
-  const appts=SaaS.notifications.filter(n=>n.type==="appointment"&&!n.read&&(n.businessId===currentId||!currentId)).length;
-  const stock=SaaS.notifications.filter(n=>n.type==="stock"&&!n.read&&(n.businessId===currentId||!currentId)).length;
-  const subs=SaaS.notifications.filter(n=>n.type==="subscription"&&!n.read).length;
+  const unread=visible.filter(n=>!n.read).length;
+  const appts=visible.filter(n=>n.type==="appointment"&&!n.read).length;
+  const stock=visible.filter(n=>n.type==="stock"&&!n.read).length;
+  const subs=visible.filter(n=>n.type==="subscription"&&!n.read).length;
 
   document.getElementById("notifUnreadCount")&&(document.getElementById("notifUnreadCount").textContent=unread);
   document.getElementById("notifAppointmentCount")&&(document.getElementById("notifAppointmentCount").textContent=appts);
@@ -1667,8 +1694,8 @@ SaaS.renderNotifications=function(){
   box.innerHTML=rows.map(n=>`<div class="row notification-row ${n.type} ${n.read?"":"unread"}">
     <div class="notification-icon">${icons[n.type]||"!"}</div>
     <div class="notification-body">
-      <strong>${n.title}</strong><small>${n.message}</small>
-      <div class="notification-meta">${n.businessName||"SAMBRIX"} · ${new Date(n.createdAt).toLocaleString()}</div>
+      <strong>${SaaS.notificationText(SaaS.notificationTitle(n))}</strong><small>${SaaS.notificationText(n.message)}</small>
+      <div class="notification-meta">${SaaS.notificationText(n.businessName||"SAMBRIX")} · ${new Date(n.createdAt).toLocaleString()}</div>
     </div>
     <div class="manage-actions">
       ${n.action?`<button class="btn secondary tiny" onclick="SaaS.openNotification('${n.id}')" data-ui-label>Abrir</button>`:""}
@@ -1683,7 +1710,7 @@ SaaS.renderNotifications=function(){
 };
 
 SaaS.openNotification=function(id){
-  const n=SaaS.notifications.find(x=>x.id===id);if(!n)return;
+  const n=SaaS.notifications.find(x=>x.id===id&&SaaS.notificationVisible(x));if(!n)return;
   n.read=true;SaaS.saveNotifications();
   if(n.businessId&&SaaS.db.businesses.some(b=>b.id===n.businessId)&&SaaS.getContext()?.businessId!==n.businessId){
     SaaS.enterBusiness?.(n.businessId);
@@ -1693,12 +1720,12 @@ SaaS.openNotification=function(id){
 };
 
 SaaS.toggleNotificationRead=function(id){
-  const n=SaaS.notifications.find(x=>x.id===id);if(!n)return;
+  const n=SaaS.notifications.find(x=>x.id===id&&SaaS.notificationVisible(x));if(!n)return;
   n.read=!n.read;SaaS.saveNotifications();SaaS.renderNotifications();
 };
 
 SaaS.markAllNotificationsRead=function(){
-  SaaS.notifications.forEach(n=>n.read=true);SaaS.saveNotifications();SaaS.renderNotifications();
+  SaaS.notifications.filter(SaaS.notificationVisible).forEach(n=>n.read=true);SaaS.saveNotifications();SaaS.renderNotifications();
 };
 
 SaaS.copyTemplate=async function(id){
