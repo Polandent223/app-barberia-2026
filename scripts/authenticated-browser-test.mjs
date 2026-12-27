@@ -457,7 +457,7 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   await page.waitForFunction(sel=>Number(document.querySelector(sel)?.dataset.unread)>=2,{timeout:30000},alerts);await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});
   assert.match(await page.$eval(directNotice,e=>e.textContent),/16 de junio de 2099.*11:30 – \d{2}:\d{2}/);
   await clickText(page,"#sambrixClientV2 .client-v2-content button","Marcar todo leído");assert.equal(await page.$eval(alerts,e=>e.dataset.unread),"0");
-  await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>SambrixClientCloud?.currentClient()?.directAppointments?.length,{timeout:30000});await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});assert.equal(await page.$eval(directNotice,e=>e.dataset.unread),"false");
+  await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>window.SambrixClientCloud?.currentClient()?.directAppointments?.length,{timeout:30000});await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});assert.equal(await page.$eval(directNotice,e=>e.dataset.unread),"false");
   await clickText(page,directNotice+" button","Ver cita");await page.waitForSelector(directSelector,{visible:true});
   // Verify direct confirmation and change reach the owner inbox; the customer cannot edit a reserved slot.
   await owner.page.evaluate(()=>App.go("bookingInbox"));
