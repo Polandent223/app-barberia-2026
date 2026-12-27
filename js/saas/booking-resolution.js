@@ -115,7 +115,7 @@ async function resolve(requestId,kind,approve,reason="",automatic=false){
 let inboxScope="",received=false;
 const attempted=new Set();
 const scope=()=>tenant()+":"+String(auth.currentUser?.uid||"");
-const rows=()=>received&&inboxScope===scope()?(S()?.bookingChangeInbox||[]):[];
+const rows=()=>permitted()&&received&&inboxScope===scope()?(S()?.bookingChangeInbox||[]):[];
 const node=(tag,t="",cls="")=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;return n;};
 const directAllowed=()=>["owner","admin","manager"].includes(S()?.session?.role);
 function matched(a,r){
@@ -157,10 +157,9 @@ function renderAgenda(){
 function updateAgenda(){A()?.renderAppointments?.();renderAgenda();}
 async function pump(){
   if(running||!directAllowed()||!permitted()||!window.SaaSCloudProduction?.isTenantReady?.(tenant()))return;
-  const r=rows().find(r=>r.directAppointmentId&&r.type==="confirm"&&r.status==="Pendiente"&&!attempted.has(scope()+":"+r.id));
+  const r=rows().find(r=>r.directAppointmentId&&r.type==="confirm"&&r.status==="Pendiente"&&!attempted.has(scope()+":"+r.id)&&matched((A()?.db?.appointments||[]).find(a=>a.id===r.directAppointmentId),r));
   if(!r)return;
   // Retry after reconnect/reload, or show the manual register action for conflicts.
-  if(!matched((A()?.db?.appointments||[]).find(a=>a.id===r.directAppointmentId),r))return;
   attempted.add(scope()+":"+r.id);await resolve(r.id,"change",true,"",true);
   updateAgenda();
 }
