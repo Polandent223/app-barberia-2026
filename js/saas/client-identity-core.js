@@ -38,12 +38,13 @@ export function directAppointments(c,uid,schedule,config){
  const statuses=new Set(["Pendiente","Confirmada","Cancelada","Finalizada","Rechazada"]);
  return (schedule.appointments||[]).filter(a=>a.clientId===c.id&&(!a.businessId||a.businessId===c.businessId)&&!a.publicRequestId&&!String(a.id||"").startsWith("public_")&&typeof a.id==="string"&&a.id&&/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")&&/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time||"")&&statuses.has(a.status)).map(a=>({
   id:a.id,date:a.date,time:a.time,status:a.status,
+  duration:[a.duration,config.services?.find(s=>s.id===a.serviceId)?.duration].map(Number).find(n=>Number.isInteger(n)&&n>0&&n<=720)||0,
   service:String(config.services?.find(s=>s.id===a.serviceId)?.name||"Servicio"),
   professional:String(config.barbers?.find(p=>p.id===a.barberId)?.name||"Profesional")
  })).sort((a,b)=>(b.date+" "+b.time).localeCompare(a.date+" "+a.time)||a.id.localeCompare(b.id)).slice(0,100);
 }
 export function directAppointmentsChanged(previous,next){
- const key=rows=>JSON.stringify((Array.isArray(rows)?rows:[]).map(a=>[a.id,a.date,a.time,a.status,a.service,a.professional]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+ const key=rows=>JSON.stringify((Array.isArray(rows)?rows:[]).map(a=>[a.id,a.date,a.time,a.status,a.service,a.professional,a.duration]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
  return key(previous)!==key(next);
 }
 export function projection(c,uid,schedule,config,allowHistory=true){

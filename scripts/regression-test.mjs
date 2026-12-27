@@ -161,10 +161,10 @@ test("direct appointments belong only to a verified or app-created client and do
  const uid="client-uid",p={clientId:"client_"+uid,name:"Cliente QA",phone:"5551234567",phoneNormalized:"5551234567",status:"Activo"};
  const client=makeClient("one","branch",uid,p);
  const item={id:"staff-created",clientId:client.id,businessId:"one",date:"2099-06-16",time:"11:30",status:"Confirmada",serviceId:"s",barberId:"p",note:"Internal note"};
- const config={services:[{id:"s",name:"Manicura"}],barbers:[{id:"p",name:"Profesional"}]};
+ const config={services:[{id:"s",name:"Manicura",duration:75}],barbers:[{id:"p",name:"Profesional"}]};
  const schedule={appointments:[item,{...item,id:"public_request",publicRequestId:"request"},{...item,id:"different",clientId:"other"},{...item,id:"different-business",businessId:"two"},{...item,id:"bad-date",date:"n/a"}]};
  const direct=projection(client,uid,schedule,config,false).directAppointments;
- assert.deepEqual(direct,[{id:"staff-created",date:"2099-06-16",time:"11:30",status:"Confirmada",service:"Manicura",professional:"Profesional"}]);
+ assert.deepEqual(direct,[{id:"staff-created",date:"2099-06-16",time:"11:30",status:"Confirmada",duration:75,service:"Manicura",professional:"Profesional"}]);
  assert.equal(projection({...client,firebaseUid:"other"},uid,schedule,config).directAppointments.length,0);
  const existing={...client,id:"legacy",source:"CRM",clientLinkVerified:false};
  const legacy={appointments:[{...item,clientId:existing.id}]};
@@ -174,4 +174,29 @@ test("direct appointments belong only to a verified or app-created client and do
  assert.equal(directAppointmentsChanged(undefined,direct),true);
  assert.equal(directAppointmentsChanged(direct,[]),true);
  assert.equal(directAppointmentsChanged(direct,[{...direct[0]}]),false);
+});
+
+test("client notices reflect current appointments, group active dates first, and remember reads per account",async()=>{
+ const {appointmentRows,appointmentGroups,timeRange,pendingChange,accountNotices,markerKey,markNotices,readMarkers,unread}=await import("../js/saas/client-notices-core.js");
+ const bookings=[{id:"b",date:"2027-01-02",time:"09:00",status:"Finalizada",serviceId:"s1"},{id:"p",date:"2027-01-03",time:"09:00",status:"Pendiente",serviceId:"s1"}];
+ const direct=[{id:"a",date:"2027-01-01",time:"10:00",status:"Confirmada",service:"Manicura",professional:"Camila",duration:75}];
+ const changes=[{id:"c",bookingRequestId:"b",status:"Pendiente"}];
+ const data={services:[{id:"s1",name:"Manicura",duration:45}]};
+ const rows=appointmentRows(bookings,direct,data),groups=appointmentGroups(rows,"2026-12-31");
+ assert.equal(groups.upcoming[0].key,"direct:a");assert.equal(groups.history[0].key,"request:b");assert.equal(groups.pending[0].key,"request:p");assert.equal(pendingChange(groups.history[0],changes),false);
+ assert.deepEqual(timeRange("10:00",75),{start:"10:00",end:"11:15",nextDay:false});
+ assert.deepEqual(timeRange("23:45",30),{start:"23:45",end:"00:15",nextDay:true});
+ assert.deepEqual(timeRange("09:00",0),{start:"09:00",end:"",nextDay:false});
+ const notices=accountNotices(rows,changes);assert.equal(notices.length,2);
+ const marker=markNotices({},notices);assert.equal(notices.filter(n=>unread(n,marker)).length,0);
+ const changed=accountNotices(appointmentRows(bookings,[{...direct[0],date:"2027-01-04",time:"12:00"}],data),changes);
+ assert.equal(changed.filter(n=>unread(n,marker)).length,1);
+ assert.equal(changed.find(n=>n.key==="direct:a").date,"2027-01-04");
+ const cancelled=accountNotices(appointmentRows(bookings,[{...direct[0],status:"Cancelada"}],data),changes);
+ assert.equal(cancelled.find(n=>n.key==="direct:a").title,"Cita cancelada");
+ const stored=new Map([[markerKey("style","yexi"),JSON.stringify(marker)]]);
+ const storage={getItem:key=>stored.get(key)};
+ assert.equal(notices.filter(n=>unread(n,readMarkers(storage,markerKey("style","yexi")))).length,0);
+ assert.equal(notices.filter(n=>unread(n,readMarkers(storage,markerKey("other","yexi")))).length,2);
+ assert.equal(notices.filter(n=>unread(n,readMarkers(storage,markerKey("style","other")))).length,2);
 });

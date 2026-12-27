@@ -316,14 +316,14 @@ for(const role of ["owner","admin","manager","reception","cashier","barber","oth
       assert.equal(await page.evaluate(()=>{const h=document.querySelector("#adminApp > .topbar"),first=document.querySelector("#businessWorkspace .business-tile"),more=document.getElementById("businessHeaderMoreBtn"),r=h.getBoundingClientRect(),tile=first.getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&r.height<=140&&tile.top<420&&more.getAttribute("aria-expanded")==="false"&&getComputedStyle(document.getElementById("logoutBtn")).display==="none"&&getComputedStyle(document.querySelector("[data-business-client]")).display!=="none";}),true);
     }
     await page.setViewport({width:390,height:844});
-    await page.click("#businessHeaderMoreBtn");await page.waitForSelector("#logoutBtn",{visible:true});
+    await clickWhenTenantReady(page,"#businessHeaderMoreBtn",BUSINESS);await page.waitForSelector("#logoutBtn",{visible:true});
     for(const selector of ["#openSupportTicketBtn","#languageSelect","#currencySelect","#adminApp .top-actions .sambrix-install-app"])await page.waitForSelector(selector,{visible:true});
     assert.equal(await page.$eval("#businessHeaderMoreBtn",b=>b.getAttribute("aria-expanded")),"true");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.keyboard.press("Escape");await page.waitForSelector("#logoutBtn",{hidden:true});
     assert.equal(await page.$eval("#businessHeaderMoreBtn",b=>b.getAttribute("aria-expanded")),"false");
-    await page.click("#businessHeaderMoreBtn");await page.waitForSelector("#logoutBtn",{visible:true});
-    await page.click("#businessHeaderMoreBtn");await page.waitForSelector("#logoutBtn",{hidden:true});
+    await clickWhenTenantReady(page,"#businessHeaderMoreBtn",BUSINESS);await page.waitForSelector("#logoutBtn",{visible:true});
+    await clickWhenTenantReady(page,"#businessHeaderMoreBtn",BUSINESS);await page.waitForSelector("#logoutBtn",{hidden:true});
     assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector(".business-workspace-grid")).gridTemplateColumns.split(" ").length),2);
     console.log("QA compact company header: 320/390/768/1366, More controls, keyboard close, customer shortcut and mobile module grid");
     await page.click("[data-business-summary]");await page.waitForSelector("#inicio.active",{visible:true});
@@ -452,12 +452,19 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   await page.waitForFunction(before=>window.qaClientStatusChanges>before,{timeout:20000},beforeDirect);
   const manualId=await page.$eval(directSelector,e=>e.dataset.directAppointmentId);
   const accountRef=seed.db.doc("public_businesses/"+BUSINESS+"/client_accounts/"+seed.users.client.uid);
-  const directData=(await accountRef.get()).data().directAppointments;assert.equal(directData.filter(a=>a.id===manualId).length,1);assert.equal(directData[0].note,undefined);
+  const directData=(await accountRef.get()).data().directAppointments;assert.equal(directData.filter(a=>a.id===manualId).length,1);assert.equal(directData[0].note,undefined);assert.ok(directData.find(a=>a.id===manualId).duration>0);
+  const alerts="#sambrixClientV2 .client-alerts-button",directNotice="#sambrixClientV2 .client-notification-card[data-notice-key=\"direct:"+manualId+"\"]";
+  await page.waitForFunction(sel=>Number(document.querySelector(sel)?.dataset.unread)>=2,{timeout:30000},alerts);await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});
+  assert.match(await page.$eval(directNotice,e=>e.textContent),/16 de junio de 2099.*11:30 – \d{2}:\d{2}/);
+  await clickText(page,"#sambrixClientV2 .client-v2-content button","Marcar todo leído");assert.equal(await page.$eval(alerts,e=>e.dataset.unread),"0");
+  await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>SambrixClientCloud?.currentClient()?.directAppointments?.length,{timeout:30000});await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});assert.equal(await page.$eval(directNotice,e=>e.dataset.unread),"false");
+  await clickText(page,directNotice+" button","Ver cita");await page.waitForSelector(directSelector,{visible:true});
   // A confirmed appointment managed directly remains synchronized after an edit.
   await owner.page.waitForFunction(id=>SaaSCloudProduction.isTenantReady(id)&&!SambrixClientIdentity.status().busy,{timeout:30000},BUSINESS);
   await owner.page.evaluate(id=>{const a=App.db.appointments.find(a=>a.id===id);a.status="Cancelada";App.persist();},manualId);
   await page.waitForFunction(id=>document.querySelector("#sambrixClientV2 .client-direct-appointment[data-direct-appointment-id='"+id+"']")?.dataset.appointmentStatus==="Cancelada",{timeout:30000},manualId);
-  console.log("QA direct appointment: company creation, private client display, change event, cancellation and no duplicate public request.");
+  await page.waitForFunction(sel=>Number(document.querySelector(sel)?.dataset.unread)>=1,{timeout:30000},alerts);await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});assert.equal(await page.$eval(directNotice,e=>e.dataset.unread),"true");assert.match(await page.$eval(directNotice,e=>e.textContent),/Cita cancelada/);
+  console.log("QA direct appointment: creation, private display, time range, notice read persists after reload, cancellation reopens unread, no duplicate public request.");
   await clickText(page,"#sambrixClientV2 nav button","Mi cuenta");await page.waitForSelector("#sambrixClientV2 .client-v2-profile",{visible:true});assert.equal(await page.$eval("#sambrixClientV2 details.client-history-link",e=>e.open),false);assert.equal(await page.$eval("#sambrixClientV2 .client-profile-metrics",e=>e.children.length),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&getComputedStyle(document.getElementById("adminApp")).display==="none"),true);
   console.log("QA UI CLIENT: layout 320/360/430, solicitud móvil, aprobación del propietario, cambio de estado en vivo y perfil privado verificados en Firestore aislado.");

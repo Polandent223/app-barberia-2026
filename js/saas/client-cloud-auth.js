@@ -5,7 +5,7 @@ import {getAuth,setPersistence,browserLocalPersistence,onAuthStateChanged,create
 import {getFirestore,doc,getDoc,getDocFromServer,setDoc,collection,addDoc,query,where,onSnapshot,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 import {available,dayValid,minute} from "./client-booking-core.js?v=2.0.8";
-import {activationCode,safePublicIdentity,directAppointmentsChanged} from "./client-identity-core.js?v=2";
+import {activationCode,safePublicIdentity,directAppointmentsChanged} from "./client-identity-core.js?v=3";
 
 const appName="sambrix-client-auth";
 const clientApp=getApps().find(a=>a.name===appName)||initializeApp(firebaseConfig,appName);

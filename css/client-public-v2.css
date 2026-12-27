@@ -173,3 +173,25 @@ body[data-sambrix-public-v2="true"][data-client-theme="soft"]{--client-v2-bg:col
 .client-preview-root .client-v2-content{padding:0}
 .client-preview-root nav{padding:6px}
 @media(max-width:480px){.client-v2{padding:12px 14px calc(90px + var(--sambrix-demo-footer-height,0px) + env(safe-area-inset-bottom))}.client-v2 header{padding:14px;min-height:76px}.client-v2 header img,.client-v2 .client-brand-monogram{width:52px;height:52px;flex-basis:52px}.client-v2-toolbar{margin:10px 0 14px}.client-v2 .client-home-copy{padding:17px}.client-v2[data-client-layout="editorial"] .client-home-copy{padding:18px}.client-v2 .client-v2-content{gap:14px}.client-v2 .client-v2-content h2{font-size:25px}.client-v2 .client-v2-progress span{padding:8px 2px}.client-v2 nav .btn{font-size:11px}}
+
+/* Client notices: always accessible, branded, with a readable date and time. */
+.client-v2 .client-v2-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);gap:8px}
+.client-v2 .client-v2-toolbar .client-language,.client-v2 .client-v2-toolbar .sambrix-install-app{width:100%;max-width:none;min-width:0}
+.client-v2 .client-alerts-button{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 7px;border-radius:12px;min-width:0;font-size:13px}
+.client-v2 .client-alerts-button[data-unread]:not([data-unread="0"]),.client-v2 .client-alerts-button[aria-current="true"]{background:var(--client-v2-secondary);color:var(--client-v2-secondary-ink)}
+.client-v2 .client-alert-count:not([hidden]){display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border-radius:999px;background:#b23b45;color:#fff;font-size:12px;font-weight:700}
+.client-v2 .client-alert-count[hidden]{display:none}
+.client-v2 .client-notification-card[data-unread="true"]{border-left:4px solid var(--client-v2-primary)}
+.client-v2 .client-notification-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.client-v2 .client-notification-heading strong{font-size:17px;line-height:1.3}
+.client-v2 .client-notification-state{flex-shrink:0;border-radius:20px;background:var(--client-v2-bg);padding:4px 9px;font-size:11px;font-weight:700}
+.client-v2 .client-notification-card[data-unread="true"] .client-notification-state{background:#e1f4e8;color:#125b37}
+.client-v2 .client-notification-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.client-v2 .client-notification-actions .btn{flex:1 1 120px}
+.client-v2 .client-appointment-time{display:grid;gap:3px;font-size:14px}
+.client-v2 .client-appointment-time span{font-weight:600}
+.client-v2 .client-appointment-time strong{font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.client-v2 .client-appointment-section{margin-top:8px;color:var(--client-v2-muted)}
+.client-v2 .client-appointment-highlight{outline:2px solid var(--client-v2-primary);outline-offset:3px}
+.client-v2 [data-appointment-status="Confirmada"] .client-v2-state{background:#e1f4e8;color:#125b37}
+.client-v2 [data-appointment-status="Cancelada"] .client-v2-state,.client-v2 [data-appointment-status="Rechazada"] .client-v2-state{background:#ffe8e7;color:#922525}

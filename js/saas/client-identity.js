@@ -1,7 +1,7 @@
 /* Tenant-side reconciliation, authorized by existing CRM and client_accounts rules. */
 import {auth,firestore} from "../firebase/firebase-core.js";
 import {doc,collection,onSnapshot,runTransaction,serverTimestamp,getDocsFromServer} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
-import {inspectAccount,makeClient,verifyLink,projection} from "./client-identity-core.js?v=2";
+import {inspectAccount,makeClient,verifyLink,projection} from "./client-identity-core.js?v=3";
 const S=()=>window.SaaS,A=()=>window.App,C=()=>window.SaaSCloudProduction;
 const role=()=>S()?.session?.role;
 const context=()=>{if(new URLSearchParams(location.search).get("cliente")==="app")return null;const id=String(S()?.session?.businessId||""),uid=auth.currentUser?.uid;return id&&uid&&["owner","admin","manager"].includes(role())?{id,uid,key:id+":"+uid+":"+role()}:null;};
