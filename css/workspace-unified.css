@@ -159,3 +159,14 @@ body:has(#adminApp[data-business-workspace="ready"]:not(.hidden)) :is(dialog:not
 #clientApp:not(.hidden) .client-bottom button{color:var(--muted);min-width:0;flex:1;line-height:1.25}
 #clientApp:not(.hidden) .btn.secondary{background:var(--panel);color:var(--text);border:1px solid var(--line)}
 #clientApp:not(.hidden) .btn{border-radius:11px;min-height:42px;font-size:13px;white-space:normal}
+
+/* Client toolbar: the unified shell must not override the readable alert badge. */
+.client-v2 .client-v2-top .client-v2-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;justify-content:initial;gap:8px;min-width:0}
+.client-v2 .client-v2-top .client-v2-toolbar > :is(.client-language,.client-alerts-button,.sambrix-install-app){box-sizing:border-box;width:100%;min-width:0;max-width:none;min-height:44px;margin:0!important}
+.client-v2 .client-v2-top .client-v2-toolbar > .sambrix-install-app{grid-column:1/-1}
+.client-v2 .client-v2-top .client-alerts-button{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:6px;padding:8px 6px;line-height:1.2;font-size:13px;white-space:nowrap}
+.client-v2 .client-v2-top .client-alerts-button > .client-bell-icon{display:inline-flex;flex:0 0 16px;width:16px;height:16px}
+.client-v2 .client-v2-top .client-alerts-button > .client-alert-count:not([hidden]){display:inline-grid;position:static;flex:0 0 auto;min-width:23px;width:auto;max-width:none;height:23px;padding:0 5px;margin:0!important;transform:none;inset:auto;box-sizing:border-box;white-space:nowrap}
+.client-v2 .client-v2-top .client-alert-count[hidden]{display:none!important}
+@media(max-width:340px){.client-v2 .client-v2-top .client-alerts-button{gap:4px;padding-inline:4px;font-size:12px}.client-v2 .client-v2-top .client-alerts-button > .client-bell-icon{display:none}}
+@media(min-width:700px){.client-v2:not(.client-preview-root) .client-v2-top{grid-template-columns:minmax(0,1fr) minmax(270px,340px)}}

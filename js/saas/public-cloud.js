@@ -1,5 +1,5 @@
 
-import {firestore,doc,getDoc,setDoc,onSnapshot,serverTimestamp} from "../firebase/firebase-core.js";
+import {auth,firestore,doc,getDoc,setDoc,onSnapshot,serverTimestamp} from "../firebase/firebase-core.js";
 import {updateDoc,deleteDoc,collection,addDoc} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 import {designOptions} from "./client-design.js?v=1";
@@ -146,24 +146,71 @@ export async function releaseBookingSlotFor(businessId,barberId,date,time){
   await releaseBookingSlot(businessId,slotId);
 }
 
-export function watchPublicBookingRequests(businessId,callback){
-  let seen=null,delivered=false;
-  return onSnapshot(collection(firestore,"public_businesses",businessId,"booking_requests"),{includeMetadataChanges:true},snap=>{
-    if(!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites){const next=new Set(snap.docs.map(d=>d.id));if(seen&&snap.docs.some(d=>!seen.has(d.id)&&d.data().status==="Pendiente"))document.dispatchEvent(new CustomEvent("sambrix-pwa-business-booking",{detail:{businessId}}));seen=next;}
-    if(delivered&&!snap.docChanges().length)return;delivered=true;
-    callback(snap.docs.map(d=>({id:d.id,...d.data()})));
-  });
+
+/* Business alerts are reconstructed from durable server-side request documents.
+   One notice per source document, account and company, even after automatic approval. */
+const noticeStreams=new Map();
+function noticeScope(businessId,actor){
+  const s=window.SaaS?.session,api=window.SaaS;
+  return !!actor&&auth.currentUser?.uid===actor&&s?.businessId===businessId&&api?.getContext?.()?.businessId===businessId&&["owner","admin","manager","reception"].includes(s?.role)&&api?.pageAllowed?.("bookingInbox");
+}
+function noticeDate(v){
+  try{const d=v?.toDate?.()||new Date(v);return d instanceof Date&&Number.isFinite(d.getTime())&&d.getTime()>0?d:null;}catch{return null;}
+}
+function noticeMessage(businessId,kind,r,streams){
+  const db=window.App?.db,ready=window.SaaSCloudProduction?.isTenantReady?.(businessId)&&db?.meta?.businessId===businessId;
+  const booking=kind==="booking"?r:streams.get("booking")?.find(b=>b.id===r.bookingRequestId&&b.clientUid===r.clientUid);
+  const appt=ready?(db.appointments||[]).find(a=>a.id===r.directAppointmentId||r.bookingRequestId&&a.publicRequestId===r.bookingRequestId):null;
+  const c=ready?(db.clients||[]).find(c=>c.firebaseUid===r.clientUid&&(!appt||c.id===appt.clientId)):null;
+  const name=String(booking?.name||c?.name||"Cliente").slice(0,160);
+  const when=[kind==="booking"?r.date:r.oldDate,kind==="booking"?r.time:r.oldTime].filter(Boolean).join(" · ");
+  const next=r.type==="reschedule"?[r.newDate,r.newTime].filter(Boolean).join(" · "):"";
+  return {message:[name,when+(next?" → "+next:"")].filter(Boolean).join(" · "),appointmentId:appt?.id||r.directAppointmentId||"",knownName:!!(booking?.name||c?.name)};
+}
+function syncBusinessNotices(businessId,actor,kind,data,first){
+  if(!noticeScope(businessId,actor))return;
+  const api=window.SaaS;if(!api?.pushNotification||!Array.isArray(api.notifications))return;
+  const key=businessId+":"+actor;
+  for(const k of noticeStreams.keys())if(k!==key)noticeStreams.delete(k);
+  const streams=noticeStreams.get(key)||new Map();streams.set(kind,data);noticeStreams.set(key,streams);
+  let dirty=false,newDevice=0;
+  for(const [type,items] of streams)for(const r of items){
+    const title=type==="booking"?"Nueva solicitud de reserva":({confirm:"Asistencia confirmada por el cliente",reschedule:"Solicitud de cambio de horario",cancel:"Solicitud de cancelación"})[r.type];
+    if(!title||typeof r.id!=="string"||!r.id)continue;
+    const eventKey="customer-event:"+businessId+":"+actor+":"+type+":"+r.id;
+    const existing=api.notifications.find(n=>n.key===eventKey&&n.active!==false);
+    const created=noticeDate(r.createdAt),age=created?Date.now()-created.getTime():Infinity;
+    // Keep outstanding requests regardless of age; recover recent resolved requests as unread on first installation.
+    if(!existing&&r.status!=="Pendiente"&&(!created||age>30*86400000))continue;
+    const fields=noticeMessage(businessId,type,r,streams);
+    if(existing&&!fields.knownName)fields.message=existing.message;
+    if(existing&&!fields.appointmentId)fields.appointmentId=existing.appointmentId||"";
+    if(existing&&existing.message===fields.message&&existing.appointmentId===fields.appointmentId)continue;
+    api.pushNotification({key:eventKey,type:type==="booking"?"booking":"appointment",title,message:fields.message,appointmentId:fields.appointmentId,businessId,recipientUid:actor,entityId:r.id,createdAt:created?.toISOString(),action:type==="booking"?"bookingInbox":"citas"});
+    dirty=true;
+    if(!existing&&type===kind&&(!first||age>=0&&age<24*60*60*1000))newDevice++;
+  }
+  if(dirty){api.saveNotifications();api.renderNotifications();}
+  if(newDevice)document.dispatchEvent(new CustomEvent("sambrix-pwa-business-booking",{detail:{businessId,uid:actor,count:newDevice}}));
+}
+function watchBusinessRequests(businessId,kind,callback){
+  const actor=auth.currentUser?.uid,collectionName=kind==="booking"?"booking_requests":"booking_change_requests";
+  let delivered=false,first=true,latest=null,timer;
+  const unsub=onSnapshot(collection(firestore,"public_businesses",businessId,collectionName),{includeMetadataChanges:true},snap=>{
+    if(auth.currentUser?.uid!==actor||window.SaaS?.getContext?.()?.businessId!==businessId)return;
+    const rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites){
+      latest=rows;
+      syncBusinessNotices(businessId,actor,kind,rows,first);first=false;
+      clearTimeout(timer);timer=setTimeout(()=>{if(latest)syncBusinessNotices(businessId,actor,kind,latest,true)},2500);
+    }
+    if(delivered&&!snap.docChanges().length)return;delivered=true;callback(rows);
+  },e=>console.warn("[SAMBRIX Business alerts]",e?.code||"listener"));
+  return ()=>{clearTimeout(timer);latest=null;unsub();};
 }
 
-
-export function watchBookingChangeRequests(businessId,callback){
-  let seen=null,delivered=false;
-  return onSnapshot(collection(firestore,"public_businesses",businessId,"booking_change_requests"),{includeMetadataChanges:true},snap=>{
-    if(!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites){const next=new Set(snap.docs.map(d=>d.id));if(seen&&snap.docs.some(d=>!seen.has(d.id)&&d.data().status==="Pendiente"))document.dispatchEvent(new CustomEvent("sambrix-pwa-business-booking",{detail:{businessId}}));seen=next;}
-    if(delivered&&!snap.docChanges().length)return;delivered=true;
-    callback(snap.docs.map(d=>({id:d.id,...d.data()})));
-  });
-}
+export function watchPublicBookingRequests(businessId,callback){return watchBusinessRequests(businessId,"booking",callback);}
+export function watchBookingChangeRequests(businessId,callback){return watchBusinessRequests(businessId,"change",callback);}
 
 export async function updateBookingChangeRequest(businessId,requestId,data){
   await updateDoc(doc(firestore,"public_businesses",businessId,"booking_change_requests",requestId),data);
@@ -176,4 +223,4 @@ export async function updateClientAccount(businessId,uid,data){
   if(Object.keys(safe).length)await updateDoc(doc(firestore,"public_businesses",businessId,"client_accounts",uid),safe);
 }
 
-window.NexoPublicCloud={publishCurrentBusiness,availabilitySnapshot,publishCurrentAvailability,watchPublicAvailability,loadPublicBusiness,watchPublicBusiness,createPublicBooking,updateBookingRequest,bookingSlotId,releaseBookingSlot,releaseBookingSlotFor,watchPublicBookingRequests,watchBookingChangeRequests,updateBookingChangeRequest,updateClientAccount};
+window.NexoPublicCloud={businessNoticesLive:true,publishCurrentBusiness,availabilitySnapshot,publishCurrentAvailability,watchPublicAvailability,loadPublicBusiness,watchPublicBusiness,createPublicBooking,updateBookingRequest,bookingSlotId,releaseBookingSlot,releaseBookingSlotFor,watchPublicBookingRequests,watchBookingChangeRequests,updateBookingChangeRequest,updateClientAccount};

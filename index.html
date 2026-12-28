@@ -24,14 +24,14 @@ if(target==="/apps/admin/home"||target==="/apps/business/home"){const link=docum
 <title>SAMBRIX · Business Platform</title>
 <link rel="stylesheet" href="css/app.css?v=1.0.9">
 <link rel="stylesheet" href="css/superadmin-workspace.css?v=2.0.1">
-<link rel="stylesheet" href="css/business-workspace.css?v=2.0.10">
+<link rel="stylesheet" href="css/business-workspace.css?v=2.0.11">
 <link rel="stylesheet" href="css/client-public-v2.css?v=2.0.12">
 <link rel="stylesheet" href="css/cloud-support-center.css?v=2.0.6">
 <script defer src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link rel="stylesheet" href="css/pwa-install.css?v=3">
-<link rel="stylesheet" href="css/workspace-unified.css?v=1">
-<script type="module" src="js/saas/pwa-install.js?v=11"></script>
+<link rel="stylesheet" href="css/workspace-unified.css?v=2">
+<script type="module" src="js/saas/pwa-install.js?v=12"></script>
 </head>
 <body>
 
@@ -1346,7 +1346,8 @@ if(target==="/apps/admin/home"||target==="/apps/business/home"){const link=docum
           <p class="muted">Avisos para plataforma, negocio, personal y clientes.</p>
         </div>
         <div class="actions">
-          <button class="btn secondary" id="generateNotificationsBtn">Generar avisos</button>
+          <button class="btn secondary" id="generateNotificationsBtn">Actualizar avisos</button>
+          <button class="btn secondary" id="deviceAlertsBtn" type="button" onclick="window.SambrixPWA?.openAlerts()">Avisos del dispositivo</button>
           <button class="btn primary" id="markAllNotificationsBtn">Marcar todo leído</button>
         </div>
       </div>
@@ -3601,17 +3602,17 @@ if(target==="/apps/admin/home"||target==="/apps/business/home"){const link=docum
 <div id="nexoPoweredBy" class="nexo-powered">Powered by <strong>SAMBRIX</strong></div></div>
 
 <script src="js/bundle-core.js?v=scope-2"></script>
-<script src="js/bundle-saas.js?v=scope-4"></script>
-<script src="js/saas/ui-language.js?v=18"></script>
+<script src="js/bundle-saas.js?v=scope-5"></script>
+<script src="js/saas/ui-language.js?v=19"></script>
 <script defer src="js/saas/superadmin-workspace.js?v=2.0.5"></script>
 <script defer src="js/saas/business-workspace.js?v=2.0.11"></script>
 <script type="module" src="js/firebase/firebase-main.js?v=1.0.12"></script>
-<script type="module" src="js/saas/public-cloud.js?v=2.0.16"></script>
+<script type="module" src="js/saas/public-cloud.js?v=2.0.17"></script>
 <script type="module" src="js/saas/client-cloud-auth.js?v=2.0.13"></script>
-<script type="module" src="js/saas/client-public-v2.js?v=2.0.16"></script>
+<script type="module" src="js/saas/client-public-v2.js?v=2.0.17"></script>
 <script type="module" src="js/saas/saas-access.js?v=2.0.6"></script>
 <script type="module" src="js/saas/saas-cloud-main.js?v=2.0.16"></script>
-<script type="module" src="js/saas/booking-resolution.js?v=2.0.12"></script>
+<script type="module" src="js/saas/booking-resolution.js?v=2.0.13"></script>
 <script type="module" src="js/saas/client-identity.js?v=3"></script>
 <script type="module" src="js/saas/client-design-preview.js?v=3"></script>
 <script type="module" src="js/saas/financial-close.js?v=2.0.11"></script>

@@ -131,6 +131,7 @@ function makeRow(r,legacy=false){
   const app=(A()?.db?.appointments||[]).find(x=>x.id===(r.directAppointmentId||r.appointmentId));
   const client=(A()?.db?.clients||[]).find(x=>x.id===app?.clientId&&(!r.directAppointmentId||x.firebaseUid===r.clientUid));
   const item=node("div","","row booking-request"),copy=node("div"),actions=node("div","","manage-actions");
+  if(!legacy)item.dataset.clientResponseId=r.id;
   const title=r.type==="confirm"?"Asistencia confirmada por el cliente":r.type==="cancel"?"Cancelar":"Reprogramar";
   copy.append(node("strong",title),node("small",(legacy?r.clientName:booking?.name||client?.name)||"Cliente"),node("small",[r.oldDate,r.oldTime].filter(Boolean).join(" ")+(r.type==="reschedule"?" → "+r.newDate+" "+r.newTime:"")));
   if(r.type==="confirm")copy.append(node("small","Confirmación recibida; falta registrar en la agenda.","muted"));
@@ -142,7 +143,7 @@ function makeRow(r,legacy=false){
   item.append(copy,actions);return item;
 }
 function renderAgenda(){
-  if(!tenant()||!auth.currentUser||S()?.session?.role==="guest")return false;
+  if(!tenant()||!permitted())return false;
   const page=document.getElementById("citas"),list=document.getElementById("appointmentList");if(!page||!list)return false;
   let root=document.getElementById("agendaRequests20");
   if(!root){root=node("div","","panel");root.id="agendaRequests20";page.insertBefore(root,list);}

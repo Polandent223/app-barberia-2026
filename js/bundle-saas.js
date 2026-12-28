@@ -1558,7 +1558,7 @@ SaaS.messageTemplates=[
 SaaS.loadNotifications=function(){
   try{SaaS.notifications=JSON.parse(localStorage.getItem("sambrix_notifications"))||[]}catch{SaaS.notifications=[]}
 };
-SaaS.saveNotifications=function(){localStorage.setItem("sambrix_notifications",JSON.stringify(SaaS.notifications))};
+SaaS.saveNotifications=function(){try{localStorage.setItem("sambrix_notifications",JSON.stringify(SaaS.notifications))}catch(e){console.warn("[SAMBRIX Avisos] No se pudo guardar la lectura local",e)}};
 
 SaaS.notifKey=function(type,businessId,entityId){return `${type}:${businessId||"platform"}:${entityId||""}`};
 
@@ -1569,6 +1569,7 @@ SaaS.pushNotification=function(n){
     existing.title=n.title||existing.title;
     existing.message=n.message||existing.message;
     existing.updatedAt=new Date().toISOString();
+    if(n.appointmentId)existing.appointmentId=n.appointmentId;
     return existing;
   }
   const item={
@@ -1579,8 +1580,9 @@ SaaS.pushNotification=function(n){
     businessId:n.businessId||"",
     businessName:n.businessName||SaaS.db.businesses.find(b=>b.id===n.businessId)?.name||"",
     entityId:n.entityId||"",
+    recipientUid:n.recipientUid||"",appointmentId:n.appointmentId||"",
     read:false,active:true,
-    createdAt:new Date().toISOString(),
+    createdAt:n.createdAt||new Date().toISOString(),
     action:n.action||""
   };
   SaaS.notifications.push(item);SaaS.saveNotifications();return item;
@@ -1606,6 +1608,7 @@ SaaS.notificationTitle=function(n){
 SaaS.notificationVisible=function(n){
   const s=SaaS.session||{};
   if(!n||n.active===false)return false;
+  if(n.recipientUid)return ["owner","admin","manager","reception"].includes(s.role)&&n.businessId===s.businessId&&n.recipientUid===window.FirebaseBridge?.user?.uid;
   if(s.role==="superadmin")return true;
   return ["owner","admin","manager","reception","cashier","barber"].includes(s.role)&&!!s.businessId&&n.businessId===s.businessId;
 };
@@ -1657,7 +1660,8 @@ SaaS.generateNotifications=function(){
   }
 
   // Pending public bookings
-  (SaaS.bookingInbox||[]).filter(r=>r.status==="Pendiente").forEach(r=>{
+  // Cloud listeners now persist both pending and resolved customer responses; avoid duplicates.
+  if(!window.NexoPublicCloud?.businessNoticesLive)(SaaS.bookingInbox||[]).filter(r=>r.status==="Pendiente").forEach(r=>{
     SaaS.pushNotification({
       type:"booking",businessId:currentId,entityId:r.id,
       key:`booking:${currentId}:${r.id}`,
@@ -1675,12 +1679,12 @@ SaaS.renderNotifications=function(){
   const type=document.getElementById("notifTypeFilter")?.value||"";
   const read=document.getElementById("notifReadFilter")?.value||"";
   const visible=SaaS.notifications.filter(SaaS.notificationVisible);
-  const rows=[...visible].reverse().filter(n=>{
+  const rows=[...visible].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))).filter(n=>{
     return (!type||n.type===type)&&(!read||(read==="read"?n.read:!n.read));
   });
 
   const unread=visible.filter(n=>!n.read).length;
-  const appts=visible.filter(n=>n.type==="appointment"&&!n.read).length;
+  const appts=visible.filter(n=>["appointment","booking"].includes(n.type)&&!n.read).length;
   const stock=visible.filter(n=>n.type==="stock"&&!n.read).length;
   const subs=visible.filter(n=>n.type==="subscription"&&!n.read).length;
 
@@ -1694,7 +1698,7 @@ SaaS.renderNotifications=function(){
   box.innerHTML=rows.map(n=>`<div class="row notification-row ${n.type} ${n.read?"":"unread"}">
     <div class="notification-icon">${icons[n.type]||"!"}</div>
     <div class="notification-body">
-      <strong>${SaaS.notificationText(SaaS.notificationTitle(n))}</strong><small>${SaaS.notificationText(n.message)}</small>
+      <strong>${SaaS.notificationText(window.SambrixLanguage?.t?.(SaaS.notificationTitle(n))||SaaS.notificationTitle(n))}</strong><small>${SaaS.notificationText(n.message)}</small>
       <div class="notification-meta">${SaaS.notificationText(n.businessName||"SAMBRIX")} · ${new Date(n.createdAt).toLocaleString()}</div>
     </div>
     <div class="manage-actions">
@@ -1716,6 +1720,7 @@ SaaS.openNotification=function(id){
     SaaS.enterBusiness?.(n.businessId);
   }
   if(n.action)window.App?.go?.(n.action);
+  if(n.action==="citas"&&n.recipientUid)requestAnimationFrame(()=>{const target=[...document.querySelectorAll("#agendaRequests20 [data-client-response-id]")].find(e=>e.dataset.clientResponseId===n.entityId)||[...document.querySelectorAll("#appointmentList [data-business-appointment-id]")].find(e=>e.dataset.businessAppointmentId===n.appointmentId);if(target){target.scrollIntoView({block:"center",behavior:"smooth"});target.classList.add("sambrix-notice-target");setTimeout(()=>target.classList.remove("sambrix-notice-target"),2500)}});
   SaaS.renderNotifications();
 };
 

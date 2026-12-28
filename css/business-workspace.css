@@ -153,3 +153,8 @@
 #agendaRequests20 .booking-request{align-items:flex-start;gap:12px}
 #agendaRequests20 .booking-request small{display:block;white-space:normal;overflow-wrap:anywhere}
 #agendaRequests20 .booking-request .manage-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+#citas .sambrix-notice-target{outline:2px solid #2280a1;outline-offset:2px}
+#notificationsHub .notification-row{min-width:0;flex-wrap:wrap;align-items:flex-start;gap:10px}
+#notificationsHub .notification-body{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+#notificationsHub .notification-row .manage-actions{flex-wrap:wrap;gap:8px}

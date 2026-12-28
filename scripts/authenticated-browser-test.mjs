@@ -409,7 +409,7 @@ test("suspended business cannot enter authenticated workspace",{timeout:90000},a
  const {page,context}=await openPage();
  try{await login(page,"suspended");await page.waitForFunction(()=>!document.getElementById("loginBtn").disabled&&SaaS.session.role==="guest",{timeout:45000});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);console.log("QA UI: empresa suspendida bloqueada.");}finally{await context.close();}
 });
-test("public client mobile layout, booking and owner confirmation with isolated accounts",{timeout:150000},async()=>{
+test("public client mobile layout, booking and owner confirmation with isolated accounts",{timeout:210000},async()=>{
  const {page,context}=await openPage(360,780),owner=await openPage();
  try{
   await ready(page,"/?business="+BUSINESS+"&cliente=app");
@@ -429,6 +429,13 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   const requestId=snap.docs[0].id;
   await page.evaluate(()=>{window.qaClientStatusChanges=0;document.addEventListener("sambrix-pwa-client-change",()=>window.qaClientStatusChanges++);});
   await login(owner.page,"owner");await state(owner.page,"owner",BUSINESS);
+  // A request created before the business app opens must still become an unread alert.
+  await owner.page.waitForFunction(id=>SaaS.notifications.some(n=>n.entityId===id&&n.recipientUid===FirebaseBridge.user.uid&&!n.read&&SaaS.notificationVisible(n))&&Number(document.querySelector("#notifTopBadge").textContent)>0,{timeout:30000},requestId);
+  await owner.page.evaluate(()=>App.go("notificationsHub"));await owner.page.waitForSelector("#notificationsHub.active",{visible:true});
+  assert.match(await owner.page.$eval("#notificationsList",e=>e.textContent),/Nueva solicitud de reserva/);
+  await owner.page.click("#markAllNotificationsBtn");assert.equal(await owner.page.$eval("#notifTopBadge",e=>e.textContent),"0");
+  await owner.context.overridePermissions(new URL(owner.page.url()).origin,["notifications"]);
+  await owner.page.evaluate(async()=>{await navigator.serviceWorker.ready;window.qaDeviceNotice=[];Object.defineProperty(ServiceWorkerRegistration.prototype,"showNotification",{configurable:true,value:async function(title,opts){window.qaDeviceNotice.push({title,body:opts.body,tag:opts.tag});}});localStorage.setItem("sambrix-device-alerts-v1:company:"+SaaS.session.businessId,"1");});
   await owner.page.evaluate(()=>App.go("bookingInbox"));
   const approve="#bookingInboxList button[onclick*=\"approvePublicBooking\"]";await owner.page.waitForSelector(approve,{visible:true,timeout:30000});await clickWhenTenantReady(owner.page,approve,BUSINESS);
   await page.waitForSelector('#sambrixClientV2 [data-booking-status="Aprobada"]',{visible:true,timeout:30000});
@@ -454,7 +461,10 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   const accountRef=seed.db.doc("public_businesses/"+BUSINESS+"/client_accounts/"+seed.users.client.uid);
   const directData=(await accountRef.get()).data().directAppointments;assert.equal(directData.filter(a=>a.id===manualId).length,1);assert.equal(directData[0].note,undefined);assert.ok(directData.find(a=>a.id===manualId).duration>0);
   const alerts="#sambrixClientV2 .client-alerts-button",directNotice="#sambrixClientV2 .client-notification-card[data-notice-key=\"direct:"+manualId+"\"]";
-  await page.waitForFunction(sel=>Number(document.querySelector(sel)?.dataset.unread)>=2,{timeout:30000},alerts);await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});
+  await page.waitForFunction(sel=>Number(document.querySelector(sel)?.dataset.unread)>=2,{timeout:30000},alerts);
+  // Inspect the real badge with unread notices at small phone widths, not just the empty toolbar.
+  for(const width of [320,360,430]){await page.setViewport({width,height:780});assert.equal(await page.evaluate(()=>{const root=document.querySelector("#sambrixClientV2"),bar=root.querySelector(".client-v2-toolbar"),lang=bar.querySelector(".client-language"),alerts=bar.querySelector(".client-alerts-button"),badge=bar.querySelector(".client-alert-count"),install=bar.querySelector(".sambrix-install-app");const [b,l,a,c,i]=[bar,lang,alerts,badge,install].map(e=>e.getBoundingClientRect());return getComputedStyle(bar).display==="grid"&&document.documentElement.scrollWidth<=innerWidth&&c.width>=20&&c.left>=a.left&&c.right<=a.right&&c.top>=a.top&&c.bottom<=a.bottom&&l.right<=a.left+1&&i.top>=a.bottom-1&&i.left>=b.left&&i.right<=b.right+1;}),true,"client toolbar at "+width);}
+  await page.setViewport({width:360,height:780});await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});
   assert.match(await page.$eval(directNotice,e=>e.textContent),/16 de junio de 2099.*11:30 – \d{2}:\d{2}/);
   await clickText(page,"#sambrixClientV2 .client-v2-content button","Marcar todo leído");assert.equal(await page.$eval(alerts,e=>e.dataset.unread),"0");
   await page.reload({waitUntil:"domcontentloaded"});await page.waitForFunction(()=>window.SambrixClientCloud?.currentClient()?.directAppointments?.length,{timeout:30000});await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});assert.equal(await page.$eval(directNotice,e=>e.dataset.unread),"false");
@@ -465,20 +475,37 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   await owner.page.waitForFunction(id=>{const row=[...document.querySelectorAll("#appointmentList [data-business-appointment-id]")].find(e=>e.dataset.businessAppointmentId===id);return row?.textContent.includes("Asistencia confirmada por el cliente")&&App.db.appointments.find(a=>a.id===id)?.status==="Confirmada"&&row.textContent.includes("Finalizar")&&!row.textContent.includes("Pendiente de confirmación");},{timeout:30000},manualId);
   assert.equal((await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments.find(a=>a.id===manualId).status,"Confirmada");
   await page.waitForFunction(sel=>document.querySelector(sel)?.textContent.includes("Asistencia confirmada"),{timeout:30000},directSelector);
+  await owner.page.waitForFunction(()=>Number(document.querySelector("#notifTopBadge").textContent)>0&&SaaS.notifications.some(n=>n.title==="Asistencia confirmada por el cliente"&&!n.read&&SaaS.notificationVisible(n))&&window.qaDeviceNotice.some(n=>n.tag==="sambrix-booking"),{timeout:30000});
+  await owner.page.click("#openNotificationsBtn");await owner.page.waitForSelector("#notificationsHub.active",{visible:true});
+  assert.match(await owner.page.$eval("#notificationsList",e=>e.textContent),/Asistencia confirmada por el cliente/);
+  await owner.page.click("#markAllNotificationsBtn");assert.equal(await owner.page.$eval("#notifTopBadge",e=>e.textContent),"0");
+  await owner.page.evaluate(()=>App.go("inicio"));
   await page.click(directSelector+" .client-direct-change summary");await page.waitForSelector(directSelector+" .client-direct-change input[type=date]",{visible:true});
   await page.$eval(directSelector+" .client-direct-change input[type=date]",e=>e.value="2099-06-17");
   await page.$eval(directSelector+" .client-direct-change input[type=time]",e=>e.value="12:00");
   await clickText(page,directSelector+" .client-direct-change button","Enviar solicitud");
-  await owner.page.waitForFunction(()=>document.querySelector("#agendaRequests20")?.textContent.includes("Reprogramar"),{timeout:30000});
+  await owner.page.waitForFunction(()=>Number(document.querySelector("#notifTopBadge").textContent)>0&&SaaS.notifications.some(n=>n.title==="Solicitud de cambio de horario"&&!n.read&&SaaS.notificationVisible(n)),{timeout:30000});
   assert.equal((await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments.find(a=>a.id===manualId).time,"11:30");
-  await clickText(owner.page,"#agendaRequests20 button","Aprobar");
+  await owner.page.click("#openNotificationsBtn");await owner.page.waitForSelector("#notificationsHub.active",{visible:true});
+  assert.match(await owner.page.$eval("#notificationsList",e=>e.textContent),/Solicitud de cambio de horario.*2099-06-16.*11:30.*2099-06-17.*12:00/s);
+  await owner.page.evaluate(()=>{const n=SaaS.notifications.find(n=>n.title==="Solicitud de cambio de horario"&&!n.read&&SaaS.notificationVisible(n));document.querySelectorAll("#notificationsList .notification-row").forEach(row=>{if(row.textContent.includes("Solicitud de cambio de horario"))row.querySelector("button").click()});});
+  await owner.page.waitForSelector("#citas.active",{visible:true});await clickText(owner.page,"#agendaRequests20 button","Aprobar");
   await page.waitForFunction(sel=>document.querySelector(sel)?.textContent.includes("12:00"),{timeout:30000},directSelector);
-  // A confirmed appointment managed directly remains synchronized after an edit.
+  // A customer cancellation is also an unread notice and must not cancel the appointment until approved.
   await owner.page.waitForFunction(id=>SaaSCloudProduction.isTenantReady(id)&&!SambrixClientIdentity.status().busy,{timeout:30000},BUSINESS);
-  await owner.page.evaluate(id=>{const a=App.db.appointments.find(a=>a.id===id);a.status="Cancelada";App.persist();},manualId);
+  await owner.page.evaluate(()=>App.go("inicio"));page.once("dialog",d=>d.accept());
+  await clickText(page,directSelector+" button","Solicitar cancelación");
+  await owner.page.waitForFunction(()=>Number(document.querySelector("#notifTopBadge").textContent)>0&&SaaS.notifications.some(n=>n.title==="Solicitud de cancelación"&&!n.read&&SaaS.notificationVisible(n)),{timeout:30000});
+  assert.equal((await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments.find(a=>a.id===manualId).status,"Confirmada");
+  await owner.page.evaluate(()=>App.go("citas"));await clickText(owner.page,"#agendaRequests20 button","Aprobar");
   await page.waitForFunction(id=>document.querySelector("#sambrixClientV2 .client-direct-appointment[data-direct-appointment-id='"+id+"']")?.dataset.appointmentStatus==="Cancelada",{timeout:30000},manualId);
   await page.waitForFunction(sel=>Number(document.querySelector(sel)?.dataset.unread)>=1,{timeout:30000},alerts);await page.click(alerts);await page.waitForSelector(directNotice,{visible:true});assert.equal(await page.$eval(directNotice,e=>e.dataset.unread),"true");assert.match(await page.$eval(directNotice,e=>e.textContent),/Cita cancelada/);
-  console.log("QA direct appointment: creation, private display, time range, notice read persists after reload, cancellation reopens unread, no duplicate public request.");
+  // Reload: read attendance/change alerts stay read, cancellation remains unread and no source event is duplicated.
+  await owner.page.reload({waitUntil:"domcontentloaded"});await state(owner.page,"owner",BUSINESS);
+  await owner.page.waitForFunction(()=>SaaS.notifications.some(n=>n.title==="Solicitud de cancelación"&&!n.read&&SaaS.notificationVisible(n))&&Number(document.querySelector("#notifTopBadge").textContent)>0,{timeout:30000});
+  const events=await owner.page.evaluate(()=>SaaS.notifications.filter(n=>n.recipientUid===FirebaseBridge.user.uid&&SaaS.notificationVisible(n)).map(n=>({key:n.key,title:n.title,read:n.read})));
+  assert.equal(new Set(events.map(n=>n.key)).size,events.length);assert.equal(events.find(n=>n.title==="Asistencia confirmada por el cliente").read,true);assert.equal(events.find(n=>n.title==="Solicitud de cambio de horario").read,true);assert.equal(events.find(n=>n.title==="Solicitud de cancelación").read,false);
+  console.log("QA business alerts: durable booking, attendance, change and cancellation; native notification call; unread count; no duplicates after reload; mobile badge geometry.");
   await clickText(page,"#sambrixClientV2 nav button","Mi cuenta");await page.waitForSelector("#sambrixClientV2 .client-v2-profile",{visible:true});assert.equal(await page.$eval("#sambrixClientV2 details.client-history-link",e=>e.open),false);assert.equal(await page.$eval("#sambrixClientV2 .client-profile-metrics",e=>e.children.length),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&getComputedStyle(document.getElementById("adminApp")).display==="none"),true);
   console.log("QA UI CLIENT: layout 320/360/430, solicitud móvil, aprobación del propietario, cambio de estado en vivo y perfil privado verificados en Firestore aislado.");

@@ -38,7 +38,7 @@ function markRead(notices){const state=readState();if(!state)return;const next=m
 function updateAlerts(){
  if(!alertsButton)return;
  const state=readState(),count=state?allNotices().filter(n=>unread(n,state.markers)).length:0;
- alertsCount.textContent=String(count);alertsCount.hidden=count===0;
+ alertsCount.textContent=count>99?"99+":String(count);alertsCount.hidden=count===0;
  alertsButton.dataset.unread=String(count);alertsButton.setAttribute("aria-current",String(mode==="alerts"));
 }
 function showAppointment(row){
