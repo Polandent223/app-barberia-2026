@@ -373,3 +373,21 @@ test("direct appointment responses require the verified account and cannot modif
  await assertFails(updateDoc(request(actor("other"),"direct-confirm"),{status:"Aprobada"}));
  await assertSucceeds(updateDoc(request(actor("owner"),"direct-confirm"),{status:"Aprobada",resolvedAt:"2099-07-01"}));
 });
+
+
+test("DEMO push account can manage private delivery registry but cannot access operational data",async()=>{
+  const agent=actor("W9npWntLZlNWPKGAULtXw30RA7y2"),owner=actor("owner"),other=actor("other");
+  const device=db=>path(db,"push_private","one","devices","test-owner");
+  await assertSucceeds(setDoc(device(agent),{kind:"business",uid:"owner",enabled:true}));
+  await assertSucceeds(getDoc(device(agent)));
+  await assertFails(getDoc(device(owner)));
+  await assertFails(setDoc(device(other),{kind:"business",uid:"other",enabled:true}));
+  await assertFails(getDoc(state(agent,"one","finance")));
+  await assertFails(getDoc(publicDoc(agent,"one","client_accounts","clientA")));
+  await assertSucceeds(setDoc(path(agent,"push_private","one","events","test"),{type:"attendance"}));
+  await assertFails(getDoc(path(owner,"push_private","one","events","test")));
+  await assertSucceeds(setDoc(path(agent,"push_private","one","devices","wrong-tenant"),{kind:"business",uid:"other",enabled:true}));
+  await assertFails(getDoc(path(agent,"push_private","one","devices","wrong-tenant")));
+  await assertSucceeds(setDoc(path(agent,"push_private","blocked","devices","locked"),{kind:"business",uid:"locked",enabled:true}));
+  await assertFails(getDoc(path(agent,"push_private","blocked","devices","locked")));
+});

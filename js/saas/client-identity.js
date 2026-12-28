@@ -17,7 +17,7 @@ function canonical(value){if(Array.isArray(value))return value.map(canonical);if
 function sameValue(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));}
 async function reconcile(ctx,uid,verification=null){
  check(ctx);
- return runTransaction(firestore,async tx=>{
+ const result=await runTransaction(firestore,async tx=>{
   check(ctx);
   const refs=[state(ctx.id,"crm"),state(ctx.id,"schedule"),state(ctx.id,"config"),account(ctx.id,uid)];
   const [cs,ss,fs,ps]=await Promise.all(refs.map(r=>tx.get(r)));
@@ -33,8 +33,12 @@ async function reconcile(ctx,uid,verification=null){
   if(changed)saveCrm(tx,refs[0],cs,crm,ctx);
   const next=projection(c,uid,schedule,config,S().planCapability?.("clientHistory",S().currentBusiness?.())===true);
   if(Object.keys(next).some(k=>!sameValue(p[k],next[k])))tx.update(refs[3],next);
-  return changed;
+  const old=p.directAppointments||[];
+  const notices=(next.directAppointments||[]).filter(r=>["Pendiente","Confirmada","Cancelada"].includes(r.status)&&!old.some(o=>o.id===r.id&&sameValue([o.date,o.time,o.status,o.duration],[r.date,r.time,r.status,r.duration]))).map(r=>r.id);
+  return {changed,notices};
  });
+ if(result&&context()?.key===ctx.key){for(const id of result.notices)void window.SambrixPush?.notifyClientDirect?.(ctx.id,uid,id,auth.currentUser);}
+ return result?.changed||false;
 }
 function schedule(){dirty=true;clearTimeout(timer);timer=setTimeout(sync,900);}
 async function sync(){

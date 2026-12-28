@@ -113,7 +113,7 @@ async function login(phone,pin){
   if(pdoc.status!=="Activo"){await signOut(auth);throw new Error("Esta cuenta está bloqueada. Contacta al negocio")}
   watchBookings();rerender();return pdoc;
 }
-async function logout(){profileGeneration++;stopBookings();profile=null;profileBusiness="";profileUid="";await signOut(auth);rerender()}
+async function logout(){await window.SambrixPush?.disable?.();profileGeneration++;stopBookings();profile=null;profileBusiness="";profileUid="";await signOut(auth);rerender()}
 async function verifiedAvailability(businessId){
   const [business,availability]=await Promise.all([
     getDocFromServer(doc(db,"public_businesses",businessId)),
@@ -143,6 +143,7 @@ async function createBooking(data){
     batch.set(slotRef,{clientUid:u.uid,clientId:c.id,bookingRequestId:requestRef.id,barberId,date,time,status:"Pendiente",createdAt:serverTimestamp()});
     batch.set(requestRef,{name:c.name,phone:c.phone,clientUid:u.uid,clientId:c.id,serviceId,barberId,date,time,note:String(data.note||"").slice(0,500),branchId:String(data.branchId||""),status:"Pendiente",slotId,createdAt:serverTimestamp()});
   try{await batch.commit();}catch(e){if(e.code==="permission-denied")throw Error("No se pudo reservar: el horario pudo ocuparse o el negocio no acepta reservas. Actualiza la agenda.");throw e;}
+  void window.SambrixPush?.notifyBusiness?.(businessId,"booking",requestRef.id,u);
   return requestRef;
 }
 async function requestDirectAppointment(id,type,newDate="",newTime=""){
@@ -156,6 +157,7 @@ async function requestDirectAppointment(id,type,newDate="",newTime=""){
  if(type==="reschedule"&&(!dayValid(newDate)||!Number.isFinite(minute(newTime))||newDate===a.date&&newTime===a.time))throw Error("Selecciona una fecha y hora diferentes.");
  const ref=doc(collection(db,"public_businesses",businessId,"booking_change_requests"));
  try{await setDoc(ref,{clientUid:u.uid,clientId:c.id,directAppointmentId:id,appointmentIndex:index,type,oldDate:a.date,oldTime:a.time,newDate:type==="reschedule"?newDate:"",newTime:type==="reschedule"?newTime:"",status:"Pendiente",createdAt:serverTimestamp()});}catch(e){if(e.code==="permission-denied")throw Error("No se autorizó el envío. Actualiza la app o contacta al negocio; tu cita no fue modificada.");throw e;}
+ void window.SambrixPush?.notifyBusiness?.(businessId,"change",ref.id,u);
  return ref;
 }
 async function requestBookingChange(bookingRequestId,type,newDate="",newTime=""){
@@ -169,7 +171,8 @@ async function requestBookingChange(bookingRequestId,type,newDate="",newTime="")
   const changeRef=doc(collection(db,"public_businesses",businessId,"booking_change_requests"));
   if(type!=="reschedule"){
     await setDoc(changeRef,{clientUid:u.uid,clientId:c.id,bookingRequestId,type,oldDate:String(booking.date||""),oldTime:String(booking.time||""),newDate:"",newTime:"",status:"Pendiente",createdAt:serverTimestamp()});
-    return changeRef;
+    void window.SambrixPush?.notifyBusiness?.(businessId,"change",changeRef.id,u);
+  return changeRef;
   }
   const live=await verifiedAvailability(businessId);
   if(!available(live,booking.serviceId,booking.barberId,newDate,newTime))throw Error("El nuevo horario no está disponible.");
@@ -182,6 +185,7 @@ async function requestBookingChange(bookingRequestId,type,newDate="",newTime="")
     batch.set(slotRef,{clientUid:u.uid,clientId:c.id,bookingRequestId,changeRequestId:changeRef.id,barberId:String(booking.barberId||""),date:newDate,time:newTime,status:"CambioPendiente",createdAt:serverTimestamp()});
     batch.set(changeRef,{clientUid:u.uid,clientId:c.id,bookingRequestId,type,oldDate:String(booking.date||""),oldTime:String(booking.time||""),newDate,newTime,newSlotId:slotId,status:"Pendiente",createdAt:serverTimestamp()});
   await batch.commit();
+  void window.SambrixPush?.notifyBusiness?.(businessId,"change",changeRef.id,u);
   return changeRef;
 }
 

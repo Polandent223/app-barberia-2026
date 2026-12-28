@@ -27,7 +27,20 @@ self.addEventListener("fetch",e=>{
 /* Incoming push only. A trusted sender (not the browser client) is required.
    Deliberately generic: no customer, business records or financial data on lock screens. */
 self.addEventListener("push",e=>{
- e.waitUntil((async()=>{const cache=await caches.open(PUSH_CACHE),saved=await cache.match(path("pwa/push-device-optin").href);if(!saved)return;let route;try{route=new URL(await saved.text(),ROOT);}catch{return;}if(!validRoute(route))return;await self.registration.showNotification("SAMBRIX",{body:"Tienes un nuevo aviso. Abre la aplicación para consultarlo.",icon:path("pwa/icon-192.png").href,tag:"sambrix-remote-notice",data:{url:route.href}});})());
+ e.waitUntil((async()=>{let payload;try{payload=e.data?.json();}catch{}
+ if(payload?.sambrixPush===1){
+  const {businessId,kind,uid,type,tag}=payload;
+  if(!clientId(businessId)||!["business","client"].includes(kind)||!/^[A-Za-z0-9_-]{1,128}$/.test(uid||"")||!/^sambrix-[a-f0-9]{24}$/.test(tag||""))return;
+  const cache=await caches.open("sambrix-webpush-optin-v1"),saved=await cache.match(path("pwa/push-optin/"+businessId+"/"+kind+"/"+uid).href);
+  if(!saved)return;
+  let route;try{route=new URL(await saved.text(),ROOT);}catch{return;}
+  if(!validRoute(route)||route.searchParams.get("business")!==businessId||route.searchParams.get(kind==="client"?"cliente":"empresa")!=="app")return;
+  const messages={es:{booking:"Nueva solicitud de cita. Consulta Avisos.",attendance:"Un cliente confirmó su asistencia. Consulta Avisos.",cancel:"Solicitud de cancelación. Consulta Avisos.",reschedule:"Solicitud de cambio de horario. Consulta Avisos.",change:"Tienes una solicitud pendiente.",response:"Hay una respuesta a tu solicitud de cita.",direct:"Tienes novedades en tus citas.",test:"Notificación automática de prueba de SAMBRIX."},en:{booking:"New appointment request. Check Alerts.",attendance:"A client confirmed attendance. Check Alerts.",cancel:"Cancellation request. Check Alerts.",reschedule:"Reschedule request. Check Alerts.",change:"You have a pending request.",response:"There is a response to your appointment request.",direct:"There are updates to your appointments.",test:"SAMBRIX automatic push test."},pt:{booking:"Nova solicitação de agendamento. Consulte Avisos.",attendance:"Um cliente confirmou presença. Consulte Avisos.",cancel:"Pedido de cancelamento. Consulte Avisos.",reschedule:"Pedido de reagendamento. Consulte Avisos.",change:"Você tem uma solicitação pendente.",response:"Há uma resposta ao seu agendamento.",direct:"Há novidades em seus agendamentos.",test:"Notificação automática de teste SAMBRIX."}};
+  const msg=messages[payload.lang]||messages.es;
+  await self.registration.showNotification("SAMBRIX",{body:msg[type]||msg.direct,icon:path("pwa/"+(kind==="client"?"client":"owner")+"-icon-192.png?business="+encodeURIComponent(businessId)).href,tag,data:{url:route.href}});
+  return;
+ }
+ const cache=await caches.open(PUSH_CACHE),saved=await cache.match(path("pwa/push-device-optin").href);if(!saved)return;let route;try{route=new URL(await saved.text(),ROOT);}catch{return;}if(!validRoute(route))return;await self.registration.showNotification("SAMBRIX",{body:"Tienes un nuevo aviso. Abre la aplicación para consultarlo.",icon:path("pwa/icon-192.png").href,tag:"sambrix-remote-notice",data:{url:route.href}});})());
 });
 self.addEventListener("notificationclick",e=>{
  e.notification.close();

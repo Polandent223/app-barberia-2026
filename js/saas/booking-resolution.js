@@ -103,6 +103,7 @@ async function resolve(requestId,kind,approve,reason="",automatic=false){
       tx.update(br,{status:"Aprobada",appointmentId:appt.id,resolvedAt:at});tx.update(oldSlotRef,{status:"Aprobada"});
     });
     if(tenant()!==id||auth.currentUser?.uid!==actor)return;
+    void window.SambrixPush?.notifyClientResponse?.(id,kind,requestId,auth.currentUser);
     if(!automatic)toast(approve?"Solicitud aprobada en Firebase.":"Solicitud rechazada en Firebase.");
     try{await cloud.refreshTenant(id);if(tenant()===id)await window.NexoPublicCloud?.publishCurrentAvailability?.();}catch(e){console.warn("[SAMBRIX refresh after booking]",e);if(!automatic)toast("La solicitud se guardó. Actualiza la agenda antes de continuar.");}
     return true;

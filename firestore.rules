@@ -725,6 +725,29 @@ service cloud.firestore {
       }
     }
 
+    // Only the dedicated DEMO sender may see delivery records. No access to CRM/state.
+    function isPushAgent() { return signedIn() && request.auth.uid == 'W9npWntLZlNWPKGAULtXw30RA7y2'; }
+    match /push_private/{businessId}/devices/{deviceId} {
+      function recipientActive() {
+        let uid = resource.data.uid;
+        return businessActive(businessId) &&
+          ((resource.data.kind == 'client' &&
+            exists(clientAccountPath(businessId, uid)) &&
+            get(clientAccountPath(businessId, uid)).data.status == 'Activo') ||
+           (resource.data.kind == 'business' &&
+            exists(/databases/$(database)/documents/platform_users/$(uid)) &&
+            get(/databases/$(database)/documents/platform_users/$(uid)).data.active != false &&
+            exists(/databases/$(database)/documents/businesses/$(businessId)/members/$(uid)) &&
+            get(/databases/$(database)/documents/businesses/$(businessId)/members/$(uid)).data.active != false &&
+            get(/databases/$(database)/documents/businesses/$(businessId)/members/$(uid)).data.role in ['owner','admin','manager','reception']));
+      }
+      allow get: if isPushAgent() && recipientActive();
+      allow list, create, update, delete: if isPushAgent();
+    }
+    match /push_private/{businessId}/events/{eventId} {
+      allow read, write: if isPushAgent();
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

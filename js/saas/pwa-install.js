@@ -43,6 +43,9 @@ function enabled(){try{return localStorage.getItem(deviceKey())==="1";}catch{ret
 function setEnabled(v){try{localStorage.setItem(deviceKey(),v?"1":"0");}catch{}}
 function installed(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;}
 function setStatus(text){if(status)status.textContent=text;}
+const remoteEnabled={"es":"Avisos automáticos activados. Pueden llegar incluso con la app cerrada.","en":"Automatic alerts enabled. They can arrive even while the app is closed.","pt":"Avisos automáticos ativados. Podem chegar mesmo com o app fechado."};
+const remoteUnavailable={es:"Avisos locales activados. No se pudo vincular el envío automático; vuelve a intentarlo.",en:"Local alerts enabled. Automatic alerts could not be linked; try again.",pt:"Avisos locais ativados. Não foi possível vincular avisos automáticos; tente novamente."};
+const remoteTest={es:"Prueba push enviada. Revisa las notificaciones del dispositivo.",en:"Push test sent. Check your device notifications.",pt:"Teste push enviado. Confira as notificações do dispositivo."};
 function manifest(href){const u=new URL(href,ROOT);if(u.origin!==ROOT.origin)return;let l=document.querySelector('link[rel="manifest"]');if(!l){l=document.createElement("link");l.rel="manifest";l.crossOrigin="use-credentials";l.href=u.href;document.head.append(l);}else{l.crossOrigin="use-credentials";if(l.href!==u.href)l.href=u.href;}}
 function touchIcon(href){const u=new URL(href,ROOT);if(u.origin!==ROOT.origin)return;for(const rel of ["apple-touch-icon","icon"]){let l=document.querySelector(`link[rel="${rel}"]`);if(!l){l=document.createElement("link");l.rel=rel;l.href=u.href;document.head.append(l);}else l.href=u.href;if(rel==="icon")l.type="image/png";}}
 const validColor=v=>/^#[0-9a-f]{6}$/i.test(v||"")?v:"#142d40";
@@ -207,12 +210,12 @@ function open(){
  if(loginRequired){const msg={es:"Inicia sesión para activar y probar los avisos.",en:"Sign in to enable and test alerts.",pt:"Entre para ativar e testar avisos."};actions.append(btn(t("close"),()=>dialog.close()));status.textContent=msg[lang()];dialog.append(h,help,actions,status);document.body.append(dialog);dialog.showModal();return;}
  actions.append(btn(t("allow"),async()=>{
   if(!reg||typeof Notification==="undefined"){setStatus(t("unsupported"));return;}
-  try{const p=await Notification.requestPermission();if(p!=="granted"){setEnabled(false);setStatus(t("denied"));return;}setEnabled(true);setStatus(t("enabled"));}catch{setStatus(t("unsupported"));}
- }),btn(t("test"),async()=>{try{setStatus(await show(t("testBody"),"sambrix-test")?t("testSent"):t("denied"));}catch{setStatus(t("unsupported"));}}),btn(t("off"),async()=>{try{const optin=await ("caches" in window?caches.open(PUSH_CACHE).then(c=>c.match(path("pwa/push-device-optin").href)):null);if(PUSH_TEST||testMessaging||optin)await unlinkPushTest();else setEnabled(false);setStatus(t("disabled"));}catch{setStatus(t("unsupported"));}}),btn(t("close"),()=>dialog.close()));
+  try{const p=await Notification.requestPermission();if(p!=="granted"){setEnabled(false);setStatus(t("denied"));return;}setEnabled(true);if(PUSH_TEST){setStatus(t("enabled"));return;}try{if(await window.SambrixPush?.enable?.())setStatus(remoteEnabled[lang()]);else setStatus(remoteUnavailable[lang()]);}catch{setStatus(remoteUnavailable[lang()]);}}catch{setStatus(t("unsupported"));}
+ }),btn(t("test"),async()=>{try{if(await window.SambrixPush?.active?.()){const r=await window.SambrixPush.test();setStatus(r.sent?remoteTest[lang()]:({es:"Prueba ya enviada recientemente o dispositivo sin registrar.",en:"Test sent recently or device not registered.",pt:"Teste já enviado recentemente ou dispositivo não cadastrado."})[lang()]);return;}setStatus(await show(t("testBody"),"sambrix-test")?t("testSent"):t("denied"));}catch{setStatus(t("unsupported"));}}),btn(t("off"),async()=>{try{await window.SambrixPush?.disable?.();const optin=await ("caches" in window?caches.open(PUSH_CACHE).then(c=>c.match(path("pwa/push-device-optin").href)):null);if(PUSH_TEST||testMessaging||optin)await unlinkPushTest();else setEnabled(false);setStatus(t("disabled"));}catch{setStatus(t("unsupported"));}}),btn(t("close"),()=>dialog.close()));
  dialog.append(h,help,actions,status);
  if(PUSH_TEST){const section=el("section"),title=el("h3","Prueba push privada · DEMO"),hint=el("p","Solo para comprobar la recepción manual desde Firebase Console. No envía avisos automáticos ni comparte datos de clientes."),input=el("input");input.type="text";input.placeholder="Clave pública Web Push (VAPID)";input.setAttribute("aria-label",input.placeholder);section.append(title,hint,input,btn("Vincular dispositivo de prueba",async()=>{try{await linkPushTest(input.value.trim());setStatus("Dispositivo vinculado. Copia el código y envía una notificación de prueba desde Firebase Console.");}catch(e){setStatus(e.message);}}),btn("Copiar código de prueba",async()=>{if(!testToken){setStatus("Vincula el dispositivo primero.");return;}try{await navigator.clipboard.writeText(testToken);setStatus("Código copiado. Compártelo solo con el administrador de Firebase.");}catch{setStatus("No se pudo copiar el código.");}}));dialog.append(section);}
  document.body.append(dialog);if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
- if(typeof Notification!=="undefined"&&Notification.permission==="denied")setStatus(t("denied"));else if(enabled())setStatus(t("enabled"));
+ if(typeof Notification!=="undefined"&&Notification.permission==="denied")setStatus(t("denied"));else if(enabled()){setStatus(t("enabled"));void window.SambrixPush?.active?.().then(v=>{if(v)setStatus(remoteEnabled[lang()]);});}
 }
 
 // The presentation is a separate public entry, never the installed management session.
@@ -250,7 +253,7 @@ window.addEventListener("appinstalled",()=>{prompt=null;});
 const businessAlertEligible=d=>!isClient&&!!window.FirebaseBridge?.user?.uid&&(!d.uid||d.uid===window.FirebaseBridge.user.uid)&&window.SaaS?.getContext?.()?.businessId===d.businessId&&window.SaaS?.canManageBookingInbox?.()&&enabled()&&typeof Notification!=="undefined"&&Notification.permission==="granted";
 async function deliverBusinessAlert(d){
  for(let attempt=0;attempt<12;attempt++){
-  if(!businessAlertEligible(d))return;
+  if(!businessAlertEligible(d)||await window.SambrixPush?.active?.())return;
   try{if(await show(t("booking"),"sambrix-booking"))return;}catch{return;}
   await new Promise(r=>setTimeout(r,750));
  }
@@ -258,7 +261,7 @@ async function deliverBusinessAlert(d){
 document.addEventListener("sambrix-pwa-business-booking",e=>{if(e.detail)void deliverBusinessAlert(e.detail);});
 document.addEventListener("sambrix-pwa-client-change",e=>{
  if(!isClient||e.detail?.businessId!==business||window.SambrixClientCloud?.currentUser?.()?.uid!==e.detail?.uid||!window.SambrixClientCloud?.currentClient?.())return;
- void show(t("change"),"sambrix-client-change").catch(()=>{});
+ void (async()=>{if(!await window.SambrixPush?.active?.())await show(t("change"),"sambrix-client-change");})().catch(()=>{});
 });
 window.SambrixPWA={mount,setClientBrand,recommend,openAlerts:open};
 async function boot(){
