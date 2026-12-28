@@ -1608,7 +1608,7 @@ SaaS.notificationTitle=function(n){
 SaaS.notificationVisible=function(n){
   const s=SaaS.session||{};
   if(!n||n.active===false)return false;
-  if(n.recipientUid)return ["owner","admin","manager","reception"].includes(s.role)&&n.businessId===s.businessId&&n.recipientUid===window.FirebaseBridge?.user?.uid;
+  if(n.recipientUid)return ["owner","admin","manager","reception"].includes(s.role)&&n.businessId===s.businessId&&n.recipientUid===globalThis.FirebaseBridge?.user?.uid;
   if(s.role==="superadmin")return true;
   return ["owner","admin","manager","reception","cashier","barber"].includes(s.role)&&!!s.businessId&&n.businessId===s.businessId;
 };
@@ -1661,7 +1661,7 @@ SaaS.generateNotifications=function(){
 
   // Pending public bookings
   // Cloud listeners now persist both pending and resolved customer responses; avoid duplicates.
-  if(!window.NexoPublicCloud?.businessNoticesLive)(SaaS.bookingInbox||[]).filter(r=>r.status==="Pendiente").forEach(r=>{
+  if(!globalThis.NexoPublicCloud?.businessNoticesLive)(SaaS.bookingInbox||[]).filter(r=>r.status==="Pendiente").forEach(r=>{
     SaaS.pushNotification({
       type:"booking",businessId:currentId,entityId:r.id,
       key:`booking:${currentId}:${r.id}`,
@@ -1698,7 +1698,7 @@ SaaS.renderNotifications=function(){
   box.innerHTML=rows.map(n=>`<div class="row notification-row ${n.type} ${n.read?"":"unread"}">
     <div class="notification-icon">${icons[n.type]||"!"}</div>
     <div class="notification-body">
-      <strong>${SaaS.notificationText(window.SambrixLanguage?.t?.(SaaS.notificationTitle(n))||SaaS.notificationTitle(n))}</strong><small>${SaaS.notificationText(n.message)}</small>
+      <strong>${SaaS.notificationText(globalThis.SambrixLanguage?.t?.(SaaS.notificationTitle(n))||SaaS.notificationTitle(n))}</strong><small>${SaaS.notificationText(n.message)}</small>
       <div class="notification-meta">${SaaS.notificationText(n.businessName||"SAMBRIX")} · ${new Date(n.createdAt).toLocaleString()}</div>
     </div>
     <div class="manage-actions">
