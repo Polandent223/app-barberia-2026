@@ -46,7 +46,7 @@ export function accountNotices(rows,changes){
   const row=rows.find(x=>x.kind==="request"?x.r.id===c.bookingRequestId:x.r.id===c.directAppointmentId);if(!row)continue;
   const title=c.type==="confirm"?(c.status==="Rechazada"?"Confirmación no aceptada":"Asistencia confirmada"):c.status==="Rechazada"?"Solicitud de cambio rechazada":c.type==="cancel"?"Cancelación aprobada":"Reprogramación aprobada";
   // For an approved change show the approved new date/time; for cancellation and rejection show the current appointment.
-  result.push({key:"change:"+c.id,version:version([c.status,c.newDate,c.newTime,c.resolvedAt||""]),title,row,date:c.status==="Aprobada"&&c.type==="reschedule"?c.newDate||row.r.date:row.r.date,time:c.status==="Aprobada"&&c.type==="reschedule"?c.newTime||row.r.time:row.r.time});
+  result.push({key:"change:"+c.id,version:version([c.status,c.newDate,c.newTime,c.resolvedAt||""]),title,reason:c.status==="Rechazada"?String(c.reason||"").slice(0,500):"",row,date:c.status==="Aprobada"&&c.type==="reschedule"?c.newDate||row.r.date:row.r.date,time:c.status==="Aprobada"&&c.type==="reschedule"?c.newTime||row.r.time:row.r.time});
  }
  return result.sort((a,b)=>(String(b.date)+" "+String(b.time)).localeCompare(String(a.date)+" "+String(a.time)));
 }

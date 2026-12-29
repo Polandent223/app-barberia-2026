@@ -409,7 +409,7 @@ test("suspended business cannot enter authenticated workspace",{timeout:90000},a
  const {page,context}=await openPage();
  try{await login(page,"suspended");await page.waitForFunction(()=>!document.getElementById("loginBtn").disabled&&SaaS.session.role==="guest",{timeout:45000});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);console.log("QA UI: empresa suspendida bloqueada.");}finally{await context.close();}
 });
-test("public client mobile layout, booking and owner confirmation with isolated accounts",{timeout:210000},async()=>{
+test("public client mobile layout, booking and owner confirmation with isolated accounts",{timeout:270000},async()=>{
  const {page,context}=await openPage(360,780),owner=await openPage();
  try{
   await ready(page,"/?business="+BUSINESS+"&cliente=app");
@@ -508,6 +508,43 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   console.log("QA business alerts: durable booking, attendance, change and cancellation; native notification call; unread count; no duplicates after reload; mobile badge geometry.");
   await clickText(page,"#sambrixClientV2 nav button","Mi cuenta");await page.waitForSelector("#sambrixClientV2 .client-v2-profile",{visible:true});assert.equal(await page.$eval("#sambrixClientV2 details.client-history-link",e=>e.open),false);assert.equal(await page.$eval("#sambrixClientV2 .client-profile-metrics",e=>e.children.length),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&getComputedStyle(document.getElementById("adminApp")).display==="none"),true);
+  // Regression: a customer reschedule may remain pending when the business completes the original service.
+  // Closing the appointment must not be blocked by the request, and the stale request must release only its tentative hold.
+  await owner.page.waitForFunction(id=>SaaSCloudProduction.isTenantReady(id)&&!SambrixClientIdentity.status().busy,{timeout:30000},BUSINESS);
+  const staleId=await page.evaluate(async id=>(await SambrixClientCloud.requestBookingChange(id,"reschedule","2099-06-15","11:00")).id,requestId);
+  const staleRef=seed.db.doc("public_businesses/"+BUSINESS+"/booking_change_requests/"+staleId);
+  const stale=(await staleRef.get()).data();assert.equal(stale.status,"Pendiente");
+  const tentativeRef=seed.db.doc("public_businesses/"+BUSINESS+"/booking_slots/"+stale.newSlotId);
+  assert.equal((await tentativeRef.get()).data().status,"CambioPendiente");
+  const publicApptId=confirmed.appointmentId;
+  const sale=await owner.page.evaluate(async id=>{const a=App.db.appointments.find(a=>a.id===id);return await App.commitAppointmentFinalization(id,{method:"Efectivo",amount:a.price});},publicApptId);
+  assert.ok(sale?.id,"A pending change must not prevent financial close");
+  await owner.page.waitForFunction(id=>SaaS.bookingChangeInbox.some(r=>r.id===id&&r.status==="Rechazada"),{timeout:30000},staleId);
+  assert.match((await staleRef.get()).data().reason,/finalizada/);
+  assert.equal((await tentativeRef.get()).exists,false);
+  assert.equal((await snap.docs[0].ref.get()).data().status,"Finalizada");
+  const closed=(await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments.find(a=>a.id===publicApptId);
+  assert.equal(closed.status,"Finalizada");assert.equal(closed.time,"10:00");
+  const finance=(await seed.db.doc("businesses/"+BUSINESS+"/state/finance").get()).data().payload;
+  assert.equal(finance.sales.filter(x=>x.appointmentId===publicApptId).length,1);
+  await page.waitForFunction(id=>SambrixClientCloud.changes().some(r=>r.id===id&&r.status==="Rechazada"),{timeout:30000},staleId);
+  // Business direct cancellation is explicit and generates no receipt.
+  await owner.page.evaluate(()=>App.go("citas"));await owner.page.waitForSelector("#citas.active",{visible:true});
+  await clickWhenTenantReady(owner.page,"#toggleAppointmentForm",BUSINESS);
+  await owner.page.waitForSelector("#appointmentForm:not(.hidden)",{visible:true});
+  await owner.page.select("#apptClient",clientId);await owner.page.select("#apptBarber","p1");await owner.page.select("#apptService","s1");await owner.page.select("#apptStatus","Confirmada");
+  await owner.page.evaluate(()=>{document.getElementById("apptDate").value="2099-06-18";document.getElementById("apptTime").value="13:00";});
+  await clickWhenTenantReady(owner.page,"#saveAppointmentBtn",BUSINESS);
+  await owner.page.waitForFunction(()=>App.db.appointments.some(a=>a.date==="2099-06-18"&&a.time==="13:00"&&a.status==="Confirmada"),{timeout:30000});
+  const cancelId=await owner.page.evaluate(()=>App.db.appointments.find(a=>a.date==="2099-06-18"&&a.time==="13:00").id);
+  const cancelButton='[data-cancel-appointment="'+cancelId+'"]';
+  await owner.page.waitForSelector(cancelButton,{visible:true,timeout:30000});
+  owner.page.once("dialog",d=>d.accept());await owner.page.click(cancelButton);
+  await owner.page.waitForFunction(id=>App.db.appointments.find(a=>a.id===id)?.status==="Cancelada",{timeout:30000},cancelId);
+  assert.equal((await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments.find(a=>a.id===cancelId).status,"Cancelada");
+  assert.equal((await seed.db.doc("businesses/"+BUSINESS+"/state/finance").get()).data().payload.sales.filter(x=>x.appointmentId===cancelId).length,0);
+  console.log("QA stale request: finalization not blocked, obsolete request closed, tentative hold released, receipt preserved; direct cancellation without charge.");
+
   console.log("QA UI CLIENT: layout 320/360/430, solicitud móvil, aprobación del propietario, cambio de estado en vivo y perfil privado verificados en Firestore aislado.");
  }finally{await context.close();await owner.context.close();}
 });

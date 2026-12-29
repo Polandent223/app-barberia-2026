@@ -1,7 +1,7 @@
 /* Public client experience — no access to tenant-local state. */
 import {slots,clock,available} from "./client-booking-core.js?v=2.0.8";
 import {applyDesign,renderBrandHeader,renderClientHome,safePhoto} from "./client-design.js?v=2";
-import {appointmentRows,appointmentGroups,timeRange,pendingChange,accountNotices,unread,markerKey,readMarkers,markNotices} from "./client-notices-core.js?v=2";
+import {appointmentRows,appointmentGroups,timeRange,pendingChange,accountNotices,unread,markerKey,readMarkers,markNotices} from "./client-notices-core.js?v=3";
 const params=new URLSearchParams(location.search),id=params.get("business");
 if(id&&params.get("cliente")==="app"){
 const el=(tag,text="",cls="")=>{const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;return x;};
@@ -89,6 +89,7 @@ function renderAlerts(){
   const actions=el("div","","client-notification-actions");actions.append(button("Ver cita",()=>{markRead([n]);showAppointment(n.row);},"secondary"));if(fresh)actions.append(button("Marcar leída",()=>{markRead([n]);render();}));
   const state=uiLabel("span",n.row.r.status==="Confirmada"&&n.row.kind==="direct"?"Agendada":n.row.r.status==="Aprobada"?"Confirmada":n.row.r.status,"client-v2-state client-notice-status");
   card.dataset.appointmentStatus=n.row.r.status;card.append(heading,scheduleLine(n.date,n.time,n.row.duration),el("p",n.row.service+" · "+n.row.professional),state);
+  if(n.reason)card.append(uiLabel("p",n.reason,"client-v2-muted"));
   if(n.row.kind==="direct"&&n.key===n.row.key){card.append(uiLabel("p","Cita programada por la empresa.","client-direct-info"),directActions(n.row,n));}
   card.append(actions);content.append(card);
  }
