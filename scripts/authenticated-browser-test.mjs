@@ -409,7 +409,7 @@ test("suspended business cannot enter authenticated workspace",{timeout:90000},a
  const {page,context}=await openPage();
  try{await login(page,"suspended");await page.waitForFunction(()=>!document.getElementById("loginBtn").disabled&&SaaS.session.role==="guest",{timeout:45000});assert.equal(await page.evaluate(()=>document.getElementById("adminApp").classList.contains("hidden")),true);console.log("QA UI: empresa suspendida bloqueada.");}finally{await context.close();}
 });
-test("public client mobile layout, booking and owner confirmation with isolated accounts",{timeout:270000},async()=>{
+test("public client mobile layout, booking and owner confirmation with isolated accounts",{timeout:330000},async()=>{
  const {page,context}=await openPage(360,780),owner=await openPage();
  try{
   await ready(page,"/?business="+BUSINESS+"&cliente=app");
@@ -428,14 +428,19 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   const snap=await seed.db.collection("public_businesses").doc(BUSINESS).collection("booking_requests").get();assert.equal(snap.size,1);assert.equal(snap.docs[0].data().clientUid,seed.users.client.uid);
   const requestId=snap.docs[0].id;
   await page.evaluate(()=>{window.qaClientStatusChanges=0;document.addEventListener("sambrix-pwa-client-change",()=>window.qaClientStatusChanges++);});
-  await login(owner.page,"owner");await state(owner.page,"owner",BUSINESS);
+  await ready(owner.page,"/apps/owner/"+BUSINESS+"/home?empresa=app&business="+BUSINESS);
+  await owner.page.waitForSelector("#loginView",{visible:true});await owner.page.type("#loginUser",seed.users.owner.email);await owner.page.type("#loginPin",seed.users.owner.password);await owner.page.click("#loginBtn");await state(owner.page,"owner",BUSINESS);
+  // The branded installed app must expose new reservations directly in Citas, not only a separate inbox.
+  await owner.page.evaluate(()=>App.go("citas"));
+  await owner.page.waitForSelector('[data-public-booking-id="'+requestId+'"]',{visible:true,timeout:30000});
+  assert.match(await owner.page.$eval('[data-public-booking-id="'+requestId+'"]',e=>e.textContent),/Nueva reserva.*2099-06-15.*10:00/s);
   // A request created before the business app opens must still become an unread alert.
   await owner.page.waitForFunction(id=>SaaS.notifications.some(n=>n.entityId===id&&n.recipientUid===FirebaseBridge.user.uid&&!n.read&&SaaS.notificationVisible(n))&&Number(document.querySelector("#notifTopBadge").textContent)>0,{timeout:30000},requestId);
   await owner.page.evaluate(()=>App.go("notificationsHub"));await owner.page.waitForSelector("#notificationsHub.active",{visible:true});
   assert.match(await owner.page.$eval("#notificationsList",e=>e.textContent),/Nueva solicitud de reserva/);
   await owner.page.click("#markAllNotificationsBtn");assert.equal(await owner.page.$eval("#notifTopBadge",e=>e.textContent),"0");
   await owner.context.overridePermissions(new URL(owner.page.url()).origin,["notifications"]);
-  await owner.page.evaluate(async()=>{await navigator.serviceWorker.ready;window.qaDeviceNotice=[];Object.defineProperty(ServiceWorkerRegistration.prototype,"showNotification",{configurable:true,value:async function(title,opts){window.qaDeviceNotice.push({title,body:opts.body,tag:opts.tag});}});localStorage.setItem("sambrix-device-alerts-v1:company:"+SaaS.session.businessId,"1");});
+  await owner.page.evaluate(async()=>{await navigator.serviceWorker.ready;window.qaDeviceNotice=[];Object.defineProperty(ServiceWorkerRegistration.prototype,"showNotification",{configurable:true,value:async function(title,opts){window.qaDeviceNotice.push({title,body:opts.body,tag:opts.tag});}});localStorage.setItem("sambrix-device-alerts-v1:owner:"+SaaS.session.businessId,"1");});
   await owner.page.evaluate(()=>App.go("bookingInbox"));
   const approve="#bookingInboxList button[onclick*=\"approvePublicBooking\"]";await owner.page.waitForSelector(approve,{visible:true,timeout:30000});await clickWhenTenantReady(owner.page,approve,BUSINESS);
   await page.waitForSelector('#sambrixClientV2 [data-booking-status="Aprobada"]',{visible:true,timeout:30000});
@@ -544,6 +549,20 @@ test("public client mobile layout, booking and owner confirmation with isolated 
   assert.equal((await seed.db.doc("businesses/"+BUSINESS+"/state/schedule").get()).data().payload.appointments.find(a=>a.id===cancelId).status,"Cancelada");
   assert.equal((await seed.db.doc("businesses/"+BUSINESS+"/state/finance").get()).data().payload.sales.filter(x=>x.appointmentId===cancelId).length,0);
   console.log("QA stale request: finalization not blocked, obsolete request closed, tentative hold released, receipt preserved; direct cancellation without charge.");
+  // Submit another reservation while the installed business app is already open.
+  await owner.page.evaluate(()=>App.go("notificationsHub"));
+  await owner.page.click("#markAllNotificationsBtn");
+  const liveId=await page.evaluate(async()=>{const r=await SambrixClientCloud.createBooking({serviceId:"s1",barberId:"p1",date:"2099-06-19",time:"10:00",branchId:"branch",note:""});return r.id;});
+  await owner.page.waitForFunction(id=>SaaS.notifications.some(n=>n.entityId===id&&!n.read&&SaaS.notificationVisible(n))&&Number(document.querySelector("#notifTopBadge").textContent)>0,{timeout:30000},liveId);
+  await owner.page.click("#generateNotificationsBtn");
+  await owner.page.waitForFunction(id=>SaaS.bookingInbox.some(r=>r.id===id&&r.status==="Pendiente")&&SaaS.notifications.filter(n=>n.entityId===id&&SaaS.notificationVisible(n)).length===1,{timeout:30000},liveId);
+  await owner.page.evaluate(()=>App.go("citas"));
+  await owner.page.waitForSelector('[data-public-booking-id="'+liveId+'"]',{visible:true,timeout:30000});
+  await owner.page.reload({waitUntil:"domcontentloaded"});await state(owner.page,"owner",BUSINESS);
+  await owner.page.evaluate(()=>App.go("citas"));
+  await owner.page.waitForSelector('[data-public-booking-id="'+liveId+'"]',{visible:true,timeout:30000});
+  assert.equal(await owner.page.evaluate(id=>SaaS.notifications.filter(n=>n.entityId===id&&SaaS.notificationVisible(n)).length,liveId),1);
+  console.log("QA installed owner: recovered pending reservation, live reservation, direct agenda row, manual Firebase refresh and reload without duplication.");
 
   console.log("QA UI CLIENT: layout 320/360/430, solicitud móvil, aprobación del propietario, cambio de estado en vivo y perfil privado verificados en Firestore aislado.");
  }finally{await context.close();await owner.context.close();}

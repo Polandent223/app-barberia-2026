@@ -1,6 +1,6 @@
 
 import {auth,firestore,doc,getDoc,setDoc,onSnapshot,serverTimestamp} from "../firebase/firebase-core.js";
-import {updateDoc,deleteDoc,collection,addDoc} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+import {updateDoc,deleteDoc,collection,addDoc,getDocsFromServer} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 import {designOptions} from "./client-design.js?v=1";
 
@@ -186,31 +186,50 @@ function syncBusinessNotices(businessId,actor,kind,data,first){
     if(existing&&!fields.knownName)fields.message=existing.message;
     if(existing&&!fields.appointmentId)fields.appointmentId=existing.appointmentId||"";
     if(existing&&existing.message===fields.message&&existing.appointmentId===fields.appointmentId)continue;
-    api.pushNotification({key:eventKey,type:type==="booking"?"booking":"appointment",title,message:fields.message,appointmentId:fields.appointmentId,businessId,recipientUid:actor,entityId:r.id,createdAt:created?.toISOString(),action:type==="booking"?"bookingInbox":"citas"});
+    api.pushNotification({key:eventKey,type:type==="booking"?"booking":"appointment",title,message:fields.message,appointmentId:fields.appointmentId,businessId,recipientUid:actor,entityId:r.id,createdAt:created?.toISOString(),action:"citas"});
     dirty=true;
     if(!existing&&type===kind&&(!first||age>=0&&age<24*60*60*1000))newDevice++;
   }
   if(dirty){api.saveNotifications();api.renderNotifications();}
   if(newDevice)document.dispatchEvent(new CustomEvent("sambrix-pwa-business-booking",{detail:{businessId,uid:actor,count:newDevice}}));
 }
-function watchBusinessRequests(businessId,kind,callback){
-  const actor=auth.currentUser?.uid,collectionName=kind==="booking"?"booking_requests":"booking_change_requests";
-  let delivered=false,first=true,latest=null,timer;
-  const unsub=onSnapshot(collection(firestore,"public_businesses",businessId,collectionName),{includeMetadataChanges:true},snap=>{
-    if(auth.currentUser?.uid!==actor||window.SaaS?.getContext?.()?.businessId!==businessId)return;
-    const rows=snap.docs.map(d=>({id:d.id,...d.data()}));
-    if(!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites){
-      latest=rows;
-      syncBusinessNotices(businessId,actor,kind,rows,first);first=false;
-      clearTimeout(timer);timer=setTimeout(()=>{if(latest)syncBusinessNotices(businessId,actor,kind,latest,true)},2500);
-    }
-    if(delivered&&!snap.docChanges().length)return;delivered=true;callback(rows);
-  },e=>console.warn("[SAMBRIX Business alerts]",e?.code||"listener"));
-  return ()=>{clearTimeout(timer);latest=null;unsub();};
+// A cache-only snapshot is not evidence that the inbox is empty. In particular,
+// the installed company app can render before Auth and the tenant restore finish.
+function requestCollection(businessId,kind){
+  return collection(firestore,"public_businesses",businessId,kind==="booking"?"booking_requests":"booking_change_requests");
 }
-
-export function watchPublicBookingRequests(businessId,callback){return watchBusinessRequests(businessId,"booking",callback);}
-export function watchBookingChangeRequests(businessId,callback){return watchBusinessRequests(businessId,"change",callback);}
+function deliverBusinessRequests(businessId,actor,kind,snap,callback,first){
+  if(!noticeScope(businessId,actor)||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return false;
+  const rows=snap.docs.map(d=>({...d.data(),id:d.id}));
+  // The agenda must remain usable even if the local notification store fails.
+  try{syncBusinessNotices(businessId,actor,kind,rows,first);}
+  catch(e){console.warn("[SAMBRIX Business notice recovery]",e?.code||e?.message);}
+  callback(rows);return true;
+}
+function watchBusinessRequests(businessId,kind,callback,onError){
+  const actor=auth.currentUser?.uid;
+  let first=true,active=true;
+  const unsub=onSnapshot(requestCollection(businessId,kind),{includeMetadataChanges:true},snap=>{
+    if(!active)return;
+    if(deliverBusinessRequests(businessId,actor,kind,snap,callback,first))first=false;
+  },e=>{if(active){console.warn("[SAMBRIX Business alerts]",e?.code||"listener");onError?.(e);}});
+  return ()=>{active=false;unsub();};
+}
+export function watchPublicBookingRequests(businessId,callback,onError){return watchBusinessRequests(businessId,"booking",callback,onError);}
+export function watchBookingChangeRequests(businessId,callback,onError){return watchBusinessRequests(businessId,"change",callback,onError);}
+export function rebuildBusinessNotices(businessId){
+  const actor=auth.currentUser?.uid;
+  if(!noticeScope(businessId,actor))return;
+  const streams=noticeStreams.get(businessId+":"+actor);
+  if(streams)for(const [kind,data] of streams)syncBusinessNotices(businessId,actor,kind,data,true);
+}
+export function clearBusinessNoticeStreams(){noticeStreams.clear();}
+export async function refreshBusinessRequests(businessId,kind,callback){
+  const actor=auth.currentUser?.uid;
+  if(!noticeScope(businessId,actor))throw Error("La sesión del negocio no está lista.");
+  const snap=await getDocsFromServer(requestCollection(businessId,kind));
+  return deliverBusinessRequests(businessId,actor,kind,snap,callback,true);
+}
 
 export async function updateBookingChangeRequest(businessId,requestId,data){
   await updateDoc(doc(firestore,"public_businesses",businessId,"booking_change_requests",requestId),data);
@@ -223,4 +242,4 @@ export async function updateClientAccount(businessId,uid,data){
   if(Object.keys(safe).length)await updateDoc(doc(firestore,"public_businesses",businessId,"client_accounts",uid),safe);
 }
 
-window.NexoPublicCloud={businessNoticesLive:true,publishCurrentBusiness,availabilitySnapshot,publishCurrentAvailability,watchPublicAvailability,loadPublicBusiness,watchPublicBusiness,createPublicBooking,updateBookingRequest,bookingSlotId,releaseBookingSlot,releaseBookingSlotFor,watchPublicBookingRequests,watchBookingChangeRequests,updateBookingChangeRequest,updateClientAccount};
+window.NexoPublicCloud={businessNoticesLive:true,publishCurrentBusiness,availabilitySnapshot,publishCurrentAvailability,watchPublicAvailability,loadPublicBusiness,watchPublicBusiness,createPublicBooking,updateBookingRequest,bookingSlotId,releaseBookingSlot,releaseBookingSlotFor,watchPublicBookingRequests,watchBookingChangeRequests,refreshBusinessRequests,rebuildBusinessNotices,clearBusinessNoticeStreams,updateBookingChangeRequest,updateClientAccount};

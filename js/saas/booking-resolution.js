@@ -141,10 +141,14 @@ async function resolve(requestId,kind,approve,reason="",automatic=false){
 /* Keep the actual business calendar and the booking inbox on the same tenant-scoped
    response stream. Only an authenticated manager reconciles attendance; changing
    dates or cancelling always requires an explicit decision. */
-let inboxScope="",received=false;
+let inboxScope="",received=false,bookingsReceived=false;
+const streams={booking:{field:"bookingInbox",unsub:"bookingInboxUnsub",watch:"watchPublicBookingRequests",retry:0,seq:0,error:false},change:{field:"bookingChangeInbox",unsub:"bookingChangeUnsub",watch:"watchBookingChangeRequests",retry:0,seq:0,error:false}};
+const activeScope=()=>permitted()&&tenant()&&S()?.getContext?.()?.businessId===tenant()&&window.FirebaseBridge?.user?.uid===auth.currentUser?.uid?scope():"";
+const bookingRows=()=>activeScope()===inboxScope&&!!inboxScope&&bookingsReceived?(S()?.bookingInbox||[]):[];
+let lastRebuild=0,lastRefresh=0,refreshing=null;
 const attempted=new Set(),staleAttempts=new Map();
 const scope=()=>tenant()+":"+String(auth.currentUser?.uid||"");
-const rows=()=>permitted()&&received&&inboxScope===scope()?(S()?.bookingChangeInbox||[]):[];
+const rows=()=>activeScope()===inboxScope&&!!inboxScope&&received?(S()?.bookingChangeInbox||[]):[];
 const node=(tag,t="",cls="")=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;return n;};
 const directAllowed=()=>["owner","admin","manager"].includes(S()?.session?.role);
 function matched(a,r){
@@ -171,15 +175,40 @@ function makeRow(r,legacy=false){
   }
   item.append(copy,actions);return item;
 }
+function makeBookingRow(r){
+  const item=node("div","","row booking-request"),copy=node("div"),actions=node("div","","manage-actions");
+  item.dataset.publicBookingId=r.id;
+  const db=A()?.db;
+  const service=db?.services?.find(x=>x.id===r.serviceId),person=db?.barbers?.find(x=>x.id===r.barberId);
+  copy.append(node("strong","Nueva reserva · "+(r.name||"Cliente")),node("small",[r.date,r.time].filter(Boolean).join(" · ")),node("small",[service?.name,person?.name].filter(Boolean).join(" · ")));
+  for(const [label,yes,cls] of [["Aprobar",true,"primary"],["Rechazar",false,"danger"]]){
+    const btn=node("button",label,"btn "+cls+" tiny");btn.type="button";
+    btn.onclick=()=>yes?S().approvePublicBooking(r.id):S().rejectPublicBooking(r.id);actions.append(btn);
+  }
+  item.append(copy,actions);return item;
+}
+function syncStatus(){
+  if(streams.booking.error||streams.change.error)return "No se pudieron sincronizar las solicitudes. Pulsa Actualizar avisos para reintentar.";
+  if(!received||!bookingsReceived)return "Sincronizando solicitudes del cliente…";
+  return "";
+}
+function paintSyncStatus(){
+  const box=document.getElementById("notificationsList");if(!box)return;
+  box.parentElement.querySelector("#businessRequestSync")?.remove();
+  const msg=activeScope()?syncStatus():"";
+  if(msg){const n=node("p",msg,"muted");n.id="businessRequestSync";box.before(n);}
+}
 function renderAgenda(){
-  if(!tenant()||!permitted())return false;
+  if(!activeScope()){document.getElementById("agendaRequests20")?.remove();return false;}
   const page=document.getElementById("citas"),list=document.getElementById("appointmentList");if(!page||!list)return false;
   let root=document.getElementById("agendaRequests20");
   if(!root){root=node("div","","panel");root.id="agendaRequests20";page.insertBefore(root,list);}
-  const local=(A()?.db?.clientRequests||[]).filter(r=>r.status==="Pendiente"),cloudRows=rows().filter(r=>r.status==="Pendiente"),all=local.length+cloudRows.length;
+  const local=(A()?.db?.clientRequests||[]).filter(r=>r.status==="Pendiente"),cloudRows=rows().filter(r=>r.status==="Pendiente"),newBookings=bookingRows().filter(r=>r.status==="Pendiente"),all=local.length+cloudRows.length+newBookings.length;
   const head=node("div","","panel-head"),copy=node("div");copy.append(node("span","SOLICITUDES DEL CLIENTE","tag"),node("h3","Respuestas y solicitudes de citas"));head.append(copy,node("strong",all+" pendientes"));
   root.replaceChildren(head);
-  if(!all)root.append(node("div",received&&inboxScope===scope()?"No hay solicitudes pendientes.":"Sincronizando respuestas del cliente…","muted"));
+  const status=syncStatus();
+  if(status||!all)root.append(node("div",status||"No hay solicitudes pendientes.","muted"));
+  for(const r of newBookings)root.append(makeBookingRow(r));
   for(const r of cloudRows)root.append(makeRow(r));
   for(const r of local)root.append(makeRow(r,true));
   window.SambrixLanguage?.refresh?.();return true;
@@ -255,16 +284,62 @@ async function pump(){
   attempted.add(scope()+":"+r.id);await resolve(r.id,"change",true,"",true);
   updateAgenda();
 }
-function watchResponses(){
-  const api=S(),id=tenant(),actor=auth.currentUser?.uid;
-  if(api.bookingChangeUnsub){try{api.bookingChangeUnsub()}catch{}api.bookingChangeUnsub=null;}
-  const next=scope();if(inboxScope!==next){api.bookingChangeInbox=[];received=false;attempted.clear();staleAttempts.clear();}
-  inboxScope=next;
-  if(!id||!actor||!window.NexoPublicCloud?.watchBookingChangeRequests||!permitted()){received=false;api.bookingChangeInbox=[];return;}
-  api.bookingChangeUnsub=NexoPublicCloud.watchBookingChangeRequests(id,data=>{
-    if(scope()!==next||tenant()!==id||auth.currentUser?.uid!==actor)return;
-    api.bookingChangeInbox=data;received=true;api.renderBookingInbox();updateAgenda();void pump();
-  });
+function stopStream(api,stream){
+  if(api[stream.unsub]){try{api[stream.unsub]()}catch{}api[stream.unsub]=null;}
+  stream.seq++;stream.retry=0;stream.error=false;
+}
+function ensureScope(){
+  const api=S(),next=activeScope();
+  if(next===inboxScope)return next;
+  for(const stream of Object.values(streams)){stopStream(api,stream);api[stream.field]=[];}
+  inboxScope=next;received=false;bookingsReceived=false;attempted.clear();staleAttempts.clear();
+  window.NexoPublicCloud?.clearBusinessNoticeStreams?.();lastRebuild=0;lastRefresh=0;
+  renderAgenda();paintSyncStatus();
+  return next;
+}
+function acceptRows(kind,next,data){
+  if(activeScope()!==next||inboxScope!==next)return;
+  const stream=streams[kind];stream.seq++;stream.error=false;stream.retry=0;
+  S()[stream.field]=data;
+  if(kind==="booking")bookingsReceived=true;else received=true;
+  S().renderBookingInbox();updateAgenda();paintSyncStatus();void pump();
+}
+function watchStream(kind){
+  const api=S(),next=ensureScope(),stream=streams[kind],cloud=window.NexoPublicCloud;
+  if(!next||!cloud?.[stream.watch]||api[stream.unsub]||stream.retry>Date.now())return;
+  const id=tenant();
+  const failure=e=>{
+    if(activeScope()!==next||inboxScope!==next)return;
+    stopStream(api,stream);stream.error=true;stream.retry=Date.now()+5000;
+    renderAgenda();paintSyncStatus();
+  };
+  try{api[stream.unsub]=cloud[stream.watch](id,data=>acceptRows(kind,next,data),failure);}
+  catch(e){failure(e);}
+}
+function watchResponses(){watchStream("change");}
+function watchBookings(){watchStream("booking");watchResponses();}
+async function refreshRequests(){
+  const next=ensureScope(),cloud=window.NexoPublicCloud;
+  if(!next||!cloud?.refreshBusinessRequests)return false;
+  if(refreshing?.scope===next)return refreshing.promise;
+  lastRefresh=Date.now();const id=tenant(),task={scope:next,promise:null};
+  task.promise=Promise.allSettled(Object.entries(streams).map(async ([kind,stream])=>{
+    const seq=stream.seq;
+    try{
+      await cloud.refreshBusinessRequests(id,kind,data=>{
+        if(stream.seq===seq||!S()[stream.unsub])acceptRows(kind,next,data);
+      });
+    }catch(e){
+      if(activeScope()===next&&inboxScope===next&&stream.seq===seq){stream.error=true;console.warn("[SAMBRIX refresh requests]",e?.code||e?.message);}
+      throw e;
+    }
+  })).then(results=>{
+    if(activeScope()===next&&inboxScope===next){
+      renderAgenda();paintSyncStatus();S().renderNotifications();watchBookings();
+    }
+    return results.every(r=>r.status==="fulfilled");
+  }).finally(()=>{if(refreshing===task)refreshing=null;});
+  refreshing=task;return task.promise;
 }
 
 function boot(){if(!S()||!A())return;
@@ -274,8 +349,22 @@ function boot(){if(!S()||!A())return;
   const renderAppointments=A().renderAppointments;
   if(renderAppointments)A().renderAppointments=function(...args){const result=renderAppointments.apply(this,args);decorateCancellation();return result;};
   S().watchBookingChanges=watchResponses;
-  // The regular business watcher starts on tenant switch, and this also covers an already-open session.
-  setInterval(()=>{if(!permitted())return;if(inboxScope!==scope()||!S().bookingChangeUnsub)watchResponses();decorateCancellation();void pump();},1000);
+  S().watchBookingInbox=watchBookings;
+  const oldRenderInbox=S().renderBookingInbox;
+  S().renderBookingInbox=function(...args){ensureScope();return oldRenderInbox.apply(this,args);};
+  const oldRenderNotifications=S().renderNotifications;
+  S().renderNotifications=function(...args){const result=oldRenderNotifications.apply(this,args);paintSyncStatus();return result;};
+  // Auth restoration can happen after the original startup timer. Keep both
+  // inboxes connected for the verified user/tenant, not just at page load.
+  setInterval(()=>{
+    watchBookings();if(!activeScope())return;
+    if(Date.now()-lastRebuild>5000){lastRebuild=Date.now();try{window.NexoPublicCloud?.rebuildBusinessNotices?.(tenant());}catch(e){console.warn("[SAMBRIX notices]",e?.code||e?.message);}}
+    if((!received||!bookingsReceived||streams.booking.error||streams.change.error)&&document.visibilityState==="visible"&&Date.now()-lastRefresh>30000)void refreshRequests();
+    decorateCancellation();void pump();
+  },1000);
+  document.getElementById("generateNotificationsBtn")?.addEventListener("click",()=>{void refreshRequests();});
+  window.addEventListener("online",()=>{void refreshRequests();});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&activeScope())void refreshRequests();});
   // Render both public-request and direct-appointment replies with text nodes (never interpolate client data into HTML).
   S().renderBookingChangeInbox=function(){
     const box=document.getElementById("bookingInboxList");if(!box)return;
